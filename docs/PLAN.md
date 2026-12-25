@@ -34,6 +34,7 @@
 | Lizenz | **PolyForm Strict 1.0.0**. Kann später geöffnet werden (z. B. GPLv3), solange der Nutzer alleiniger Rechteinhaber ist → keine fremden Beiträge ohne Zustimmungsvereinbarung |
 | Code-Signierung | keine. README erklärt SmartScreen-Hinweis und „Zulassen“; Releases mit SHA-256-Prüfsummen |
 | Updates | manuell: Ordner `app-windows/` bzw. `app-linux/` ersetzen, `data/` bleibt. Ältere App-Versionen verweigern mit klarer Meldung das Öffnen einer DB mit neuerem Schema. Update-Prüfung auf Knopfdruck evtl. später |
+| Versionen | Semantic Versioning, Tags `vMAJOR.MINOR.PATCH`. **Patch:** nur Fehlerbehebungen, Datenbankformat unverändert, Rückkehr zur vorigen Version gefahrlos. **Minor:** neue Funktionen, das Datenbankformat darf sich ändern und wird automatisch umgestellt; ältere Versionen öffnen die Daten danach nicht mehr. **Major:** Umstieg, bei dem der Nutzer selbst etwas tun muss, um seine Daten zu übernehmen. **0.x:** Testversionen vor dem ersten richtigen Release |
 | Flutter SDK | stable, festgeschrieben auf eine Version (Phase 0: 3.47.8; in der CI per `FLUTTER_VERSION`). Windows: `C:\dev\tools\flutter`, Paket-Cache `C:\dev\tools\pub-cache` (`PUB_CACHE`, damit der Benutzerpfad nicht in generierte Dateien gerät). WSL: `~/tools/flutter`. Analytics von Flutter und Dart überall aus |
 | Automatische Sicherung | Vor jeder Schema-Migration und vor dem Ein-/Ausschalten der Verschlüsselung legt die App eine Kopie in `data/backups/` an; ältere Kopien werden aufgeräumt. Klartext-Kopien werden beim Aktivieren der Verschlüsselung gelöscht |
 | Datenübernahme | Einmalige Übernahme aus einer früheren, privaten Version (s. §2.5) |
@@ -215,6 +216,8 @@ Assistent, Ein/Aus, Passwort ändern, Wiederherstellungsschlüssel, Auto-Sperre 
 
 ### Phase 7 – Feinschliff & v1.0
 Animationen, Befehlspalette, Tastaturkürzel, Hilfe-Seite mit Grenzen, Lizenzen.
+
+Auf GitHub, bevor die erste Version veröffentlicht wird (auch 0.x): Tags `v*` gegen Verschieben und Löschen schützen, unveränderliche Releases (Immutable Releases) einschalten.
 
 **Abnahme:** Release-zip (Windows) und Release-tar.gz (Linux) aus der CI.
 

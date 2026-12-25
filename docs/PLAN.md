@@ -1,6 +1,6 @@
 # MovieTracker – Umsetzungsplan
 
-> Stand: 2026-10-27 · Status: **Phase 0 abgeschlossen**, nächste: Phase 1 (Spike)
+> Stand: 2026-12-25 · Status: **Phase 0 abgeschlossen**, nächste: Phase 1 (Spike)
 > Grundlage: das ursprüngliche Projekt-Briefing (nur lokal, nicht Teil des Repos; Verweise wie „Briefing §6“ beziehen sich darauf). Dieser Plan hält fest, was in der Planungsphase zusätzlich entschieden wurde und in welcher Reihenfolge gebaut wird. Wo er vom Briefing abweicht, steht die Begründung dabei.
 > Sprache der Projektdokumente: Deutsch, Bezeichner englisch im Code-Format. Code, Kommentare, Commits: Englisch.
 
@@ -92,7 +92,7 @@ Jedes Konzept muss zeigen, wie diese vier Abläufe funktionieren und wie viele S
 | Merkliste pflegen | Neuen Titel mit minimalen Angaben erfassen |
 | Stöbern / Auswählen | Überblick über Merkliste / Gesehenes, filtern, sortieren |
 
-Außerdem: adaptiv (breites Fenster ↔ schmales Fenster / Android), Liste ↔ Kacheln, Dark Mode (Farben mit Bedeutung zusätzlich auf hellem Grund prüfen, s. §3.5).
+Außerdem: adaptiv (breites Fenster ↔ schmales Fenster / Android), Liste ↔ Kacheln, Dark Mode (Farben mit Bedeutung zusätzlich auf hellem Grund prüfen, s. §3.5), Grenzfälle (sehr lange Titel, leere Liste, viele Einträge).
 
 ### 3.2 Trennung Filme / Serien
 Anforderung: Getrennte Ansichten sind ein wichtiges Feature, eine gemeinsame Ansicht für alles soll es auch geben. Zu erarbeitende Konzepte:
@@ -162,7 +162,7 @@ Vollständiges Sicherheitskonzept mit Schutzmaßnahmen, Technik und Restrisiken:
 
 ## 6. Phasen
 
-Nach jeder Phase und innerhalb der Phasen 3–7 nach jedem größeren Schritt: alle Tests + Portabilitätstests ausführen, Ergebnis berichten, auf Freigabe zum Commit warten.
+Nach jeder Phase und innerhalb der Phasen 3–7 nach jedem größeren Schritt: alle Tests + Portabilitätstests ausführen, Ergebnis berichten, auf Freigabe zum Push warten. Commits auf dem Arbeitsbranch brauchen keine eigene Freigabe.
 
 ### Phase 0 – Umgebung
 - Flutter SDK (stable), Visual Studio 2022 mit „Desktopentwicklung mit C++“
@@ -184,7 +184,7 @@ Klärt drei Risiken mit einer Mini-App (Fenster auf, verschlüsselte DB anlegen,
 
 Außerdem: Machbarkeit des geschützten Kopierens und des Aufnahmeschutzes für das Fenster (SECURITY-CONCEPT.md §4.3, §4.4).
 
-**Abnahme:** kurzer Bericht mit Messwerten → feste Paketliste zur Freigabe.
+**Abnahme:** kurzer Bericht mit Messwerten → feste Paketliste zur Freigabe. Weil der Spike-Branch nie gemergt wird, kommen Bericht und Status über einen eigenen Doku-Pull-Request nach `main`.
 
 ### Phase 2 – Spezifikation & Design
 - `SPEC.md`: Datenmodell, Screens, Abläufe, Settings, Fehlerverhalten
@@ -239,3 +239,9 @@ Android → Sync → ggf. Metadaten. Die Architektur (§2.2, §2.3) ist darauf v
 
 - Konkrete Pakete für SQLCipher, Argon2id, Fensterposition → Phase 1, jedes Paket einzeln zur Freigabe (Briefing §3.1.4)
 - Anzeige der Bewertung (0,1er / 0,5er / Sterne) → nach ersten Erfahrungen mit der App
+- Form der Designvorschläge und der Design-Referenz (HTML, kleine Flutter-App mit erfundenen Daten, Golden Tests) → in Phase 2 ausprobieren, dann entscheiden
+- Welche Regeln Werkzeuge prüfen können (Lints, Tests, CI), statt nur im Text zu stehen → Phase 2
+- Wann ein Pull Request fertig ist → Phase 2
+- Wie ein Stand vor dem Merge getestet wird, wenn Release-Builds nur in der CI entstehen → bis Phase 3
+- Ab welcher Version Updates keine Daten mehr verlieren dürfen, und ob Datenbanken veröffentlichter Versionen als Testdaten aufgehoben werden → vor dem ersten Release
+- Laufzeit aller Tests: erst messen, dann über Abkürzungen entscheiden. Bis dahin gilt §6

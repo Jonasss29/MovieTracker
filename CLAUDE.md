@@ -1,7 +1,7 @@
 # MovieTracker
 
 Grundlage: `docs/PLAN.md` (Entscheidungen, Phasenplan) und `docs/SECURITY-CONCEPT.md` (Sicherheitskonzept). Das ursprüngliche Briefing liegt nur lokal und ist nicht Teil des Repos.
-Projektdokumente auf Deutsch, Bezeichner englisch im Code-Format. Code, Kommentare, Commits, Pull Requests: Englisch.
+Projektdokumente und Pull Requests auf Deutsch, Bezeichner englisch im Code-Format. Code, Kommentare, Commits: Englisch.
 Diese Datei ist vorläufig und wird in Phase 2 um harte Regeln, Befehle und Projektstruktur ergänzt.
 
 ## Arbeitsablauf

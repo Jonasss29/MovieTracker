@@ -16,7 +16,9 @@ Die geplante Technik trägt. SQLCipher lässt sich unter Windows und Linux mitli
 | Geschütztes Kopieren? | Windows: ja. Linux: Hinweis wird gesetzt, Leeren braucht einen Umweg (§5) |
 | Aufnahmeschutz? | Ja, das Fenster ist in Aufnahmen unsichtbar |
 
-**Offene Entscheidungen:** Paketliste (§6), Sperren bei „Bildschirm aus“ (§5.3), Argon2id-Parameter (nach der Messung auf dem zweiten Gerät).
+**Entschieden:** `sqlite3`, `drift` und `sodium` werden aufgenommen (§6).
+
+**Offene Entscheidungen:** Sperren bei „Bildschirm aus“ (§5.3), Argon2id-Parameter (nach der Messung auf dem zweiten Gerät).
 
 ## 2. Verschlüsselte Datenbank
 
@@ -91,14 +93,14 @@ Filmdaten stehen in keiner dieser Spuren. Netzwerkzugriffe gab es im Mitschnitt 
 ### 5.4 Fensterposition
 Eigener Code im Runner stellt Größe und Position unter Windows exakt wieder her. Unter Linux klappt die Größe. Die Position kann ein Programm unter Wayland grundsätzlich nicht setzen.
 
-## 6. Paketliste zur Freigabe
+## 6. Paketliste
 
-| Paket | Version im Test | Lizenz | Wofür | Empfehlung |
+| Paket | Version im Test | Lizenz | Wofür | Entscheidung |
 |---|---|---|---|---|
-| `sqlite3` | 3.9.4 | MIT | SQLCipher mitliefern und laden | aufnehmen |
-| `drift` | 2.36.0 | MIT | Datenbankzugriff, Migrationen | aufnehmen |
-| `sodium` | 4.1.2+1 | BSD-3-Clause | Argon2id, Einhüllen, gesperrter Speicher | aufnehmen |
-| `drift_dev`, `build_runner` | nicht getestet | – | Codegenerierung für `drift`, nur beim Entwickeln | in Phase 3 einzeln prüfen |
+| `sqlite3` | 3.9.4 | MIT | SQLCipher mitliefern und laden | freigegeben |
+| `drift` | 2.36.0 | MIT | Datenbankzugriff, Migrationen | freigegeben |
+| `sodium` | 4.1.2+1 | BSD-3-Clause | Argon2id, Einhüllen, gesperrter Speicher | freigegeben |
+| `drift_dev`, `build_runner` | nicht getestet | – | Codegenerierung für `drift`, nur beim Entwickeln | offen, in Phase 3 einzeln zur Freigabe |
 | `cryptography` | 2.9.0 | Apache 2.0 | reines Dart, 5- bis 7-mal langsamer | nicht aufnehmen |
 | `window_manager` | nicht getestet | – | Fensterposition | nicht nötig, eigener Code reicht |
 

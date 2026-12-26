@@ -1,6 +1,6 @@
 # MovieTracker – Umsetzungsplan
 
-> Stand: 2026-12-25 · Status: **Phase 0 abgeschlossen**, nächste: Phase 1 (Spike)
+> Stand: 2026-12-26 · Status: **Phase 1 (Spike) läuft**: auf dem ersten Gerät gemessen, Bericht in [SPIKE-REPORT.md](SPIKE-REPORT.md). Offen: Messung auf dem zweiten Gerät, Freigabe der Paketliste
 > Grundlage: das ursprüngliche Projekt-Briefing (nur lokal, nicht Teil des Repos; Verweise wie „Briefing §6“ beziehen sich darauf). Dieser Plan hält fest, was in der Planungsphase zusätzlich entschieden wurde und in welcher Reihenfolge gebaut wird. Wo er vom Briefing abweicht, steht die Begründung dabei.
 > Sprache der Projektdokumente: Deutsch, Bezeichner englisch im Code-Format. Code, Kommentare, Commits: Englisch.
 
@@ -230,17 +230,19 @@ Android → Sync → ggf. Metadaten. Die Architektur (§2.2, §2.3) ist darauf v
 
 | Risiko | Auswirkung | Gegenmaßnahme |
 |---|---|---|
-| SQLCipher unter Linux nur als Systembibliothek | App startet auf fremden Rechnern nicht | Spike (Phase 1), notfalls selbst bauen und mitliefern; Rückfallebene: verschlüsselte JSON-Datei |
+| SQLCipher unter Linux nur als Systembibliothek | App startet auf fremden Rechnern nicht | **Im Spike ausgeräumt:** Bibliothek wird mitgeliefert, Rückfallebene nicht nötig |
 | glibc-Version des Linux-Builds | läuft nicht auf älteren Distros | Release-Build auf Ubuntu 22.04 in der CI |
-| Grafiktreiber schreibt Caches nach `%LOCALAPPDATA%` | Briefing §3.1 nicht voll erreichbar | im Spike messen, ggf. als Grenze dokumentieren |
-| Argon2id in reinem Dart zu langsam | Entsperren dauert mehrere Sekunden | eigenes Isolate, Parameter messen, native Alternative prüfen |
+| Grafiktreiber schreibt Caches nach `%LOCALAPPDATA%` | Briefing §3.1 nicht voll erreichbar | Im Spike bestätigt (AMD), dazu ein Registry-Eintrag mit dem Pfad der `.exe`. Als Grenze dokumentiert (SECURITY-CONCEPT.md §5.3) |
+| Argon2id in reinem Dart zu langsam | Entsperren dauert mehrere Sekunden | Im Spike bestätigt (über 2 s bei 256 MiB). Empfehlung: natives `sodium` in eigenem Isolate |
 | Geschütztes Kopieren unter Linux wird nicht von allen Zwischenablage-Managern beachtet | Link kann im Verlauf landen | dokumentieren, automatisches Leeren als Ergänzung |
 
 ---
 
 ## 8. Noch offen (wird in späteren Phasen geklärt)
 
-- Konkrete Pakete für SQLCipher, Argon2id, Fensterposition → Phase 1, jedes Paket einzeln zur Freigabe (Briefing §3.1.4)
+- Konkrete Pakete für SQLCipher, Argon2id, Fensterposition → Vorschlag in SPIKE-REPORT.md §6, jedes Paket einzeln zur Freigabe (Briefing §3.1.4)
+- Argon2id-Parameter → nach der Messung auf dem zweiten Gerät
+- Sperren auch bei „Bildschirm aus“ (nötig für „Modern Standby“) → SPIKE-REPORT.md §5.3
 - Anzeige der Bewertung (0,1er / 0,5er / Sterne) → nach ersten Erfahrungen mit der App
 - Form der Designvorschläge und der Design-Referenz (HTML, kleine Flutter-App mit erfundenen Daten, Golden Tests) → in Phase 2 ausprobieren, dann entscheiden
 - Welche Regeln Werkzeuge prüfen können (Lints, Tests, CI), statt nur im Text zu stehen → Phase 2

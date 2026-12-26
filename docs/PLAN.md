@@ -1,6 +1,6 @@
 # MovieTracker – Umsetzungsplan
 
-> Stand: 2026-12-26 · Status: **Phase 1 (Spike) läuft**: auf dem ersten Gerät gemessen, Bericht in [SPIKE-REPORT.md](SPIKE-REPORT.md). Offen: Messung auf dem zweiten Gerät, Freigabe der Paketliste
+> Stand: 2026-12-26 · Status: **Phase 1 (Spike) läuft**: auf dem ersten Gerät gemessen, Bericht in [SPIKE-REPORT.md](SPIKE-REPORT.md). Offen: Messung auf dem zweiten Gerät
 > Grundlage: das ursprüngliche Projekt-Briefing (nur lokal, nicht Teil des Repos; Verweise wie „Briefing §6“ beziehen sich darauf). Dieser Plan hält fest, was in der Planungsphase zusätzlich entschieden wurde und in welcher Reihenfolge gebaut wird. Wo er vom Briefing abweicht, steht die Begründung dabei.
 > Sprache der Projektdokumente: Deutsch, Bezeichner englisch im Code-Format. Code, Kommentare, Commits: Englisch.
 
@@ -240,7 +240,7 @@ Android → Sync → ggf. Metadaten. Die Architektur (§2.2, §2.3) ist darauf v
 
 ## 8. Noch offen (wird in späteren Phasen geklärt)
 
-- Konkrete Pakete für SQLCipher, Argon2id, Fensterposition → Vorschlag in SPIKE-REPORT.md §6, jedes Paket einzeln zur Freigabe (Briefing §3.1.4)
+- Weitere Pakete → jedes einzeln zur Freigabe (Briefing §3.1.4). Freigegeben sind `sqlite3`, `drift` und `sodium` (SPIKE-REPORT.md §6), als Nächstes stehen `drift_dev` und `build_runner` an (Phase 3)
 - Argon2id-Parameter → nach der Messung auf dem zweiten Gerät
 - Sperren auch bei „Bildschirm aus“ (nötig für „Modern Standby“) → SPIKE-REPORT.md §5.3
 - Anzeige der Bewertung (0,1er / 0,5er / Sterne) → nach ersten Erfahrungen mit der App

@@ -242,7 +242,7 @@ Android → Sync → ggf. Metadaten. Die Architektur (§2.2, §2.3) ist darauf v
 
 - Weitere Pakete → jedes einzeln zur Freigabe (Briefing §3.1.4). Freigegeben sind `sqlite3`, `drift` und `sodium` (SPIKE-REPORT.md §6), als Nächstes stehen `drift_dev` und `build_runner` an (Phase 3)
 - Argon2id-Parameter → nach der Messung auf dem zweiten Gerät
-- Sperren auch bei „Bildschirm aus“ (nötig für „Modern Standby“) → SPIKE-REPORT.md §5.3
+- Standardwerte der Auto-Sperre (Inaktivität, Minimieren, Ruhezustand, Bildschirmsperre) und ihre Texte in den Einstellungen → Phase 2
 - Anzeige der Bewertung (0,1er / 0,5er / Sterne) → nach ersten Erfahrungen mit der App
 - Form der Designvorschläge und der Design-Referenz (HTML, kleine Flutter-App mit erfundenen Daten, Golden Tests) → in Phase 2 ausprobieren, dann entscheiden
 - Welche Regeln Werkzeuge prüfen können (Lints, Tests, CI), statt nur im Text zu stehen → Phase 2

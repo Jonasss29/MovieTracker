@@ -1,6 +1,6 @@
 # MovieTracker – Umsetzungsplan
 
-> Stand: 2026-12-26 · Status: **Phase 1 (Spike) läuft**: auf dem ersten Gerät gemessen, Bericht in [SPIKE-REPORT.md](SPIKE-REPORT.md). Offen: Messung auf dem zweiten Gerät
+> Stand: 2026-12-26 · Status: **Phase 2 läuft** (Design, Runde 1). Phase 1 ist bis auf die Messung auf dem zweiten Gerät abgeschlossen, Bericht in [SPIKE-REPORT.md](SPIKE-REPORT.md). Die Messung wird nachgeholt und blockiert Phase 2 nicht
 > Grundlage: das ursprüngliche Projekt-Briefing (nur lokal, nicht Teil des Repos; Verweise wie „Briefing §6“ beziehen sich darauf). Dieser Plan hält fest, was in der Planungsphase zusätzlich entschieden wurde und in welcher Reihenfolge gebaut wird. Wo er vom Briefing abweicht, steht die Begründung dabei.
 > Sprache der Projektdokumente: Deutsch, Bezeichner englisch im Code-Format. Code, Kommentare, Commits: Englisch.
 
@@ -188,9 +188,15 @@ Außerdem: Machbarkeit des geschützten Kopierens und des Aufnahmeschutzes für 
 **Abnahme:** kurzer Bericht mit Messwerten → feste Paketliste zur Freigabe. Weil der Spike-Branch nie gemergt wird, kommen Bericht und Status über einen eigenen Doku-Pull-Request nach `main`.
 
 ### Phase 2 – Spezifikation & Design
-- `SPEC.md`: Datenmodell, Screens, Abläufe, Settings, Fehlerverhalten
-- `CLAUDE.md`: harte Regeln (Briefing §3), Befehle, Projektstruktur
-- Design-Mockups (klickbar) nach §3: Grundkonzepte, Trennkonzepte Filme/Serien, visuelle Varianten, jeweils gegen die Prüffälle aus §3.1
+Drei Pull Requests in dieser Reihenfolge. Das Design kommt zuerst, weil Screens und Erscheinungstermine in der SPEC davon abhängen.
+
+1. **Design:** klickbare Mockups nach §3, jeweils gegen die Prüffälle aus §3.1. Eine Entscheidung je Runde: Hauptfenster → Trennung Filme/Serien → Eintrag (Detail, Bearbeiten, Schnellerfassung, Liste ↔ Kacheln) → Erscheinungstermine → Optik → Gegenprobe in Flutter als Wegwerf-App auf einem eigenen Branch
+2. **`SPEC.md`:** Datenmodell, Screens, Abläufe, Settings, Fehlerverhalten
+3. **`CLAUDE.md`:** harte Regeln (Briefing §3), Projektstruktur, wann ein Pull Request fertig ist. Die Befehle folgen in Phase 3, sobald es das Projekt gibt
+
+Einstellungen, Einrichtungsassistent, Sperrbildschirm und Import/Export werden in Phase 2 nur in der SPEC beschrieben. Ihre Mockups entstehen im gewählten Stil vor Phase 5 bzw. 6.
+
+Mockups sind HTML-Dateien und bleiben lokal. Nur das gewählte Design kommt nach `docs/design/`.
 
 **Abnahme:** SPEC und Designrichtung freigegeben.
 
@@ -244,7 +250,7 @@ Android → Sync → ggf. Metadaten. Die Architektur (§2.2, §2.3) ist darauf v
 - Argon2id-Parameter → nach der Messung auf dem zweiten Gerät
 - Standardwerte der Auto-Sperre (Inaktivität, Minimieren, Ruhezustand, Bildschirmsperre) und ihre Texte in den Einstellungen → Phase 2
 - Anzeige der Bewertung (0,1er / 0,5er / Sterne) → nach ersten Erfahrungen mit der App
-- Form der Designvorschläge und der Design-Referenz (HTML, kleine Flutter-App mit erfundenen Daten, Golden Tests) → in Phase 2 ausprobieren, dann entscheiden
+- Form der Design-Referenz (HTML, kleine Flutter-App mit erfundenen Daten, Golden Tests) → nach der Gegenprobe in Flutter (Phase 2)
 - Welche Regeln Werkzeuge prüfen können (Lints, Tests, CI), statt nur im Text zu stehen → Phase 2
 - Wann ein Pull Request fertig ist → Phase 2
 - Wie ein Stand vor dem Merge getestet wird, wenn Release-Builds nur in der CI entstehen → bis Phase 3

@@ -72,6 +72,7 @@ class _SpikeAppState extends State<SpikeApp> {
       await switch (task) {
         'db' => runDbTask(dir, report),
         'argon' => runArgonTask(report),
+        'argon-long' => runArgonLongTask(report),
         'keys' => runKeysTask(dir, report),
         'dbperf-off' => runDbPerfTask(dir, report, secure: false),
         'dbperf-on' => runDbPerfTask(dir, report, secure: true),

@@ -64,3 +64,11 @@ Future<void> runArgonTask(Report report) async {
   }
   report.info('peak memory', '${ProcessInfo.maxRss ~/ (1024 * 1024)} MiB');
 }
+
+/// Candidates for the final setting: libsodium only, more passes.
+Future<void> runArgonLongTask(Report report) async {
+  for (final ops in [4, 5, 6, 8]) {
+    await _measure(report, 'sodium 256 MiB t=$ops p=1', () => _sodium(256, ops));
+  }
+  report.info('peak memory', '${ProcessInfo.maxRss ~/ (1024 * 1024)} MiB');
+}

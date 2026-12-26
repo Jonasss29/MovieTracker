@@ -16,9 +16,9 @@ Die geplante Technik trägt. SQLCipher lässt sich unter Windows und Linux mitli
 | Geschütztes Kopieren? | Windows: ja. Linux: Hinweis wird gesetzt, Leeren braucht einen Umweg (§5) |
 | Aufnahmeschutz? | Ja, das Fenster ist in Aufnahmen unsichtbar |
 
-**Entschieden:** `sqlite3`, `drift` und `sodium` werden aufgenommen (§6).
+**Entschieden:** `sqlite3`, `drift` und `sodium` werden aufgenommen (§6). Die App sperrt auch bei „Bildschirm aus“, abschaltbar in den Einstellungen (§5.3).
 
-**Offene Entscheidungen:** Sperren bei „Bildschirm aus“ (§5.3), Argon2id-Parameter (nach der Messung auf dem zweiten Gerät).
+**Noch offen:** Argon2id-Parameter (nach der Messung auf dem zweiten Gerät).
 
 ## 2. Verschlüsselte Datenbank
 
@@ -88,7 +88,7 @@ Filmdaten stehen in keiner dieser Spuren. Netzwerkzugriffe gab es im Mitschnitt 
 - **Windows, Energie sparen:** Der Laptop kennt nur „Modern Standby“. `PBT_APMSUSPEND` kam gar nicht, `WTS_SESSION_LOCK` erst beim **Aufwachen**. Sofort kam nur die Meldung „Bildschirm aus“ (`GUID_CONSOLE_DISPLAY_STATE`).
 - **Linux:** `Lock` und `Unlock` von logind kommen an. `PrepareForSleep` ließ sich in WSL nicht auslösen.
 
-**Zu entscheiden:** Damit die App vor dem Standby sperrt, muss sie auch auf „Bildschirm aus“ reagieren. Nebenwirkung: Sie sperrt dann ebenfalls, wenn sich nur der Bildschirm nach einiger Zeit abschaltet. Empfehlung: so umsetzen, als Teil der Einstellung „vor Ruhezustand“.
+**Entscheidung:** Damit die App vor dem Standby sperrt, reagiert sie auch auf „Bildschirm aus“. Nebenwirkung: Sie sperrt dann ebenfalls, wenn sich nur der Bildschirm nach einiger Zeit abschaltet. Das gehört zur Einstellung „vor Ruhezustand“, die der Nutzer ein- und ausschalten kann.
 
 ### 5.4 Fensterposition
 Eigener Code im Runner stellt Größe und Position unter Windows exakt wieder her. Unter Linux klappt die Größe. Die Position kann ein Programm unter Wayland grundsätzlich nicht setzen.

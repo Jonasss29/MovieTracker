@@ -1,7 +1,7 @@
 # Runs elevated. Only starts and stops Process Monitor; the app itself is
 # started by the caller without admin rights. The full capture contains other
 # programs' activity, so only our own rows are kept and the rest is deleted.
-param([Parameter(Mandatory)] [string] $OutDir, [string] $ProcessName = 'movietracker_spike.exe')
+param([Parameter(Mandatory)] [string] $OutDir, [string] $Marker = 'movietracker_sp')
 $ErrorActionPreference = 'Stop'
 Start-Transcript -Path "$OutDir\capture-log.txt" -Force | Out-Null
 try {
@@ -22,9 +22,14 @@ try {
     $reader = [IO.File]::OpenText($csv); $writer = [IO.File]::CreateText("$OutDir\own.csv")
     $writer.WriteLine($reader.ReadLine())
     while ($null -ne ($line = $reader.ReadLine())) {
-        if ($line.IndexOf($ProcessName, [StringComparison]::OrdinalIgnoreCase) -ge 0) { $writer.WriteLine($line) }
+        if ($line.IndexOf($Marker, [StringComparison]::OrdinalIgnoreCase) -ge 0) { $writer.WriteLine($line) }
     }
     $reader.Close(); $writer.Close()
+    # Names and sizes only; the report folder is not readable without admin rights.
+    Get-ChildItem "$env:ProgramData\Microsoft\Windows\WER" -Recurse -Force -ErrorAction SilentlyContinue |
+        Where-Object { $_.FullName -match 'movietracker' -and -not $_.PSIsContainer } |
+        ForEach-Object { '{0:HH:mm:ss} {1,9} {2}\{3}' -f $_.CreationTime, $_.Length, $_.Directory.Name, $_.Name } |
+        Set-Content "$OutDir\wer.txt"
 } finally {
     Remove-Item "$OutDir\capture*.pml", "$OutDir\capture-full*.csv" -ErrorAction SilentlyContinue
     New-Item -ItemType File -Force "$OutDir\done" | Out-Null

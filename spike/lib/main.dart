@@ -8,6 +8,7 @@ import 'task_argon.dart';
 import 'task_db.dart';
 import 'task_db_perf.dart';
 import 'task_keys.dart';
+import 'task_native.dart';
 
 /// Usage: movietracker_spike [--task=NAME] [--data=DIR] [--hold=SECONDS]
 ///
@@ -74,6 +75,15 @@ class _SpikeAppState extends State<SpikeApp> {
         'keys' => runKeysTask(dir, report),
         'dbperf-off' => runDbPerfTask(dir, report, secure: false),
         'dbperf-on' => runDbPerfTask(dir, report, secure: true),
+        'copy' || 'copy-secret' => runCopyTask(task, report),
+        'clip-read' => runClipReadTask(report),
+        'capture-on' || 'capture-off' => runCaptureTask(task, report),
+        'window-save' || 'window-check' => runWindowTask(task, dir, report),
+        'crash-av' ||
+        'crash-abort' ||
+        'crash-failfast' ||
+        'crash-dart' => runCrashTask(task, report),
+        'idle' => Future.value(),
         _ => throw ArgumentError('unknown task $task'),
       };
     } catch (e, s) {
@@ -89,6 +99,10 @@ class _SpikeAppState extends State<SpikeApp> {
   Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false,
     theme: ThemeData.dark(),
-    home: Scaffold(body: Center(child: Text('${widget.options.task}: $_status'))),
+    home: Scaffold(
+      // Unusual colour, so the capture test can find it in a screenshot.
+      backgroundColor: const Color(0xFFFF00FF),
+      body: Center(child: Text('${widget.options.task}: $_status')),
+    ),
   );
 }

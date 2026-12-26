@@ -22,9 +22,8 @@ class SpikeDb extends GeneratedDatabase {
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-    onCreate: (m) => customStatement(
-      'CREATE TABLE items (id INTEGER PRIMARY KEY, title TEXT NOT NULL)',
-    ),
+    onCreate: (m) =>
+        customStatement('CREATE TABLE items (id INTEGER PRIMARY KEY, title TEXT NOT NULL)'),
   );
 }
 
@@ -108,11 +107,11 @@ Future<void> runDbTask(Directory dir, Report report) async {
         .map((l) => l.split(RegExp(r'\s+')).skip(5).join(' '))
         .where((p) => RegExp('sqlite|sqlcipher|libcrypto|libssl').hasMatch(p))
         .toSet();
-    report.check(
-      'SQLCipher comes from the app folder',
-      libs.any((p) => p.startsWith('$appDir/')),
+    report.check('SQLCipher comes from the app folder', libs.any((p) => p.startsWith('$appDir/')));
+    report.info(
+      'sqlite/openssl libraries mapped',
+      libs.map((p) => p.replaceFirst(appDir, '<app>')),
     );
-    report.info('sqlite/openssl libraries mapped', libs.map((p) => p.replaceFirst(appDir, '<app>')));
   }
 }
 

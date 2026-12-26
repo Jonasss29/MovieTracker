@@ -105,7 +105,10 @@ Future<void> runKeysTask(Directory dir, Report report) async {
   );
   final hexKey = dek.extractBytes().map((b) => b.toRadixString(16).padLeft(2, '0')).join();
   final again = raw.sqlite3.open(file.path)..execute("PRAGMA key = \"x'$hexKey'\"");
-  report.check('same key as text opens it', again.select('SELECT x FROM t').single['x'] == 'native');
+  report.check(
+    'same key as text opens it',
+    again.select('SELECT x FROM t').single['x'] == 'native',
+  );
   again.close();
 }
 

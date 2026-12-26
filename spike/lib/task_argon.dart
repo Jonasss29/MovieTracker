@@ -39,19 +39,12 @@ Future<_Result> _dart(int mib, int ops, int lanes) => Isolate.run(() async {
     memory: mib * 1024,
     iterations: ops,
     hashLength: 32,
-  ).deriveKey(
-    secretKey: dart_crypto.SecretKey(utf8.encode(_password)),
-    nonce: _salt,
-  );
+  ).deriveKey(secretKey: dart_crypto.SecretKey(utf8.encode(_password)), nonce: _salt);
   final hash = Uint8List.fromList(await key.extractBytes());
   return (hash: hash, ms: watch.elapsedMilliseconds);
 });
 
-Future<Uint8List> _measure(
-  Report report,
-  String name,
-  Future<_Result> Function() run,
-) async {
+Future<Uint8List> _measure(Report report, String name, Future<_Result> Function() run) async {
   final results = [for (var i = 0; i < _repeats; i++) await run()];
   final times = results.map((r) => r.ms).toList()..sort();
   report.info(name, '${times[times.length ~/ 2]} ms (${times.join(' / ')})');

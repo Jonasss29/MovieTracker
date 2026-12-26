@@ -14,28 +14,41 @@ const _rounds = 7;
 /// process, so ON and OFF need separate runs.
 Future<void> runDbPerfTask(Directory dir, Report report, {required bool secure}) async {
   final path = '${dir.path}/perf.db';
-  final results = [
-    for (var i = 0; i < _rounds; i++) await Isolate.run(() => _round(path, secure)),
-  ];
+  final results = [for (var i = 0; i < _rounds; i++) await Isolate.run(() => _round(path, secure))];
   for (final name in results.first.keys) {
     final values = results.map((r) => r[name]!).toList()..sort();
     report.info(name, '${(values[values.length ~/ 2] / 1000).toStringAsFixed(2)} ms');
   }
 
-  final log = File('${dir.path}/sqlcipher-$secure.log');
+  // Does locking really work? SQLCipher ignores failures, so read its log.
+  final log = File('${dir.path}/sqlcipher.log');
   if (log.existsSync()) log.deleteSync();
-  final db = raw.sqlite3.openInMemory();
-  final logTarget = db.select("PRAGMA cipher_log = '${log.path}'");
-  report.info('cipher_log', logTarget.map((r) => r.values.join()));
-  db.execute('PRAGMA cipher_log_level = WARN');
+  final file = File('${dir.path}/lock.db');
+  if (file.existsSync()) file.deleteSync();
+  final db = raw.sqlite3.open(file.path);
+  db.select("PRAGMA cipher_log = '${log.path}'");
+  db.select('PRAGMA cipher_log_level = TRACE');
+  applyKey(db, newKeyHex());
+  db.execute('PRAGMA cipher_memory_security = ${secure ? 'ON' : 'OFF'}');
   final state = db.select('PRAGMA cipher_memory_security').map((r) => r.values.join()).join();
   report.check('setting is active as requested', state == (secure ? '1' : '0'), state);
+  db.execute('CREATE TABLE t (x TEXT)');
+  for (var i = 0; i < 200; i++) {
+    db.execute('INSERT INTO t VALUES (?)', ['note ' * 200]);
+  }
+  db.select('SELECT * FROM t');
+  if (Platform.isLinux) {
+    final status = File('/proc/self/status').readAsLinesSync();
+    report.info('locked memory', status.firstWhere((l) => l.startsWith('VmLck')));
+  }
   db.close();
-  await Isolate.run(() => _round(path, secure));
   final lines = log.existsSync() ? log.readAsLinesSync() : const <String>[];
-  report.info('SQLCipher log lines at WARN', lines.length);
-  for (final line in lines.map((l) => l.replaceAll(RegExp('0x[0-9a-fA-F]+|[0-9A-F]{16}'), '<ptr>')).take(4)) {
-    report.info('log', line);
+  report.check('log was written', lines.isNotEmpty, '${lines.length} lines');
+  final lock = lines.where((l) => RegExp('mlock|VirtualLock', caseSensitive: false).hasMatch(l));
+  final failed = lock.where((l) => RegExp('fail|error|returned', caseSensitive: false).hasMatch(l));
+  report.info('lock messages', '${lock.length}, of these failed or returned a code: ${failed.length}');
+  for (final line in {...lock.take(2), ...failed.take(3)}) {
+    report.info('log', line.replaceAll(RegExp('0x[0-9a-fA-F]+|[0-9A-Fa-f]{12,16}'), '<ptr>'));
   }
 }
 

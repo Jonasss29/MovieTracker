@@ -1,0 +1,19 @@
+name: movietracker_spike
+description: Throwaway app for phase 1 measurements. Never merged, never shipped.
+publish_to: none
+version: 0.0.0
+
+environment:
+  sdk: ^3.13.7
+
+dependencies:
+  flutter:
+    sdk: flutter
+  drift: 2.36.0
+  sqlite3: 3.9.4
+
+# Prebuilt SQLCipher 4, bundled with the app instead of plain SQLite
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlcipher4

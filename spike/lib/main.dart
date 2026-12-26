@@ -4,7 +4,10 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import 'report.dart';
+import 'task_argon.dart';
 import 'task_db.dart';
+import 'task_db_perf.dart';
+import 'task_keys.dart';
 
 /// Usage: movietracker_spike [--task=NAME] [--data=DIR] [--hold=SECONDS]
 ///
@@ -67,6 +70,10 @@ class _SpikeAppState extends State<SpikeApp> {
     try {
       await switch (task) {
         'db' => runDbTask(dir, report),
+        'argon' => runArgonTask(report),
+        'keys' => runKeysTask(dir, report),
+        'dbperf-off' => runDbPerfTask(dir, report, secure: false),
+        'dbperf-on' => runDbPerfTask(dir, report, secure: true),
         _ => throw ArgumentError('unknown task $task'),
       };
     } catch (e, s) {

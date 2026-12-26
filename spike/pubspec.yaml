@@ -11,6 +11,9 @@ dependencies:
     sdk: flutter
   drift: 2.36.0
   sqlite3: 3.9.4
+  # Newest version that still supports Dart 3.13
+  sodium: 4.1.2+1
+  cryptography: 2.9.0
 
 # Prebuilt SQLCipher 4, bundled with the app instead of plain SQLite
 hooks:

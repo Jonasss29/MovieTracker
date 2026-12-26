@@ -1,0 +1,119 @@
+# MovieTracker – Bericht zum Spike (Phase 1)
+
+> Stand: 2026-12-26 · Status: **Laptop gemessen, zweites Gerät steht noch aus**
+> Grundlage: [PLAN.md](PLAN.md) §6 (Phase 1) und die in [SECURITY-CONCEPT.md](SECURITY-CONCEPT.md) mit „(Spike)“ markierten Stellen.
+> Der Testcode liegt auf dem Branch `spike/phase-1` und wird nicht gemergt.
+
+## 1. Ergebnis
+
+Die geplante Technik trägt. SQLCipher lässt sich unter Windows und Linux mitliefern, die Rückfallebene (verschlüsselte JSON-Datei) wird nicht gebraucht.
+
+| Frage | Antwort |
+|---|---|
+| drift + SQLCipher ohne Systembibliothek? | Ja, auf beiden Systemen |
+| Argon2id: welches Paket, wie lange? | `sodium` (natives libsodium). 256 MiB mit 6 Durchgängen: 0,57 s unter Windows, 0,71 s unter Linux |
+| Greift die Pfad-Umleitung früh genug? | Linux: ja, kein Zugriff außerhalb. Windows: ja, aber der Grafiktreiber hinterlässt zwei Spuren, die sich nicht umleiten lassen (§4) |
+| Geschütztes Kopieren? | Windows: ja. Linux: Hinweis wird gesetzt, Leeren braucht einen Umweg (§5) |
+| Aufnahmeschutz? | Ja, das Fenster ist in Aufnahmen unsichtbar |
+
+**Offene Entscheidungen:** Paketliste (§6), Sperren bei „Bildschirm aus“ (§5.3), Argon2id-Parameter (nach der Messung auf dem zweiten Gerät).
+
+## 2. Verschlüsselte Datenbank
+
+Geprüft mit `sqlite3` 3.9.4 (`source: sqlcipher4`) und `drift` 2.36.0. Enthalten sind SQLCipher 4.22.0, SQLite 3.55.0 und OpenSSL 4.1.1.
+
+| Prüfung | Windows | Linux |
+|---|---|---|
+| `PRAGMA cipher_version` liefert eine Version | ja | ja |
+| Kein SQLite-Kopf, kein Klartext in der Datei | ja | ja |
+| Falscher und fehlender Schlüssel werden abgewiesen | ja | ja |
+| `cipher_integrity_check` ohne Befund | ja | ja |
+| Bibliothek kommt aus dem App-Ordner, OpenSSL ist enthalten | ja | ja |
+| Bibliothek fehlt: App bricht ab, statt System-SQLite zu nehmen | ja | ja |
+
+Folgen für Phase 3:
+- **`PRAGMA cipher_version` bei jedem Öffnen prüfen.** Die Doku von `sqlite3` warnt, dass Dart unter Umständen still auf das System-SQLite ausweicht. Im Test geschah das nicht.
+- **Linux:** Der Build auf Ubuntu 22.04 braucht glibc 2.34.
+- **Windows:** Die `.exe` braucht im Flutter-Standard die VC++-Laufzeit. Mit statischer Laufzeit (`CMAKE_MSVC_RUNTIME_LIBRARY`, CMake ab 3.15) entfällt das. `libsodium.dll` braucht weiterhin `vcruntime140.dll`, die deshalb in den App-Ordner gehört.
+
+## 3. Argon2id und Schlüssel
+
+Median aus drei Läufen in ms, ein Thread (p=1), Laptop mit Ryzen 7 8840U. Beide Pakete liefern denselben Schlüssel.
+
+| Speicher, Durchgänge | `sodium` Windows | `sodium` Linux | `cryptography` Windows | `cryptography` Linux |
+|---|---|---|---|---|
+| 64 MiB, t=3 | 77 | 86 | 504 | 571 |
+| 128 MiB, t=3 | 149 | 192 | 1042 | 1181 |
+| 256 MiB, t=3 | 326 | 437 | 2162 | 2651 |
+| 256 MiB, t=5 ¹ | 473 / 490 | 633 | – | – |
+| 256 MiB, t=6 ¹ | 564 / 565 | 709 | – | – |
+| 256 MiB, t=8 ¹ | 754 / 772 | 913 | – | – |
+
+¹ Im Akkubetrieb gemessen, unter Windows zwei Durchläufe. Die übrigen Zeilen entstanden im Netzbetrieb. Ein weiterer Windows-Durchlauf direkt nach einem Build lag bei t=6 bei 868 ms und ist nicht enthalten.
+
+- **Empfehlung (vorläufig):** 256 MiB, t=6, p=1.
+- **Einhüllen des Datenschlüssels:** XChaCha20-Poly1305 aus `sodium`. Falscher Schlüssel, veränderte Daten und veränderte KDF-Parameter werden abgewiesen, Dauer unter 1 ms. AES-256-GCM funktioniert ebenfalls, bräuchte aber ein zweites Kryptopaket.
+- **Schlüssel in nativem Speicher:** Die fertige SQLCipher-Bibliothek bietet `sqlite3_key` nicht an. Es geht trotzdem: `PRAGMA key` in gesperrtem libsodium-Speicher zusammensetzen und per FFI an `sqlite3_exec` übergeben. So wird der Schlüssel nie ein Dart-String.
+
+## 4. Schreibzugriffe außerhalb des App-Ordners
+
+**Linux** (`strace`, in WSL): Ohne Umleitung entstehen ein Treiber-Cache unter `~/.cache` und eine `dconf`-Datei. Mit Umleitung gibt es keinen Zugriff außerhalb. Die App läuft auch, wenn per `bwrap` nur ihr eigener Ordner beschreibbar ist.
+
+**Windows** (Process Monitor):
+
+| Spur | Verursacher | Inhalt | Umleitbar |
+|---|---|---|---|
+| `%LOCALAPPDATA%\AMD\DxCache` | Grafiktreiber | Shader-Cache, eine Datei je App | nein |
+| `HKCU\Software\AMD\HKIDs` | Grafiktreiber | bei jedem Start ein Eintrag mit **vollem Pfad der `.exe`**, bleibt stehen | nein |
+| Prefetch, `bam`, Programminventar | Windows | Name und Pfad der `.exe` | nein |
+
+Filmdaten stehen in keiner dieser Spuren. Netzwerkzugriffe gab es im Mitschnitt nicht. `TEMP` und `TMP` lassen sich umleiten, im Test schrieb aber nichts dorthin.
+
+## 5. Kurze Machbarkeitstests
+
+### 5.1 Zwischenablage und Bildschirm
+- **Windows:** Geschützt kopierter Text erscheint nicht im Verlauf (Win+V), normal kopierter schon. Die Cloud-Synchronisierung wurde nicht geprüft.
+- **Linux:** Der Hinweis `x-kde-passwordManagerHint` ist für andere Programme sichtbar (X11). **Leeren genügt nicht:** Die Zwischenablage-Verwaltung der Testumgebung hielt den alten Text fest. Überschreiben mit einem Leerzeichen half. Unter Wayland ist Kopieren nur nach einer echten Eingabe erlaubt und wurde deshalb nicht geprüft.
+- **Aufnahmeschutz (Windows):** Das Fenster fehlt im Screenshot ganz, es ist nicht schwarz.
+
+### 5.2 Arbeitsspeicher und Abstürze
+- **`cipher_memory_security`:** kein spürbarer Nachteil. 5000 Zeilen einfügen: 18,6 → 18,9 ms (Windows), 25,6 → 28,8 ms (Linux).
+- **Speichersperre unter Windows:** Im Standard scheiterten 334 Sperrversuche unbemerkt, weil Windows einem Prozess nur wenig sperrbaren Speicher zugesteht. Mit `SetProcessWorkingSetSizeEx` beim Start waren es 0. Unter Linux gab es keine Fehler.
+- **Absturz unter Windows:** Ohne Schutz entstand ein Speicherauszug unter `%LOCALAPPDATA%\CrashDumps`. Mit Schutz blieb er bei allen vier geprüften Absturzarten aus, ohne Änderung an der Registry.
+
+### 5.3 Sperre und Standby
+- **Windows, Bildschirm sperren:** `WTS_SESSION_LOCK` kommt sofort.
+- **Windows, Energie sparen:** Der Laptop kennt nur „Modern Standby“. `PBT_APMSUSPEND` kam gar nicht, `WTS_SESSION_LOCK` erst beim **Aufwachen**. Sofort kam nur die Meldung „Bildschirm aus“ (`GUID_CONSOLE_DISPLAY_STATE`).
+- **Linux:** `Lock` und `Unlock` von logind kommen an. `PrepareForSleep` ließ sich in WSL nicht auslösen.
+
+**Zu entscheiden:** Damit die App vor dem Standby sperrt, muss sie auch auf „Bildschirm aus“ reagieren. Nebenwirkung: Sie sperrt dann ebenfalls, wenn sich nur der Bildschirm nach einiger Zeit abschaltet. Empfehlung: so umsetzen, als Teil der Einstellung „vor Ruhezustand“.
+
+### 5.4 Fensterposition
+Eigener Code im Runner stellt Größe und Position unter Windows exakt wieder her. Unter Linux klappt die Größe. Die Position kann ein Programm unter Wayland grundsätzlich nicht setzen.
+
+## 6. Paketliste zur Freigabe
+
+| Paket | Version im Test | Lizenz | Wofür | Empfehlung |
+|---|---|---|---|---|
+| `sqlite3` | 3.9.4 | MIT | SQLCipher mitliefern und laden | aufnehmen |
+| `drift` | 2.36.0 | MIT | Datenbankzugriff, Migrationen | aufnehmen |
+| `sodium` | 4.1.2+1 | BSD-3-Clause | Argon2id, Einhüllen, gesperrter Speicher | aufnehmen |
+| `drift_dev`, `build_runner` | nicht getestet | – | Codegenerierung für `drift`, nur beim Entwickeln | in Phase 3 einzeln prüfen |
+| `cryptography` | 2.9.0 | Apache 2.0 | reines Dart, 5- bis 7-mal langsamer | nicht aufnehmen |
+| `window_manager` | nicht getestet | – | Fensterposition | nicht nötig, eigener Code reicht |
+
+Hinweise:
+- `sodium` ab 4.1.5 verlangt Dart 3.14. Mit dem festgeschriebenen Flutter 3.47.8 bleibt es bei 4.1.2+1.
+- `sqlite3` lädt die fertige SQLCipher-Bibliothek beim Bauen herunter und vergleicht sie mit einer Prüfsumme im Paket. `sodium` baut libsodium beim Kompilieren aus mitgeliefertem Quellcode.
+- `sodium` bringt weitere indirekte Pakete mit, zum Beispiel `archive` und `posix`. Diese beiden nutzt es nur beim Bauen.
+
+## 7. Nicht geprüft
+- Zweites Gerät (Desktop-PC): Argon2id, Schreibzugriffe und Standby
+- Grafiktreiber von NVIDIA und Intel
+- Echter Linux-Desktop: Grafiktreiber, Klipper, Kopieren unter Wayland, Signal vor dem Ruhezustand
+- Ruhezustand (S4) und klassischer Standby (S3) unter Windows
+
+## 8. Messbedingungen
+- Laptop mit AMD Ryzen 7 8840U und Radeon 780M, Windows 11. Linux: Ubuntu 22.04 in WSL2 auf demselben Gerät.
+- Flutter 3.47.8, Dart 3.13.7, lokale Release-Builds. Sie dienten nur zum Messen und werden nicht weitergegeben (Ausnahme zu PLAN.md §6, Phase 0).
+- Die Werte zu `cipher_memory_security` entstanden im Akkubetrieb, mit und ohne Schutz jeweils direkt nacheinander.

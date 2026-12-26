@@ -1,6 +1,6 @@
 # MovieTracker – Sicherheitskonzept
 
-> Stand: 2026-10-27 · Status: **Planung**. Technische Details mit „(Spike)“ werden in Phase 1 verifiziert.
+> Stand: 2026-12-26 · Status: **Planung**. Die technischen Details wurden in Phase 1 geprüft, Messwerte und Lücken stehen in [SPIKE-REPORT.md](SPIKE-REPORT.md).
 > Ergänzt Briefing §3.2 und §6 sowie [PLAN.md](PLAN.md).
 
 ---
@@ -57,8 +57,8 @@ Wer VeraCrypt zusätzlich nutzt, bekommt zwei sich ergänzende Schichten: VeraCr
 |---|---|
 | Datenbank | SQLCipher 4: jede Seite AES-256 verschlüsselt + HMAC-SHA512 (Manipulation wird erkannt). Gilt auch für Indizes und das Journal |
 | Datenschlüssel (DEK) | 256 Bit zufällig (Kryptografie-Zufallsgenerator), wird SQLCipher direkt als Rohschlüssel übergeben (`PRAGMA key = "x'…'"`), damit entfällt SQLCipher's eigenes PBKDF2 |
-| Passwort → Schlüssel (KEK) | Argon2id mit Salt; Parameter so kalibriert, dass Ableiten ca. 0,5–1 s dauert und auch auf 8-GB-Rechnern läuft (z. B. 64–256 MiB, Spike) |
-| Einhüllen | DEK wird mit KEK per authentifizierter Verschlüsselung (AES-256-GCM oder XChaCha20-Poly1305, Spike) verschlüsselt |
+| Passwort → Schlüssel (KEK) | Argon2id mit Salt; Ziel: Ableiten dauert ca. 0,5–1 s und läuft auch auf 8-GB-Rechnern. Vorläufig 256 MiB, 6 Durchgänge, 1 Thread (gemessen 0,57–0,71 s) |
+| Einhüllen | DEK wird mit KEK per authentifizierter Verschlüsselung (XChaCha20-Poly1305) verschlüsselt; die KDF-Parameter sind als Zusatzdaten gebunden |
 | Wiederherstellungsschlüssel | 256 Bit zufällig, angezeigt als gruppierte Zeichenkette zum Aufschreiben; hüllt denselben DEK ein zweites Mal ein |
 | `bootstrap.json` | nur: `encrypted`, KDF-Parameter, Salt, die beiden eingehüllten DEKs. Keine Inhalte, keine Zählungen, keine Einstellungen |
 | Passwort ändern | DEK neu einhüllen (Millisekunden); DB bleibt unverändert |
@@ -82,16 +82,16 @@ Wer VeraCrypt zusätzlich nutzt, bekommt zwei sich ergänzende Schichten: VeraCr
 
 | Maßnahme | Technik |
 |---|---|
-| Kein Verlauf / Cloud-Sync (Windows) | Kopieren über nativen Runner-Code mit den Formaten `ExcludeClipboardContentFromMonitorProcessing`, `CanIncludeInClipboardHistory = 0`, `CanUploadToCloudClipboard = 0` (Spike) |
+| Kein Verlauf / Cloud-Sync (Windows) | Kopieren über nativen Runner-Code mit den Formaten `ExcludeClipboardContentFromMonitorProcessing`, `CanIncludeInClipboardHistory = 0`, `CanUploadToCloudClipboard = 0`. Text erscheint nachweislich nicht im Verlauf; Cloud-Sync ungeprüft |
 | Hinweis an Zwischenablage-Manager (Linux) | Zusätzlicher Typ `x-kde-passwordManagerHint: secret` (wird u. a. von KDE Klipper beachtet) |
-| Automatisches Leeren | Optional nach X Sekunden, nur wenn die Zwischenablage noch den kopierten Wert enthält |
+| Automatisches Leeren | Optional nach X Sekunden, nur wenn die Zwischenablage noch den kopierten Wert enthält. Unter Linux mit einem Leerzeichen überschreiben statt nur leeren, sonst kann ein Zwischenablage-Manager den alten Text festhalten |
 
 ### 4.4 Bildschirm
 
 | Maßnahme | Technik |
 |---|---|
 | Links nur im Detail | Liste/Kacheln zeigen höchstens die Domain |
-| Aufnahmeschutz (Windows, **Einstellung, Standard: aus**) | `SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE)`: Fenster erscheint in Screenshots, Bildschirmaufnahmen, Bildschirmfreigaben und (laut Microsoft) Windows Recall als schwarze Fläche (Spike). Nachteil: Man kann die App selbst nicht mehr per Screenshot oder Remote Desktop zeigen, deshalb schaltet der Nutzer ihn selbst ein |
+| Aufnahmeschutz (Windows, **Einstellung, Standard: aus**) | `SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE)`: Fenster fehlt in Screenshots ganz (geprüft), laut Microsoft auch in Bildschirmaufnahmen, Bildschirmfreigaben und Windows Recall. Nachteil: Man kann die App selbst nicht mehr per Screenshot oder Remote Desktop zeigen, deshalb schaltet der Nutzer ihn selbst ein |
 | Android (später) | `FLAG_SECURE` bei aktiver Verschlüsselung |
 | Sperre | Auto-Sperre als **Einstellung** (nur mit Verschlüsselung): nach Inaktivität (Minuten), beim Minimieren, vor Ruhezustand / Bildschirmsperre jeweils einzeln wählbar. Beim Sperren: DB schließen, UI-Zustand verwerfen |
 
@@ -121,7 +121,7 @@ Es gibt zwei Angriffswege, und eine Bremse in der App wirkt nur bei einem davon:
 Der Offline-Angriff ist der realistische: Wer an die Dateien kommt, nimmt sie mit. Deshalb sind die eigentlichen Bremsen **Argon2id und die Passwortstärke**. Eine Verzögerung in der App ist nur eine Ergänzung.
 
 **Maßnahmen:**
-1. **Argon2id-Kosten (Hauptbremse, wirkt auch offline):** Jeder Versuch kostet ca. 1 s Rechenzeit **und** z. B. 256 MiB Arbeitsspeicher (Spike). Weil das Verfahren speicherintensiv ist, kann ein Angreifer auf Grafikkarten nur wenige Versuche parallel rechnen. Die Parameter liegen in `bootstrap.json` und werden mit der Datei mitgenommen; ein Angreifer kann sie nicht absenken, ohne dass der Schlüssel falsch wird.
+1. **Argon2id-Kosten (Hauptbremse, wirkt auch offline):** Jeder Versuch kostet ca. 0,6 s Rechenzeit **und** 256 MiB Arbeitsspeicher (vorläufige Parameter, §4.1). Weil das Verfahren speicherintensiv ist, kann ein Angreifer auf Grafikkarten nur wenige Versuche parallel rechnen. Die Parameter liegen in `bootstrap.json` und werden mit der Datei mitgenommen; ein Angreifer kann sie nicht absenken, ohne dass der Schlüssel falsch wird.
 2. **Passwortstärke empfehlen, nicht vorschreiben:** Stärkeanzeige mit Empfehlung (z. B. ≥ 12 Zeichen oder Passphrase aus ≥ 4 Wörtern) und Erklärung, was ein schwaches Passwort bedeutet. Technisch ist jedes Passwort erlaubt. Optional generiert die App eine zufällige Passphrase.
 3. **Keine Wartezeit nach Fehlversuchen** (Entscheidung): bremst nur den Online-Weg und wäre per Neustart umgehbar.
 4. **Hardwaregebundene Begrenzung** (wie bei Smartphone-PINs über TPM / Secure Enclave): auf dem Desktop **nicht möglich**, weil sie den Schlüssel an einen Rechner binden würde, was der Portabilität widerspricht. Für Android später prüfen.
@@ -142,11 +142,11 @@ Im entsperrten Zustand müssen Inhalte und Datenschlüssel im Arbeitsspeicher li
 
 | Maßnahme | Technik |
 |---|---|
-| SQLCipher-Speicherschutz | `PRAGMA cipher_memory_security = ON`: SQLCipher überschreibt freigegebenen Speicher und sperrt seine Speicherseiten gegen Auslagerung (`mlock` / `VirtualLock`) (Spike: Auswirkung auf Leistung und Grenzen) |
-| Schlüssel außerhalb des Dart-Speichers | DEK und KEK in nativem Speicher (per FFI) statt als Dart-Objekte; gegen Auslagerung gesperrt, nach Gebrauch überschrieben |
+| SQLCipher-Speicherschutz | `PRAGMA cipher_memory_security = ON`: SQLCipher überschreibt freigegebenen Speicher und sperrt seine Speicherseiten gegen Auslagerung (`mlock` / `VirtualLock`). Kein spürbarer Leistungsverlust. Windows: Der Runner muss vorher mit `SetProcessWorkingSetSizeEx` das Kontingent anheben, sonst scheitert ein Teil der Sperren unbemerkt |
+| Schlüssel außerhalb des Dart-Speichers | DEK und KEK in nativem Speicher (per FFI) statt als Dart-Objekte; gegen Auslagerung gesperrt, nach Gebrauch überschrieben. Übergabe an SQLCipher als `PRAGMA key` aus nativem Speicher über `sqlite3_exec`, nicht als Dart-String |
 | Passwort kurzlebig | Das Eingabefeld hält das Passwort zwangsläufig als Dart-String; nach dem Ableiten wird das Feld sofort geleert und nicht weiter referenziert |
-| Sperren vor Ruhezustand / Bildschirmsperre | Windows: `WM_POWERBROADCAST` (`PBT_APMSUSPEND`), `WTS_SESSION_LOCK`. Linux: logind-Signale `PrepareForSleep` / `Lock` (Spike). App sperrt, wenn in den Einstellungen aktiviert (§4.4) |
-| Keine Absturz-Speicherauszüge | Eigene Absturzbehandlung im Runner, damit Windows Error Reporting keinen Speicherauszug ablegt, ohne die Registry zu ändern (Spike) |
+| Sperren vor Ruhezustand / Bildschirmsperre | Windows: `WM_POWERBROADCAST` (`PBT_APMSUSPEND`), `WTS_SESSION_LOCK`. Auf Geräten mit „Modern Standby“ kommt davon vor dem Schlafen nichts an, nur „Bildschirm aus“ (`GUID_CONSOLE_DISPLAY_STATE`); ob die App auch darauf sperrt, ist **offen** (SPIKE-REPORT §5.3). Linux: logind-Signale `PrepareForSleep` (ungeprüft) / `Lock`. App sperrt, wenn in den Einstellungen aktiviert (§4.4) |
+| Keine Absturz-Speicherauszüge | Eigene Absturzbehandlung im Runner, damit Windows Error Reporting keinen Speicherauszug ablegt, ohne die Registry zu ändern (mit vier Absturzarten geprüft) |
 
 **Was bleibt (s. §5.2):** Inhalte in Dart-Objekten bleiben nach dem Sperren im Speicher, bis er überschrieben wird. Wird der Rechner im **entsperrten** Zustand in den Ruhezustand versetzt oder lagert das System aus, können Reste auf die Festplatte gelangen. Ein Administrator oder Schadsoftware kann den Prozessspeicher jederzeit auslesen.
 
@@ -167,13 +167,14 @@ Im entsperrten Zustand müssen Inhalte und Datenschlüssel im Arbeitsspeicher li
 | Entschlüsselte Daten im RAM | Während die App entsperrt läuft, liegen Inhalte und der DEK im Speicher | nicht vermeidbar |
 | Dart kann Speicher nicht zuverlässig löschen | Strings sind unveränderlich, die Speicherbereinigung kopiert Objekte; Passwort und Inhalte bleiben ggf. auch nach dem Sperren im Speicher, bis er überschrieben wird | Schlüssel in nativem Speicher, Passwort kurzlebig (§4.9); Rest dokumentieren |
 | Auslagerungsdatei / Ruhezustand | Speicherinhalte können auf die Festplatte des Rechners geschrieben werden | SQLCipher-Speicherschutz, automatisches Sperren vor Ruhezustand (§4.9); dokumentieren |
-| Absturzberichte | Windows Error Reporting kann bei einem Absturz Berichte mit Speicherauszug außerhalb des App-Ordners ablegen | eigene Absturzbehandlung (§4.9, Spike) |
+| Absturzberichte | Windows Error Reporting kann bei einem Absturz Berichte mit Speicherauszug außerhalb des App-Ordners ablegen | eigene Absturzbehandlung (§4.9) |
 
 ### 5.3 Spuren auf fremden Rechnern
 | Risiko | Erklärung | Umgang |
 |---|---|---|
-| Prefetch, UserAssist, Jump Lists, Shell-History | Zeigen, dass MovieTracker gestartet wurde (kein Inhalt) | akzeptiert (App-Name unkritisch) |
-| Grafiktreiber-Caches | Treiber legen Shader-Caches ggf. in `%LOCALAPPDATA%` ab (kein Inhalt) | im Spike messen, dokumentieren |
+| Prefetch, UserAssist, Jump Lists, Shell-History, `bam`, Programminventar | Zeigen, dass MovieTracker gestartet wurde (kein Inhalt) | akzeptiert (App-Name unkritisch) |
+| Grafiktreiber-Caches | Windows: AMD-Treiber legt einen Shader-Cache in `%LOCALAPPDATA%\AMD\DxCache` ab (kein Inhalt), nicht umleitbar. NVIDIA und Intel ungeprüft. Linux: umleitbar | dokumentieren |
+| Grafiktreiber-Einträge in der Registry | AMD-Treiber speichert bei jedem Start den vollen Pfad der `.exe` unter `HKCU\Software\AMD\HKIDs` (kein Inhalt), nicht umleitbar | dokumentieren |
 | Fremde Zwischenablage-Manager | Halten sich nicht zwingend an die Hinweise (§4.3), v. a. unter Linux | automatisches Leeren; dokumentieren |
 | Jedes Programm kann die Zwischenablage lesen | Solange der Link dort liegt | kurze Leerungszeit; Hinweis |
 | Browser-Verlauf und Browser-Sync | Nach „Link öffnen“ außerhalb der Kontrolle der App | Kopieren als Standard, Hinweis beim Öffnen |

@@ -97,7 +97,12 @@ const wchar_t* WindowClassRegistrar::GetWindowClass() {
     window_class.hInstance = GetModuleHandle(nullptr);
     window_class.hIcon =
         LoadIcon(window_class.hInstance, MAKEINTRESOURCE(IDI_APP_ICON));
-    window_class.hbrBackground = 0;
+    // Without a brush the area is white until Flutter has painted, a glaring
+    // flash in a dark app. PROBE_FLASH keeps the behaviour of the template.
+    window_class.hbrBackground =
+        ::GetEnvironmentVariableW(L"PROBE_FLASH", nullptr, 0)
+            ? nullptr
+            : ::CreateSolidBrush(RGB(0x0C, 0x15, 0x26));
     window_class.lpszMenuName = nullptr;
     window_class.lpfnWndProc = Win32Window::WndProc;
     RegisterClass(&window_class);

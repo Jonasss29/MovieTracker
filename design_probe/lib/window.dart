@@ -18,9 +18,6 @@ abstract final class SystemWindow {
   static Future<void> setTitleBar(Color background, Color text) => _ask<void>('titleBar', {'background': background.toARGB32() & 0xFFFFFF, 'text': text.toARGB32() & 0xFFFFFF});
   static Future<void> setClientSize(Size s) => _ask<void>('clientSize', {'width': s.width, 'height': s.height});
 
-  /// The first picture is there, so the window may appear.
-  static Future<void> ready() => _ask<void>('ready');
-
   static Future<T?> _ask<T>(String method, [Object? arguments]) async {
     try {
       return await _channel.invokeMethod<T>(method, arguments);

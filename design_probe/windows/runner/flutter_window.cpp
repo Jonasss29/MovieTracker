@@ -16,11 +16,6 @@ constexpr DWORD kCaptionColor = 35;
 constexpr DWORD kTextColor = 36;
 constexpr DWORD kBorderColor = 34;
 
-// A cloaked window exists and is painted, but is not on the screen yet.
-void Cloak(HWND window, BOOL on) {
-  ::DwmSetWindowAttribute(window, DWMWA_CLOAK, &on, sizeof(on));
-}
-
 bool LessMotion() {
   BOOL animations = TRUE;
   ::SystemParametersInfo(SPI_GETCLIENTAREAANIMATION, 0, &animations, 0);
@@ -42,12 +37,6 @@ FlutterWindow::~FlutterWindow() {}
 bool FlutterWindow::OnCreate() {
   if (!Win32Window::OnCreate()) {
     return false;
-  }
-
-  // The template shows the window before its first picture has arrived, which
-  // is a white flash. It stays hidden until lib/main.dart reports "ready".
-  if (!::GetEnvironmentVariableW(L"PROBE_FLASH", nullptr, 0)) {
-    Cloak(GetHandle(), TRUE);
   }
 
   RECT frame = GetClientArea();
@@ -86,10 +75,6 @@ void FlutterWindow::ListenToChannel() {
     const HWND window = GetHandle();
     if (call.method_name() == "lessMotion") {
       return result->Success(EncodableValue(LessMotion()));
-    }
-    if (call.method_name() == "ready") {
-      Cloak(window, FALSE);
-      return result->Success();
     }
     const auto* arguments = std::get_if<EncodableMap>(call.arguments());
     if (!arguments) {

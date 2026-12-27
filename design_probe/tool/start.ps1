@@ -13,7 +13,7 @@ public static class Watcher {
   [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr h);
   [DllImport("gdi32.dll")] static extern uint GetPixel(IntPtr dc, int x, int y);
   [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out int v, int size);
-  static string Name(uint c) { int r = (int)(c & 255), g = (int)(c >> 8 & 255), b = (int)(c >> 16 & 255); return r < 20 && g > 200 && b < 20 ? "green" : r > 235 && g > 235 && b > 235 ? "WHITE" : r + g + b < 6 ? "black" : b > r ? "drawn" : "other"; }
+  static string Name(uint c) { int r = (int)(c & 255), g = (int)(c >> 8 & 255), b = (int)(c >> 16 & 255); return r < 20 && g > 200 && b < 20 ? "green" : r > 235 && g > 235 && b > 235 ? "WHITE" : r + g + b < 6 ? "black" : r == 12 && g == 21 && b == 38 ? "EMPTY" : b > r ? "drawn" : "other"; }
   public static string Run(string exe, string args, int watch) {
     SetProcessDpiAwarenessContext((IntPtr)(-4));
     var back = new Form { FormBorderStyle = FormBorderStyle.None, StartPosition = FormStartPosition.Manual, BackColor = System.Drawing.Color.FromArgb(0, 255, 0), ShowInTaskbar = false, TopMost = true };

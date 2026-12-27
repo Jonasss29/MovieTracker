@@ -1,7 +1,4 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/scheduler.dart';
 
 import 'bench.dart';
 import 'design.dart';
@@ -26,23 +23,7 @@ Future<void> main(List<String> args) async {
     await SystemWindow.setClientSize(Size(w, h));
   }
   await WidgetsBinding.instance.waitUntilFirstFrameRasterized;
-  await _painted(); // the size may have changed since
-  await SystemWindow.ready();
   if (options['bench'] case final out?) await runBench(app, scroll, out, options['label'] ?? '');
-}
-
-/// Completes when the next frame has not only been built but painted.
-Future<void> _painted() {
-  final done = Completer<void>();
-  void check(List<FrameTiming> _) {
-    if (!done.isCompleted) done.complete();
-  }
-
-  SchedulerBinding.instance
-    ..addTimingsCallback(check)
-    ..scheduleFrame();
-  // In release mode timings arrive only once a second, so the wait has an end of its own.
-  return done.future.timeout(const Duration(milliseconds: 100), onTimeout: () {}).whenComplete(() => SchedulerBinding.instance.removeTimingsCallback(check));
 }
 
 class ProbeApp extends StatelessWidget {

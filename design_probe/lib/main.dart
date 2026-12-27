@@ -4,30 +4,36 @@ import 'bench.dart';
 import 'design.dart';
 import 'home.dart';
 import 'model.dart';
+import 'table.dart';
 import 'window.dart';
 
 Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
   final options = {for (final a in args) if (a.startsWith('--')) a.substring(2).split('=').first: a.contains('=') ? a.substring(a.indexOf('=') + 1) : 'true'};
   await SystemWindow.listen();
-  await SkyPainter.loadGrain();
+  await Sky.load();
+  if (options['sky'] case final v?) Sky.method = SkyMethod.values.byName(v);
+  ItemTable.keyed = options['keyed'] == 'true';
+  ItemTable.ahead = double.parse(options['ahead'] ?? '250');
   final app = await AppState.load();
   final look = ValueNotifier(options['design'] == 'violett' ? Design.violetteStunde : Design.blaueStunde);
-  final grain = ValueNotifier(options['grain'] == 'true');
+  final grain = ValueNotifier(options['grain'] != 'false');
   if (options['data'] case final v?) app.useData(v);
   if (options['tab'] case final v?) app.showTab(v);
   final scroll = ScrollController();
-  runApp(ProbeApp(app: app, look: look, grain: grain, scroll: scroll, controls: options['controls'] != 'false', textScale: double.tryParse(options['scale'] ?? '')));
+  runApp(ProbeApp(app: app, look: look, grain: grain, scroll: scroll, controls: options['controls'] != 'false', textScale: double.tryParse(options['scale'] ?? ''), content: options['content'] ?? 'app'));
   if (options['size'] case final v?) {
     final [w, h] = v.split('x').map(double.parse).toList();
     await SystemWindow.setClientSize(Size(w, h));
   }
-  await WidgetsBinding.instance.waitUntilFirstFrameRasterized;
-  if (options['bench'] case final out?) await runBench(app, scroll, out, options['label'] ?? '');
+  if (options['bench'] case final out?) {
+    await WidgetsBinding.instance.waitUntilFirstFrameRasterized;
+    await runBench(app, scroll, out, options['label'] ?? '', options['only']);
+  }
 }
 
 class ProbeApp extends StatelessWidget {
-  const ProbeApp({super.key, required this.app, required this.look, required this.grain, this.scroll, this.controls = false, this.textScale, this.above = 0});
+  const ProbeApp({super.key, required this.app, required this.look, required this.grain, this.scroll, this.controls = false, this.textScale, this.above = 0, this.content = 'app'});
   final AppState app;
   final ValueNotifier<Design> look;
   final ValueNotifier<bool> grain;
@@ -35,6 +41,9 @@ class ProbeApp extends StatelessWidget {
   final bool controls;
   final double? textScale;
   final double above;
+
+  /// For comparison while measuring: "blank" is an empty area, "plain" the app without its gradients.
+  final String content;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -62,7 +71,11 @@ class ProbeApp extends StatelessWidget {
                 child: child!,
               );
             },
-            home: Material(
+            home: content == 'blank'
+                ? ColoredBox(color: d.ground)
+                : content == 'plain'
+                    ? Material(color: d.ground, child: HomeView(app: app, scroll: scroll))
+                    : Material(
               type: MaterialType.transparency,
               child: Sky(
                 above: above,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 
 import 'design.dart';
 import 'icons.dart';
@@ -68,6 +69,10 @@ class ItemTable extends StatefulWidget {
   final ValueChanged<Item> onOpen;
   final ScrollController scroll;
   final FocusNode focus;
+
+  /// Variants to measure: rows bound to their entry or to their place, and how far rows are prepared outside of the view.
+  static bool keyed = false;
+  static double ahead = 250;
 
   @override
   State<ItemTable> createState() => _ItemTableState();
@@ -155,11 +160,12 @@ class _ItemTableState extends State<ItemTable> {
                       clipBehavior: Clip.hardEdge,
                       itemExtent: extent,
                       itemCount: rows.length,
+                      scrollCacheExtent: ScrollCacheExtent.pixels(ItemTable.ahead),
                       padding: EdgeInsets.only(right: edge, bottom: 12),
                       itemBuilder: (context, n) {
                         final i = rows[n], selected = i.id == app.selectedId;
                         return Padding(
-                          key: ValueKey(i.id),
+                          key: ItemTable.keyed ? ValueKey(i.id) : null,
                           padding: const EdgeInsets.only(bottom: 1),
                           child: ItemRow(item: i, app: app, columns: columns, widths: widths, gap: gap, pad: pad, size: widget.size, selected: selected, ring: selected && _focused, onOpen: widget.onOpen),
                         );

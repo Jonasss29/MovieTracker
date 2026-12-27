@@ -17,6 +17,8 @@ dev_dependencies:
 flutter:
   assets:
     - assets/data.json
+  shaders:
+    - shaders/sky.frag
   fonts:
     - family: Figtree
       fonts:

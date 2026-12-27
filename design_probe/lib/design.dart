@@ -147,46 +147,85 @@ class SkyColors {
   final Color top, middle, bottom, horizon, glow;
 }
 
+/// Ways to paint the sky, kept side by side to compare speed and looks.
+enum SkyMethod { shader, gradients, linearOnly, image }
+
 /// The background: a base gradient, a brighter horizon and a warm glow at the lower right.
 ///
 /// [above] is the height that belongs to the sky but lies outside, for example a title bar drawn by the system.
 class Sky extends StatelessWidget {
-  const Sky({super.key, this.above = 0, this.grain = false, required this.child});
+  const Sky({super.key, this.above = 0, this.grain = true, required this.child});
   final double above;
   final bool grain;
   final Widget child;
 
+  static SkyMethod method = SkyMethod.image;
+  static ui.FragmentShader? _shader;
+  static final _images = <(SkyColors, bool), ui.Image>{};
+  static Future<void> load() async => _shader = (await ui.FragmentProgram.fromAsset('shaders/sky.frag')).fragmentShader();
+
+  // The app lies in a layer of its own, so neither repaints because of the other.
   @override
   Widget build(BuildContext context) => CustomPaint(
-        painter: SkyPainter(Design.of(context).sky, above, grain),
-        isComplex: true,
-        child: child,
+        painter: _SkyPainter(Design.of(context).sky, above, grain, _shader == null ? SkyMethod.gradients : method),
+        child: RepaintBoundary(child: child),
       );
 }
 
-class SkyPainter extends CustomPainter {
-  SkyPainter(this.c, this.above, this.grain);
+class _SkyPainter extends CustomPainter {
+  _SkyPainter(this.c, this.above, this.grain, this.method);
   final SkyColors c;
   final double above;
   final bool grain;
+  final SkyMethod method;
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.save();
-    canvas.clipRect(Offset.zero & size);
-    canvas.translate(0, -above);
-    final s = Size(size.width, size.height + above), all = Offset.zero & s;
+    switch (method) {
+      case SkyMethod.shader:
+        _onePass(canvas, size, above);
+      case SkyMethod.image:
+        final image = Sky._images[(c, grain)] ??= _render();
+        canvas.drawImageRect(image, Offset.zero & Size(image.width + 0, image.height + 0), Rect.fromLTWH(0, -above, size.width, size.height + above), Paint()..filterQuality = FilterQuality.low);
+      case SkyMethod.gradients || SkyMethod.linearOnly:
+        canvas.save();
+        canvas.clipRect(Offset.zero & size);
+        canvas.translate(0, -above);
+        _gradients(canvas, Size(size.width, size.height + above), method == SkyMethod.linearOnly);
+        canvas.restore();
+    }
+  }
 
+  void _onePass(Canvas canvas, Size size, double above) {
+    final s = Sky._shader!;
+    var n = 0;
+    void set(double v) => s.setFloat(n++, v);
+    [size.width, size.height, above, grain ? 1.0 : 0.0].forEach(set);
+    for (final k in [c.top, c.middle, c.bottom, c.horizon, c.glow]) {
+      [k.r, k.g, k.b, k.a].forEach(set);
+    }
+    canvas.drawRect(Offset.zero & size, Paint()..shader = s);
+  }
+
+  /// Drawn once and only stretched from then on. The noise has to be in the picture: added later, it could not hide the steps.
+  ui.Image _render() {
+    const s = Size(1920, 1080);
+    final r = ui.PictureRecorder();
+    _onePass(Canvas(r), s, 0);
+    return r.endRecording().toImageSync(s.width.toInt(), s.height.toInt());
+  }
+
+  /// The same gradients as in the style sheet of the draft.
+  void _gradients(Canvas canvas, Size s, bool linearOnly) {
+    final all = Offset.zero & s;
     // linear-gradient(176deg, top, middle 55%, bottom)
     const angle = 176 * math.pi / 180;
     final dir = Offset(math.sin(angle), -math.cos(angle));
     final half = (s.width * dir.dx.abs() + s.height * dir.dy.abs()) / 2;
     canvas.drawRect(all, Paint()..shader = ui.Gradient.linear(all.center - dir * half, all.center + dir * half, [c.top, c.middle, c.bottom], [0, .55, 1]));
-
+    if (linearOnly) return;
     _ellipse(canvas, all, Offset(.70 * s.width, 1.12 * s.height), 1.20 * s.width, .46 * s.height, c.horizon, .76);
     _ellipse(canvas, all, Offset(.82 * s.width, 1.08 * s.height), .58 * s.width, .34 * s.height, c.glow, .74);
-    if (grain) canvas.drawRect(all, _grainPaint);
-    canvas.restore();
   }
 
   /// radial-gradient(rx ry at centre, colour, transparent stop). Fades to the same colour without opacity, or the edge turns grey.
@@ -197,24 +236,8 @@ class SkyPainter extends CustomPainter {
     canvas.drawRect(all, Paint()..shader = ui.Gradient.radial(Offset.zero, 1, [colour, colour.withValues(alpha: 0)], [0, stop], TileMode.clamp, m.storage));
   }
 
-  static late final Paint _grainPaint;
-
-  /// Very faint noise that hides steps in dark gradients. One small tile, repeated.
-  static Future<void> loadGrain() async {
-    const n = 128;
-    final rnd = math.Random(3), px = List<int>.generate(n * n * 4, (_) => 0);
-    for (var i = 0; i < n * n; i++) {
-      final v = rnd.nextInt(5); // premultiplied white with an opacity of 0 to 4 of 255
-      px.setAll(i * 4, [v, v, v, v]);
-    }
-    final buffer = await ui.ImmutableBuffer.fromUint8List(.fromList(px));
-    final codec = await ui.ImageDescriptor.raw(buffer, width: n, height: n, pixelFormat: ui.PixelFormat.rgba8888).instantiateCodec();
-    final image = (await codec.getNextFrame()).image;
-    _grainPaint = Paint()..shader = ImageShader(image, TileMode.repeated, TileMode.repeated, Matrix4.identity().storage);
-  }
-
   @override
-  bool shouldRepaint(SkyPainter old) => old.c != c || old.above != above || old.grain != grain;
+  bool shouldRepaint(_SkyPainter old) => old.c != c || old.above != above || old.grain != grain || old.method != method;
 }
 
 /// Text style in Figtree. The draft shows Figtree at 101 %.

@@ -9,13 +9,14 @@ import 'model.dart';
 import 'window.dart';
 
 /// Scripted runs with frame times. Writes one JSON file and ends the app.
-Future<void> runBench(AppState app, ScrollController scroll, String out, String label) async {
+Future<void> runBench(AppState app, ScrollController scroll, String out, String label, String? only) async {
   final times = <FrameTiming>[];
   SchedulerBinding.instance.addTimingsCallback(times.addAll);
   Future<void> pause(int ms) => Future<void>.delayed(Duration(milliseconds: ms));
   final results = <String, Object>{};
 
   Future<void> run(String name, Future<void> Function() act) async {
+    if (only != null && !name.startsWith(only)) return;
     await pause(1200); // timings arrive in batches about once a second
     times.clear();
     final watch = Stopwatch()..start();
@@ -47,6 +48,12 @@ Future<void> runBench(AppState app, ScrollController scroll, String out, String 
       await pause(50);
     }
   });
+  if (only == null || only.startsWith('model')) {
+    int us(void Function() f) => (Stopwatch()..start()..also(() { for (var n = 0; n < 50; n++) { f(); } })).elapsedMicroseconds ~/ 50;
+    results['model, microseconds'] = {
+      'visible': us(() => app.visible), 'tab counts': us(() { for (final t in app.tabs) { app.count(t); } }), 'soon': us(() => app.soon), 'tags': us(() => app.allTags),
+    };
+  }
   app.showTab('all');
   await run('resize window, 1498 to 400 and back', () async {
     for (var n = 0; n <= 240; n++) {
@@ -59,6 +66,10 @@ Future<void> runBench(AppState app, ScrollController scroll, String out, String 
   final view = PlatformDispatcher.instance.views.first;
   await File(out).writeAsString(const JsonEncoder.withIndent('  ').convert({'label': label, 'os': Platform.operatingSystem, 'pixelRatio': view.devicePixelRatio, 'refreshRate': view.display.refreshRate, 'runs': results}));
   exit(0);
+}
+
+extension on Stopwatch {
+  void also(void Function() f) => f();
 }
 
 Map<String, Object> _summary(List<FrameTiming> all) {

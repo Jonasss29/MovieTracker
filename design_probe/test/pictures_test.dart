@@ -57,6 +57,7 @@ void main() {
   late String json;
   setUpAll(() async {
     await (FontLoader('Figtree')..addFont(rootBundle.load('assets/fonts/Figtree.ttf'))).load();
+    await Sky.load();
     json = await rootBundle.loadString('assets/data.json');
   });
 

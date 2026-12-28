@@ -1,13 +1,13 @@
 # MovieTracker – Design
 
-> Stand: 2026-12-28 · Ergebnis des Design-Schritts in Phase 2 ([PLAN.md](../PLAN.md) §6)
+> Stand: 2026-12-29 · Ergebnis des Design-Schritts in Phase 2 ([PLAN.md](../PLAN.md) §6)
 
 ## 1. Was verbindlich ist
 
 | Quelle | Rolle |
 |---|---|
 | Dieses Dokument | **verbindlich** für Farben, Maße, Schrift und die Gestaltungsregeln. Sobald es die App gibt (Phase 3), stehen die Werte als Design-Tokens im Code, und §5 und §6 verweisen nur noch dorthin. Es gibt sie also nie an zwei Stellen |
-| `SPEC.md` (folgt) | **verbindlich** für das Verhalten: Abläufe, Felder, Tasten, Fehlerfälle |
+| [SPEC.md](../../SPEC.md) | **verbindlich** für das Verhalten: Abläufe, Felder, Tasten, Fehlerfälle |
 | [prototype/index.html](prototype/index.html) | klickbarer Entwurf **zum Nachsehen**, nicht verbindlich. Er wird bei späteren Änderungen nicht nachgezogen |
 
 Ob zusätzlich wenige Bildvergleiche in der CI vor ungewollten Änderungen warnen, wird in Phase 4 entschieden.
@@ -27,7 +27,7 @@ Ob zusätzlich wenige Bildvergleiche in der CI vor ungewollten Änderungen warne
 | Hauptfenster | ruhige Tabelle, der Eintrag öffnet sich als Seitenleiste rechts. Keine Kacheln |
 | Fenster teilen | Umschalter oben rechts: Die Seitenleiste bleibt stehen und folgt der Auswahl. Im breiten Fenster anfangs an, im mittleren aus, die App merkt sich die Wahl je Fenstergröße. Im schmalen Fenster füllt der Eintrag das ganze Fenster |
 | Filme / Serien | Schalter **Beides · Filme · Serien** in der Kopfzeile. „Beides“ zeigt eine gemischte Liste |
-| Tabs | Alle, Schaue ich, Merkliste, Demnächst, Wartet auf Folgen, Pausiert, Gesehen, Abgebrochen. Start auf „Schaue ich“ |
+| Tabs | Alle, Schaue ich, Merkliste, Demnächst, Wartet auf Folgen, Pausiert, Gesehen, Abgebrochen. Start auf „Schaue ich“, in den Einstellungen änderbar („Start mit“) |
 | Eintrag | liest sich wie eine Seite, ein Klick auf einen Wert ändert ihn |
 | Neuer Titel | eigenes Fenster, auch aus der Schnellsuche (Strg+K). Die Felder richten sich nach dem Status, vorausgewählt ist „Merkliste“ |
 | Löschen | Rückfrage an derselben Stelle, danach Rückgängig |
@@ -35,7 +35,8 @@ Ob zusätzlich wenige Bildvergleiche in der CI vor ungewollten Änderungen warne
 | Standard-Design | **Blaue Stunde**, Schrift **Figtree**. Der Name steht in den Einstellungen, mit dem Satz „Nachtblau mit warmem Licht am Horizont“ |
 | Zweites Design | **Violette Stunde**, „Dämmerviolett mit rosa Schein am Horizont“. Gleiche Formen, nur andere Farben. Kommt vor 1.0 |
 | Titelleiste | die des Systems, eingefärbt wie der obere Rand des Himmels, ohne zusätzliches Paket |
-| Startseite „Heute“, gezeichnete Cover | zwei getrennte Einstellungen, anfangs aus. Kommen vor 1.0 |
+| Startseite „Heute“ | weitere Auswahl bei „Start mit“, der Tab erscheint nur dann. Kommt vor 1.0 |
+| Gezeichnete Cover | eigene Einstellung, anfangs aus. Kommen vor 1.0 |
 | Weggelassen | Poster, Laufzeit, Folgen je Staffel, Originaltitel, Anbieter, mehrere Links, Regie und Besetzung |
 
 ## 3. Regeln

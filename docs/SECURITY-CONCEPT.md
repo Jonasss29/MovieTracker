@@ -1,7 +1,7 @@
 # MovieTracker – Sicherheitskonzept
 
-> Stand: 2026-12-26 · Status: **Planung**. Die technischen Details wurden in Phase 1 geprüft, Messwerte und Lücken stehen in [SPIKE-REPORT.md](SPIKE-REPORT.md).
-> Ergänzt Briefing §3.2 und §6 sowie [PLAN.md](PLAN.md).
+> Stand: 2026-12-29 · Status: **Planung**. Die technischen Details wurden in Phase 1 geprüft, Messwerte und Lücken stehen in [SPIKE-REPORT.md](SPIKE-REPORT.md).
+> Ergänzt Briefing §3.2 und §6 sowie [PLAN.md](PLAN.md). Abläufe und Einstellungen aus Sicht des Nutzers: [SPEC.md](../SPEC.md) §9 bis §11.
 
 ---
 
@@ -49,7 +49,9 @@ Wer VeraCrypt zusätzlich nutzt, bekommt zwei sich ergänzende Schichten: VeraCr
 
 ### 4.1 Daten im Ruhezustand
 
-**Ohne App-Verschlüsselung (Standard):** `movietracker.db` ist eine normale SQLite-Datei im Klartext. Schutz nur durch VeraCrypt bzw. das Dateisystem.
+Beim ersten Start fragt die App, ob die Daten mit einem Passwort geschützt werden sollen, ohne Vorauswahl.
+
+**Ohne App-Verschlüsselung:** `movietracker.db` ist eine normale SQLite-Datei im Klartext. Schutz nur durch VeraCrypt bzw. das Dateisystem.
 
 **Mit App-Verschlüsselung:**
 
@@ -61,7 +63,10 @@ Wer VeraCrypt zusätzlich nutzt, bekommt zwei sich ergänzende Schichten: VeraCr
 | Einhüllen | DEK wird mit KEK per authentifizierter Verschlüsselung (XChaCha20-Poly1305) verschlüsselt; die KDF-Parameter sind als Zusatzdaten gebunden |
 | Wiederherstellungsschlüssel | 256 Bit zufällig, angezeigt als gruppierte Zeichenkette zum Aufschreiben; hüllt denselben DEK ein zweites Mal ein |
 | `bootstrap.json` | nur: `encrypted`, KDF-Parameter, Salt, die beiden eingehüllten DEKs. Keine Inhalte, keine Zählungen, keine Einstellungen |
-| Passwort ändern | DEK neu einhüllen (Millisekunden); DB bleibt unverändert |
+| Passwort ändern | DEK neu einhüllen (Millisekunden); DB bleibt unverändert. Sicherungen mit demselben DEK bekommen die neue `bootstrap.json`, sonst wären sie weiter mit dem alten Passwort lesbar. Grenze: §5.1 |
+| Alles neu verschlüsseln | Neuer DEK, neues Salt und neuer Wiederherstellungsschlüssel: `sqlcipher_export` in neue Datei → prüfen → Tausch. Alte Sicherungen werden nach Rückfrage gelöscht |
+| Automatische Sicherungen | Jede liegt in einem eigenen Ordner zusammen mit ihrer `bootstrap.json`, ohne die sie nicht zu öffnen wäre |
+| Abbruch mitten in einer Umstellung | `movietracker.db` und `bootstrap.json` müssen zusammenpassen. Nach einem Abbruch an beliebiger Stelle lässt sich entweder der alte oder der neue Stand vollständig öffnen |
 | Aktivieren nachträglich | `sqlcipher_export` in neue Datei → atomarer Tausch → Klartextdatei löschen |
 | Passwortqualität und Durchprobieren | s. §4.8 |
 | Schlüssel im Arbeitsspeicher | s. §4.9 |
@@ -80,6 +85,8 @@ Wer VeraCrypt zusätzlich nutzt, bekommt zwei sich ergänzende Schichten: VeraCr
 
 ### 4.3 Zwischenablage
 
+Gilt für jedes Kopieren aus der App, auch für markierten Text aus einem Feld. Die normale Kopierfunktion von Flutter wird dafür ersetzt.
+
 | Maßnahme | Technik |
 |---|---|
 | Kein Verlauf / Cloud-Sync (Windows) | Kopieren über nativen Runner-Code mit den Formaten `ExcludeClipboardContentFromMonitorProcessing`, `CanIncludeInClipboardHistory = 0`, `CanUploadToCloudClipboard = 0`. Text erscheint nachweislich nicht im Verlauf; Cloud-Sync ungeprüft |
@@ -93,7 +100,9 @@ Wer VeraCrypt zusätzlich nutzt, bekommt zwei sich ergänzende Schichten: VeraCr
 | Links nur im Detail | Die Liste zeigt höchstens die Domain |
 | Aufnahmeschutz (Windows, **Einstellung, Standard: aus**) | `SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE)`: Fenster fehlt in Screenshots ganz (geprüft), laut Microsoft auch in Bildschirmaufnahmen, Bildschirmfreigaben und Windows Recall. Nachteil: Man kann die App selbst nicht mehr per Screenshot oder Remote Desktop zeigen, deshalb schaltet der Nutzer ihn selbst ein |
 | Android (später) | `FLAG_SECURE` bei aktiver Verschlüsselung |
-| Sperre | Auto-Sperre als **Einstellung** (nur mit Verschlüsselung): nach Inaktivität (Minuten), beim Minimieren, vor Ruhezustand / Bildschirmsperre jeweils einzeln wählbar. „Vor Ruhezustand“ umfasst unter Windows auch „Bildschirm aus“ (§4.9). Beim Sperren: DB schließen, UI-Zustand verwerfen |
+| Sperre | Nur mit Verschlüsselung. Beim Schließen, Abmelden und Herunterfahren ist die DB zu, jederzeit von Hand mit „Sperren“. Dazu zwei **Einstellungen, beide anfangs aus**: (1) Bildschirmsperre, Ruhezustand und Bildschirm aus, zusammen ein Schalter (§4.9), (2) nach X Minuten ohne Eingabe. Minimieren sperrt nie. Die Einrichtung zeigt beide Schalter einmal direkt an |
+| Beim Sperren | DB schließen, UI-Zustand verwerfen. Ausnahme: Ein ausgefülltes Fenster „Neuer Titel“ wird vorher in der verschlüsselten DB aufgehoben und nach dem Entsperren wieder gezeigt |
+| Sperrbildschirm | Zeigt keine Inhalte und Zahlen. Der Aufnahmeschutz ist beim Start noch unbekannt, weil er in der DB steht. Nach dem Entsperren wird er gesetzt, bevor Inhalte erscheinen |
 
 ### 4.5 Links öffnen
 Standardaktion ist **Kopieren**. „Öffnen“ ist eine bewusste Aktion. Beim ersten Mal erscheint ein Hinweis, dass der Browser den Link im Verlauf speichert und ggf. in ein Browser-Konto synchronisiert.
@@ -102,7 +111,7 @@ Standardaktion ist **Kopieren**. „Öffnen“ ist eine bewusste Aktion. Beim er
 
 | Fall | Verhalten |
 |---|---|
-| Verschlüsselung an | Export standardmäßig verschlüsselt (Argon2id + authentifizierte Verschlüsselung, eigenes Passwort oder DB-Passwort) |
+| Verschlüsselung an | Export standardmäßig verschlüsselt (Argon2id + authentifizierte Verschlüsselung, eigenes Passwort oder DB-Passwort). Klartext nur nach einer Warnung |
 | Verschlüsselung aus | Klartext-JSON mit Option „Export mit Passwort schützen“ |
 | Ablage | `data/exports/`, neutrale Dateinamen |
 
@@ -145,7 +154,7 @@ Im entsperrten Zustand müssen Inhalte und Datenschlüssel im Arbeitsspeicher li
 | SQLCipher-Speicherschutz | `PRAGMA cipher_memory_security = ON`: SQLCipher überschreibt freigegebenen Speicher und sperrt seine Speicherseiten gegen Auslagerung (`mlock` / `VirtualLock`). Kein spürbarer Leistungsverlust. Windows: Der Runner muss vorher mit `SetProcessWorkingSetSizeEx` das Kontingent anheben, sonst scheitert ein Teil der Sperren unbemerkt |
 | Schlüssel außerhalb des Dart-Speichers | DEK und KEK in nativem Speicher (per FFI) statt als Dart-Objekte; gegen Auslagerung gesperrt, nach Gebrauch überschrieben. Übergabe an SQLCipher als `PRAGMA key` aus nativem Speicher über `sqlite3_exec`, nicht als Dart-String |
 | Passwort kurzlebig | Das Eingabefeld hält das Passwort zwangsläufig als Dart-String; nach dem Ableiten wird das Feld sofort geleert und nicht weiter referenziert |
-| Sperren vor Ruhezustand / Bildschirmsperre | Windows: `WM_POWERBROADCAST` (`PBT_APMSUSPEND`), `WTS_SESSION_LOCK`. Auf Geräten mit „Modern Standby“ kommt davon vor dem Schlafen nichts an, nur „Bildschirm aus“ (`GUID_CONSOLE_DISPLAY_STATE`). Deshalb sperrt die App auch darauf (SPIKE-REPORT.md §5.3). Linux: logind-Signale `PrepareForSleep` (ungeprüft) / `Lock`. App sperrt, wenn in den Einstellungen aktiviert (§4.4) |
+| Sperren vor Ruhezustand / Bildschirmsperre | Windows: `WM_POWERBROADCAST` (`PBT_APMSUSPEND`), `WTS_SESSION_LOCK`. Auf Geräten mit „Modern Standby“ kommt davon vor dem Schlafen nichts an, nur „Bildschirm aus“ (`GUID_CONSOLE_DISPLAY_STATE`). Deshalb sperrt die App auch darauf (SPIKE-REPORT.md §5.3). Linux: logind-Signale `PrepareForSleep` (ungeprüft) / `Lock`. App sperrt nur, wenn in den Einstellungen aktiviert, anfangs aus (§4.4) |
 | Keine Absturz-Speicherauszüge | Eigene Absturzbehandlung im Runner, damit Windows Error Reporting keinen Speicherauszug ablegt, ohne die Registry zu ändern (mit vier Absturzarten geprüft) |
 
 **Was bleibt (s. §5.2):** Inhalte in Dart-Objekten bleiben nach dem Sperren im Speicher, bis er überschrieben wird. Wird der Rechner im **entsperrten** Zustand in den Ruhezustand versetzt oder lagert das System aus, können Reste auf die Festplatte gelangen. Ein Administrator oder Schadsoftware kann den Prozessspeicher jederzeit auslesen.
@@ -159,6 +168,7 @@ Im entsperrten Zustand müssen Inhalte und Datenschlüssel im Arbeitsspeicher li
 |---|---|---|
 | Unverschlüsselt betrieben | Ohne App-Verschlüsselung (und ohne VeraCrypt o. Ä.) liegen alle Inhalte im Klartext. Für Nutzer ohne VeraCrypt ist das der Normalfall, wenn sie nicht aktiv verschlüsseln | Einrichtungsassistent fragt beim ersten Start, ohne Vorauswahl (aktive Entscheidung); Text und Hilfe erklären das Risiko und dass eine spätere Aktivierung auf SSDs Klartextreste hinterlassen kann |
 | Schwaches Passwort | Wer `bootstrap.json` hat, kann offline Passwörter durchprobieren; Argon2id bremst nur | Argon2id, Stärkeanzeige mit Empfehlung, Passphrase-Generator (§4.8); keine Pflicht |
+| Altes Passwort und alte Kopie | „Passwort ändern“ lässt den DEK gleich. Wer eine frühere Kopie von `bootstrap.json` und das alte Passwort (oder den alten Wiederherstellungsschlüssel) hat, kann damit auch die aktuelle DB öffnen | Hinweis beim Ändern; „Alles neu verschlüsseln“ macht alte Kopien für die aktuelle DB wertlos. Was in der alten Kopie selbst steht, bleibt lesbar |
 | Passwort + Wiederherstellungsschlüssel verloren | Daten sind unwiederbringlich weg | Deutlicher Hinweis bei Aktivierung |
 
 ### 5.2 Arbeitsspeicher
@@ -166,7 +176,7 @@ Im entsperrten Zustand müssen Inhalte und Datenschlüssel im Arbeitsspeicher li
 |---|---|---|
 | Entschlüsselte Daten im RAM | Während die App entsperrt läuft, liegen Inhalte und der DEK im Speicher | nicht vermeidbar |
 | Dart kann Speicher nicht zuverlässig löschen | Strings sind unveränderlich, die Speicherbereinigung kopiert Objekte; Passwort und Inhalte bleiben ggf. auch nach dem Sperren im Speicher, bis er überschrieben wird | Schlüssel in nativem Speicher, Passwort kurzlebig (§4.9); Rest dokumentieren |
-| Auslagerungsdatei / Ruhezustand | Speicherinhalte können auf die Festplatte des Rechners geschrieben werden | SQLCipher-Speicherschutz, automatisches Sperren vor Ruhezustand (§4.9); dokumentieren |
+| Auslagerungsdatei / Ruhezustand | Speicherinhalte können auf die Festplatte des Rechners geschrieben werden | SQLCipher-Speicherschutz (§4.9). Automatisches Sperren vor dem Ruhezustand ist anfangs **aus** (bewusste Entscheidung zugunsten der Bequemlichkeit); die Einrichtung weist darauf hin; dokumentieren |
 | Absturzberichte | Windows Error Reporting kann bei einem Absturz Berichte mit Speicherauszug außerhalb des App-Ordners ablegen | eigene Absturzbehandlung (§4.9) |
 
 ### 5.3 Spuren auf fremden Rechnern
@@ -198,8 +208,10 @@ Im entsperrten Zustand müssen Inhalte und Datenschlüssel im Arbeitsspeicher li
 
 ## 6. Nachweise (Tests)
 - **Portabilitätstests** Linux/Windows: kein Schreibzugriff außerhalb des App-Ordners
-- **Klartext-Test**: Canary-Strings → Verschlüsselung an → keine Canaries in `data/`
+- **Klartext-Test**: Canary-Strings → Verschlüsselung an → keine Canaries in `data/`, auch nicht in Sicherungen
+- **Entfernen-Test**: Eintrag endgültig entfernen → seine Inhalte stehen auch in der unverschlüsselten Datenbankdatei nicht mehr
 - **Log-Test**: Canaries tauchen in keinem Log auf
-- **Roundtrip-Tests**: Verschlüsselung an/aus/an, Passwort ändern, Wiederherstellungsschlüssel, Export/Import
-- **Zwischenablage-Test** (Windows): kopierter Link erscheint nicht im Zwischenablage-Verlauf
+- **Roundtrip-Tests**: Verschlüsselung an/aus/an, Passwort ändern, alles neu verschlüsseln, Wiederherstellungsschlüssel, Sicherung einsetzen, Export/Import
+- **Abbruch-Test**: Umstellung an jeder Stelle abbrechen → alter oder neuer Stand lässt sich öffnen
+- **Zwischenablage-Test** (Windows): kopierter Link und kopierter Text aus einem Feld erscheinen nicht im Zwischenablage-Verlauf
 - **Manipulations-Test**: veränderte Seite in `movietracker.db` bzw. veränderte `bootstrap.json` → sauberer Fehler, kein Datenverlust

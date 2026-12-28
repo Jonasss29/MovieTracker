@@ -15,7 +15,7 @@ Persönlicher Tracker für Filme und Serien: Was schaue ich gerade, was will ich
 - **Privat:** kein Netzwerkzugriff ohne ausdrückliche Aktion, keine Telemetrie, optional verschlüsselte Datenbank.
 - **Plattformen:** Windows und Linux, Android vielleicht später.
 
-Gebaut mit Flutter. Planung und Sicherheitskonzept: [docs/PLAN.md](docs/PLAN.md), [docs/SECURITY-CONCEPT.md](docs/SECURITY-CONCEPT.md) (auf Deutsch).
+Gebaut mit Flutter. Verhalten, Planung und Sicherheitskonzept: [SPEC.md](SPEC.md), [docs/PLAN.md](docs/PLAN.md), [docs/SECURITY-CONCEPT.md](docs/SECURITY-CONCEPT.md) (auf Deutsch).
 
 **Lizenz:** [PolyForm Strict 1.0.0](LICENSE.md). Nicht-kommerzielle Nutzung ist erlaubt, Weitergabe und Veränderung nicht.
 
@@ -34,7 +34,7 @@ Personal tracker for movies and series: what I'm watching, what I want to watch,
 - **Private:** no network access without explicit user action, no telemetry, optionally encrypted database.
 - **Platforms:** Windows and Linux, maybe Android later.
 
-Built with Flutter. Planning and security concept: [docs/PLAN.md](docs/PLAN.md), [docs/SECURITY-CONCEPT.md](docs/SECURITY-CONCEPT.md) (in German).
+Built with Flutter. Specification, planning and security concept: [SPEC.md](SPEC.md), [docs/PLAN.md](docs/PLAN.md), [docs/SECURITY-CONCEPT.md](docs/SECURITY-CONCEPT.md) (in German).
 
 **License:** [PolyForm Strict 1.0.0](LICENSE.md). Noncommercial use is permitted; distribution and modification are not.
 

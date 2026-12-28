@@ -1,6 +1,6 @@
 # MovieTracker – Umsetzungsplan
 
-> Stand: 2026-12-28 · Status: **Phase 2 läuft**. Das Design ist entschieden ([design/DESIGN.md](design/DESIGN.md)), als Nächstes folgt `SPEC.md`. Phase 1 ist bis auf die Messung auf dem zweiten Gerät abgeschlossen, Bericht in [SPIKE-REPORT.md](SPIKE-REPORT.md). Die Messung wird nachgeholt und blockiert Phase 2 nicht
+> Stand: 2026-12-29 · Status: **Phase 2 läuft**. Design ([design/DESIGN.md](design/DESIGN.md)) und Verhalten ([SPEC.md](../SPEC.md)) stehen, als Nächstes folgt `CLAUDE.md`. Phase 1 ist bis auf die Messung auf dem zweiten Gerät abgeschlossen, Bericht in [SPIKE-REPORT.md](SPIKE-REPORT.md). Die Messung wird nachgeholt und blockiert Phase 2 nicht
 > Grundlage: das ursprüngliche Projekt-Briefing (nur lokal, nicht Teil des Repos; Verweise wie „Briefing §6“ beziehen sich darauf). Dieser Plan hält fest, was in der Planungsphase zusätzlich entschieden wurde und in welcher Reihenfolge gebaut wird. Wo er vom Briefing abweicht, steht die Begründung dabei.
 > Sprache der Projektdokumente: Deutsch, Bezeichner englisch im Code-Format. Code, Kommentare, Commits: Englisch.
 
@@ -24,6 +24,9 @@
 | Seh-Historie (jeder Fortschritt) | nicht gewünscht |
 | Erscheinungstermine | Optionales voraussichtliches Erscheinungsdatum für noch nicht erschienene Filme/Serien und für neue Folgen bei `awaiting_episodes`. Eigener Tab „Demnächst“, neu Erschienenes steht dort oben (s. §3.4). Von der ersten 0.x-Version an dabei |
 | Aufnahmeschutz (Windows) | Einstellung, Standard: aus |
+| Automatisch sperren | Nur mit Passwortschutz, beide Einstellungen anfangs aus: (1) Bildschirmsperre, Ruhezustand und Bildschirm aus als **ein** Schalter, (2) nach X Minuten ohne Eingabe. **Abweichung von Briefing §6:** Minimieren sperrt nie. Schließen und Herunterfahren schließen die Datenbank immer |
+| Passwort ändern | tauscht nur das Passwort (§2.4). Dazu eine eigene Aktion **„Alles neu verschlüsseln“** mit neuem Datenschlüssel, falls das alte Passwort bekannt geworden ist |
+| Einstellungen | **Abweichung von Briefing §8:** Akzentfarbe, Standardansicht, Standardsortierung und Standardfilter entfallen, weil Design und Tabs das schon festlegen. Neu ist „Start mit“: der Tab, mit dem die App startet. Die Breite der Seitenleiste ist fest |
 | Bewertung | NULL = keine Bewertung, sonst 0–10 in 0,1er-Schritten. Gespeichert als Ganzzahl in Zehnteln (`rating_tenths` 0–100), damit spätere Umstellung (0,5er / Sterne) nur die Anzeige betrifft |
 | Status | `watchlist`, `watching`, `paused`, `awaiting_episodes` (nur Serien: alles Erschienene gesehen, wartet auf neue Folgen), `dropped`, `watched` |
 | Rewatch | Durchgänge mit optionalem Datum werden erfasst, Anzahl = Zahl der Durchgänge (s. §4) |
@@ -39,7 +42,7 @@
 | Updates | manuell: Ordner `app-windows/` bzw. `app-linux/` ersetzen, `data/` bleibt. Ältere App-Versionen verweigern mit klarer Meldung das Öffnen einer DB mit neuerem Schema. Update-Prüfung auf Knopfdruck evtl. später |
 | Versionen | Semantic Versioning, Tags `vMAJOR.MINOR.PATCH`. **Patch:** nur Fehlerbehebungen, Datenbankformat unverändert, Rückkehr zur vorigen Version gefahrlos. **Minor:** neue Funktionen, das Datenbankformat darf sich ändern und wird automatisch umgestellt; ältere Versionen öffnen die Daten danach nicht mehr. **Major:** Umstieg, bei dem der Nutzer selbst etwas tun muss, um seine Daten zu übernehmen. **0.x:** Testversionen vor dem ersten richtigen Release, frühestens nach Phase 4. **1.0** erscheint erst, wenn die App wirklich fertig ist (s. §6) |
 | Flutter SDK | stable, festgeschrieben auf eine Version (Phase 0: 3.47.8; in der CI per `FLUTTER_VERSION`). Windows: `C:\dev\tools\flutter`, Paket-Cache `C:\dev\tools\pub-cache` (`PUB_CACHE`, damit der Benutzerpfad nicht in generierte Dateien gerät). WSL: `~/tools/flutter`. Analytics von Flutter und Dart überall aus |
-| Automatische Sicherung | Vor jeder Schema-Migration und vor dem Ein-/Ausschalten der Verschlüsselung legt die App eine Kopie in `data/backups/` an; ältere Kopien werden aufgeräumt. Klartext-Kopien werden beim Aktivieren der Verschlüsselung gelöscht |
+| Automatische Sicherung | Vor jeder Schema-Migration, vor dem Ein-/Ausschalten der Verschlüsselung und vor jedem Import legt die App eine Kopie in `data/backups/` an, zusammen mit der passenden `bootstrap.json`. Die drei neuesten bleiben. Klartext-Kopien werden beim Aktivieren der Verschlüsselung gelöscht |
 | Datenübernahme | Einmalige Übernahme aus einer früheren, privaten Version (s. §2.5) |
 
 ---
@@ -64,7 +67,7 @@ Monorepo: `packages/core` (Domäne, drift-Schema, Repository, Import/Export, Kry
 Briefing §6 leitet den DB-Key direkt aus dem Passwort ab und will gleichzeitig einen Wiederherstellungsschlüssel. Das geht so nicht zusammen. Neu:
 - Die DB wird mit einem **zufälligen Datenschlüssel** verschlüsselt.
 - Dieser liegt in `bootstrap.json` zweimal **eingehüllt** (verschlüsselt): einmal mit dem Argon2id-Schlüssel aus dem Passwort, einmal mit dem Wiederherstellungsschlüssel.
-- Passwort ändern = nur neu einhüllen (ohne `PRAGMA rekey` der ganzen DB).
+- Passwort ändern = nur neu einhüllen (ohne `PRAGMA rekey` der ganzen DB). Weil der Datenschlüssel dabei gleich bleibt, öffnen eine alte `bootstrap.json` und das alte Passwort auch die aktuelle DB. Dafür gibt es „Alles neu verschlüsseln“ (SECURITY-CONCEPT.md §4.1).
 - `bootstrap.json` enthält damit: `encrypted`, KDF-Parameter, Salt, eingehüllte Schlüssel. Die Schema-Version entfällt dort (steht in der DB als `user_version`).
 
 ### 2.5 Datenübernahme als lokaler Konverter statt App-Feature
@@ -112,7 +115,7 @@ Entschieden: ruhige Tabelle, der Eintrag öffnet sich als Seitenleiste.
 Entschieden:
 - **Erfassung:** eintippen, mindestens Monat und Jahr, optional der Tag. Verstanden werden z. B. `3/27`, `März`, `14.3.27`, `morgen`. Fehlt das Jahr, ist das nächste mögliche gemeint.
 - **Erschienen oder nicht** wird aus dem Datum abgeleitet, es gibt keinen eigenen Status. Ist nur der Monat bekannt, gilt der Titel erst nach dessen Ende als erschienen.
-- **Merkliste:** Noch nicht Erschienenes steht dort in einem eigenen, eingeklappten Abschnitt.
+- **Merkliste:** Noch nicht Erschienenes steht dort in einem eigenen, eingeklappten Abschnitt. Dazu zählen auch Titel, von denen nur ein künftiges Jahr bekannt ist. Unter „Demnächst“ stehen sie nicht.
 - **`awaiting_episodes`:** Was erwartet wird, ergibt sich aus dem Stand. „S4 F1“ heißt: wartet auf Staffel 4. Eine eigene Bezeichnung ist nicht nötig.
 - **Tab „Demnächst“:** oben neu Erschienenes, dann nach Monaten, zuletzt Serien ohne Termin.
 - **Neu erschienen** bleibt ein Titel, bis der Nutzer anfängt zu schauen oder den Hinweis ausblendet.
@@ -132,6 +135,8 @@ Damit Englisch und Light Mode später ohne Umbau dazukommen:
 ---
 
 ## 4. Datenmodell – Änderungen gegenüber Briefing §5
+
+Verbindlich mit allen Feldern, Grenzen und Regeln ist [SPEC.md](../SPEC.md) §2. Hier steht, was sich gegenüber dem Briefing geändert hat und warum.
 
 - `media_items.status`: `watchlist | watching | paused | awaiting_episodes | dropped | watched`. `awaiting_episodes` nur bei `type = series` (Validierung im Kern).
 - **Neu `media_items.status_changed_at`**: Zeitpunkt des letzten Statuswechsels. Kostet nichts und ermöglicht Anzeigen wie „seit 8 Monaten pausiert“ oder „seit 2 Jahren auf der Merkliste“.
@@ -189,7 +194,7 @@ Außerdem: Machbarkeit des geschützten Kopierens und des Aufnahmeschutzes für 
 Drei Pull Requests in dieser Reihenfolge. Das Design kommt zuerst, weil Screens und Erscheinungstermine in der SPEC davon abhängen.
 
 1. **Design:** klickbare Mockups nach §3, jeweils gegen die Prüffälle aus §3.1. Eine Entscheidung je Runde: Hauptfenster → Trennung Filme/Serien → Eintrag (Detail, Bearbeiten, Schnellerfassung) → Erscheinungstermine → Optik → Gegenprobe in Flutter als Wegwerf-App auf dem Branch `spike/phase-2-design` (wird nie gemergt). **Erledigt**, Ergebnis in [design/DESIGN.md](design/DESIGN.md)
-2. **`SPEC.md`:** Datenmodell, Screens, Abläufe, Settings, Fehlerverhalten
+2. **`SPEC.md`:** Datenmodell, Screens, Abläufe, Settings, Fehlerverhalten. **Erledigt**, Ergebnis in [SPEC.md](../SPEC.md)
 3. **`CLAUDE.md`:** harte Regeln (Briefing §3), Projektstruktur, wann ein Pull Request fertig ist. Die Befehle folgen in Phase 3, sobald es das Projekt gibt
 
 Einstellungen, Einrichtungsassistent, Sperrbildschirm und Import/Export werden in Phase 2 nur in der SPEC beschrieben. Ihre Mockups entstehen im gewählten Stil vor Phase 5 bzw. 6.
@@ -218,7 +223,7 @@ JSON-Export/-Import, Einstellungen, Datenübernahme aus der früheren Version (�
 **Abnahme:** Roundtrip-Test grün.
 
 ### Phase 6 – Verschlüsselung & Logs
-Assistent, Ein/Aus, Passwort ändern, Wiederherstellungsschlüssel, Auto-Sperre als Einstellung (Inaktivität, Minimieren, Ruhezustand), Argon2id + Passwortempfehlung, verschlüsselte Exporte, Aufnahmeschutz (Windows), Logger.
+Assistent, Ein/Aus, Passwort ändern, alles neu verschlüsseln, Wiederherstellungsschlüssel, Auto-Sperre als Einstellung (Inaktivität, Bildschirmsperre mit Ruhezustand), Argon2id + Passwortempfehlung, verschlüsselte Exporte, Aufnahmeschutz (Windows), Logger.
 
 **Abnahme:** Klartext-, Log- und Roundtrip-Tests grün.
 
@@ -227,7 +232,7 @@ Animationen, Befehlspalette, Tastaturkürzel, Hilfe-Seite mit Grenzen, Lizenzen.
 
 Dazu, was erst kurz vor 1.0 kommt:
 - **Violette Stunde** als zweites Design zum Umschalten
-- **Startseite „Heute“** als Einstellung, anfangs aus. Ist sie an, startet die App dort
+- **Startseite „Heute“** als weitere Auswahl bei „Start mit“. Der Tab erscheint nur, wenn sie gewählt ist
 - **Gezeichnete Cover** als Einstellung, anfangs aus. Dafür vorher neue Vorschläge zeigen, die Zeichnungen im Entwurf sind nur Platzhalter
 
 **Abnahme:** Release-zip (Windows) und Release-tar.gz (Linux) aus der CI.
@@ -261,7 +266,6 @@ Ideen nach 1.0, noch nicht entschieden:
 
 - Weitere Pakete → jedes einzeln zur Freigabe (Briefing §3.1.4). Freigegeben sind `sqlite3`, `drift` und `sodium` (SPIKE-REPORT.md §6), als Nächstes stehen `drift_dev` und `build_runner` an (Phase 3)
 - Argon2id-Parameter → nach der Messung auf dem zweiten Gerät
-- Standardwerte der Auto-Sperre (Inaktivität, Minimieren, Ruhezustand, Bildschirmsperre) und ihre Texte in den Einstellungen → Phase 2
 - Anzeige der Bewertung (0,1er / 0,5er / Sterne) → nach ersten Erfahrungen mit der App
 - Ob wenige Bildvergleiche (6–8 Bilder, nur auf einem System in der CI) vor ungewollten Änderungen am Aussehen warnen → Phase 4
 - Welche Regeln Werkzeuge prüfen können (Lints, Tests, CI), statt nur im Text zu stehen → Phase 2

@@ -14,6 +14,32 @@ struct _MyApplication {
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
 
+// Colours the header bar like the upper edge of the sky. Only works where the
+// app draws the bar itself (GNOME, Wayland); elsewhere the desktop decides.
+static void window_channel_cb(FlMethodChannel* channel, FlMethodCall* call,
+                              gpointer user_data) {
+  FlValue* args = fl_method_call_get_args(call);
+  g_autoptr(FlMethodResponse) response = nullptr;
+  if (g_strcmp0(fl_method_call_get_name(call), "titleBar") == 0) {
+    const auto colour = [args](const char* key) {
+      return static_cast<int>(
+          fl_value_get_int(fl_value_lookup_string(args, key)));
+    };
+    g_autofree gchar* css = g_strdup_printf(
+        "headerbar, headerbar:backdrop { background: #%06x; color: #%06x;"
+        " border: none; box-shadow: none; text-shadow: none; }"
+        "headerbar .title { font-weight: normal; }"
+        "headerbar button, headerbar button:backdrop { color: #%06x; }",
+        colour("background"), colour("text"), colour("text"));
+    gtk_css_provider_load_from_data(GTK_CSS_PROVIDER(user_data), css, -1,
+                                    nullptr);
+    response = FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
+  } else {
+    response = FL_METHOD_RESPONSE(fl_method_not_implemented_response_new());
+  }
+  fl_method_call_respond(call, response, nullptr);
+}
+
 // Called when first Flutter frame received.
 static void first_frame_cb(MyApplication* self, FlView* view) {
   gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
@@ -74,6 +100,18 @@ static void my_application_activate(GApplication* application) {
   gtk_widget_realize(GTK_WIDGET(view));
 
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
+
+  GtkCssProvider* style = gtk_css_provider_new();
+  gtk_style_context_add_provider_for_screen(
+      gtk_window_get_screen(window), GTK_STYLE_PROVIDER(style),
+      GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
+  g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
+  // Lives as long as the app, so it is never released.
+  FlMethodChannel* channel = fl_method_channel_new(
+      fl_engine_get_binary_messenger(fl_view_get_engine(view)), "probe/window",
+      FL_METHOD_CODEC(codec));
+  fl_method_channel_set_method_call_handler(channel, window_channel_cb, style,
+                                            g_object_unref);
 
   gtk_widget_grab_focus(GTK_WIDGET(view));
 }

@@ -23,6 +23,9 @@ const _shapes = <String, List<String>>{
 };
 final _paths = <String, Path>{};
 
+/// Icons grow with the text, but only up to one and a half: larger ones take the room away from the titles.
+double iconScale(BuildContext context) => (MediaQuery.textScalerOf(context).scale(14.5) / 14.5).clamp(1, 1.5);
+
 class Glyph extends StatelessWidget {
   const Glyph(this.name, {super.key, this.size = 18, required this.color, this.fill = false});
   final String name;
@@ -31,7 +34,7 @@ class Glyph extends StatelessWidget {
   final bool fill;
 
   @override
-  Widget build(BuildContext context) => CustomPaint(size: Size.square(size), painter: _GlyphPainter(name, color, fill));
+  Widget build(BuildContext context) => CustomPaint(size: Size.square(size * iconScale(context)), painter: _GlyphPainter(name, color, fill));
 }
 
 class _GlyphPainter extends CustomPainter {

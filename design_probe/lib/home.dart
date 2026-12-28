@@ -23,7 +23,7 @@ class HomeView extends StatefulWidget {
 
 class _HomeViewState extends State<HomeView> {
   late final _scroll = widget.scroll ?? ScrollController();
-  final _root = FocusNode(debugLabel: 'app'), _list = FocusNode(debugLabel: 'list');
+  final _root = FocusNode(debugLabel: 'app', skipTraversal: true), _list = FocusNode(debugLabel: 'list');
   late String _tab = app.tab;
   WindowClass _window = WindowClass.wide;
   double _wheel = 0;
@@ -149,16 +149,19 @@ class _HomeViewState extends State<HomeView> {
           autofocus: true,
           onKeyEvent: _key,
           child: Stack(children: [
-            Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            // Under the full page of the narrow window nothing may be reached, neither with Tab nor by a screen reader.
+            ExcludeSemantics(excluding: narrow && showSheet, child: ExcludeFocus(excluding: narrow && showSheet, child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  _TopBar(app: app, size: size, window: _window),
-                  Listener(onPointerSignal: _wheelOverTabs, child: _Tabs(app: app, size: size)),
+                child: FocusTraversalGroup(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  // Groups keep the Tab key inside one area until it is done. Otherwise it follows the position on the screen
+                  // and jumps between list and entry, or circles in the tabs, which move while it passes.
+                  FocusTraversalGroup(child: _TopBar(app: app, size: size, window: _window)),
+                  FocusTraversalGroup(child: Listener(onPointerSignal: _wheelOverTabs, child: _Tabs(app: app, size: size))),
                   const SizedBox(height: 8),
                   if (size == TableSize.narrow) _SubBar(app: app, window: _window),
                   Expanded(
                     child: Stack(fit: StackFit.expand, children: [
-                      _Swipe(enabled: narrow, onSwipe: app.stepTab, child: list),
+                      FocusTraversalGroup(child: _Swipe(enabled: narrow, onSwipe: app.stepTab, child: list)),
                       if (!narrow)
                         Positioned(
                           top: 0,
@@ -176,7 +179,7 @@ class _HomeViewState extends State<HomeView> {
                         ),
                     ]),
                   ),
-                ]),
+                ])),
               ),
               if (split)
                 Container(
@@ -186,7 +189,7 @@ class _HomeViewState extends State<HomeView> {
                   decoration: BoxDecoration(color: d.sheet, borderRadius: BorderRadius.circular(d.sheetRadius)),
                   child: EntrySheet(app: app, item: current, kind: SheetKind.pinned, onClose: () => app.close(_window)),
                 ),
-            ]),
+            ]))),
             if (narrow && showSheet) Positioned.fill(child: ColoredBox(color: d.ground, child: EntrySheet(app: app, item: current, kind: SheetKind.full, onClose: app.escape))),
             Positioned(
               left: 12,
@@ -372,14 +375,14 @@ class _SubBar extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
       child: LayoutBuilder(
         builder: (context, box) => Row(spacing: 6, children: [
-          _TagDrop(app: app, width: math.min(130 * k, box.maxWidth * .38), height: 40),
+          _TagDrop(app: app, width: math.min(130 * k, box.maxWidth * .36), height: 40),
           _FavouriteFilter(app: app, height: 40),
           if (window != WindowClass.narrow) _SplitSwitch(app: app, window: window),
           const Spacer(),
           Drop(
             name: 'Sortieren',
             value: app.sortKey,
-            width: math.min(150 * k, box.maxWidth * .45),
+            width: math.min(150 * k, box.maxWidth * .42),
             height: 40,
             options: [for (final MapEntry(:key, :value) in sorts.entries) (key, key == 'since' && app.tab == 'watchlist' ? 'Zuletzt gemerkt' : value.$1)],
             onPick: (v) {
@@ -465,11 +468,11 @@ class _TabsState extends State<_Tabs> {
     return SizedBox(
       height: height,
       child: Stack(children: [
-        ShaderMask(
+        FocusTraversalGroup(child: ShaderMask(
           blendMode: BlendMode.dstIn,
           shaderCallback: (r) => LinearGradient(colors: const [Color(0xFF000000), Color(0x00000000)], stops: [1 - 92 / r.width, 1 - 52 / r.width]).createShader(r),
           child: row,
-        ),
+        )),
         Positioned(
           right: 8,
           top: 0,

@@ -60,7 +60,8 @@ class EntrySheet extends StatelessWidget {
         );
     final empty = text('Hinzufügen', d.dim);
 
-    return Semantics(
+    return FocusTraversalGroup(
+        child: Semantics(
       container: true,
       explicitChildNodes: true,
       label: 'Eintrag ${i.title}',
@@ -134,7 +135,7 @@ class EntrySheet extends StatelessWidget {
           ),
         ]),
       ),
-    );
+    ));
   }
 }
 

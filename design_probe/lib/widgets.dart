@@ -145,8 +145,8 @@ class IconTap extends StatelessWidget {
       on: on,
       builder: (context, hover) => AnimatedContainer(
         duration: motion(context),
-        width: width,
-        height: height,
+        width: width * iconScale(context),
+        height: height * iconScale(context),
         alignment: Alignment.center,
         decoration: BoxDecoration(color: hover ? d.iconHover : background ?? d.iconHover.withValues(alpha: 0), borderRadius: BorderRadius.circular(99)),
         child: Glyph(icon, color: hover && color == null ? d.text : color ?? d.dim, fill: fill),

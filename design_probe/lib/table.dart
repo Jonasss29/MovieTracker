@@ -117,7 +117,7 @@ class _ItemTableState extends State<ItemTable> {
 
   @override
   Widget build(BuildContext context) {
-    final d = Design.of(context), k = textScale(context);
+    final d = Design.of(context), k = textScale(context), icons = iconScale(context);
     final soon = app.soonOpen ? app.soon : const <Item>[], rows = [...soon, ...app.listed];
     final columns = _visibleColumns(rows), gap = _narrow ? 8.0 : 14.0;
     final pad = _narrow ? const EdgeInsets.only(left: 6) : const EdgeInsets.only(left: 10, right: 8);
@@ -127,10 +127,10 @@ class _ItemTableState extends State<ItemTable> {
       padding: EdgeInsets.only(left: edge),
       child: LayoutBuilder(builder: (context, box) {
         final widths = _solve([
-          const _Track(20),
+          _Track(20 * icons),
           const _Track(0, 1.6),
           for (final c in columns) _track(c, k),
-          if (_narrow) const _Track(40) else ...const [_Track(30), _Track(32)],
+          if (_narrow) _Track(40 * icons) else ...[_Track(30 * icons), _Track(32 * icons)],
         ], box.maxWidth - edge - pad.horizontal, gap);
         return Column(children: [
           if (app.soon.isNotEmpty) Padding(padding: EdgeInsets.only(right: edge), child: _SoonFold(app: app)),
@@ -377,7 +377,7 @@ class _ItemRowState extends State<ItemRow> {
             child: Padding(
               padding: widget.pad,
               // Only the buttons of the chosen row can be reached with Tab, otherwise the list would be a dead end.
-              child: ExcludeFocus(
+              child: FocusTraversalGroup(child: ExcludeFocus(
                 excluding: !widget.selected,
                 child: Row(spacing: widget.gap, children: [
                   SizedBox(width: widget.widths[0], child: Align(alignment: Alignment.centerLeft, child: Glyph(i.series ? 'series' : 'movie', color: dim))),
@@ -395,11 +395,11 @@ class _ItemRowState extends State<ItemRow> {
                   for (final (n, c) in widget.columns.indexed) SizedBox(width: widget.widths[n + 2], child: cell(c, widget.widths[n + 2])),
                   if (!narrow) IconTap(nextIcon, label: nextLabel, tooltip: '$nextLabel (Strg+Enter)', width: 30, color: active ? null : d.dim.withValues(alpha: .55), onTap: () => app.nextStep(i)),
                   if (i.link.isEmpty)
-                    SizedBox(width: narrow ? 40 : 32)
+                    SizedBox(width: (narrow ? 40 : 32) * iconScale(context))
                   else
                     IconTap('copy', label: 'Link kopieren', tooltip: 'Link kopieren (Strg+C)', width: narrow ? 40 : 32, height: narrow ? 40 : 32, color: widget.selected && !_hover ? dim : null, onTap: () => app.say('Link kopiert (hier nur simuliert).')),
                 ]),
-              ),
+              )),
             ),
           ),
         ),

@@ -75,7 +75,7 @@ Beim ersten Start fragt die App, ob die Daten mit einem Passwort geschützt werd
 
 | Maßnahme | Technik |
 |---|---|
-| Schreiben nur in den App-Ordner | Alle Pfade aus `Platform.resolvedExecutable`; kein `path_provider` / `shared_preferences` auf Desktop |
+| Schreiben nur in den App-Ordner | Alle Pfade aus `Platform.resolvedExecutable`; kein `path_provider` / `shared_preferences` auf Desktop. Einzige Ausnahme: ein Export in einen Ordner, den der Nutzer selbst eintippt (§4.6) |
 | Fremde Schreibzugriffe umleiten | Linux: `XDG_*`, `TMPDIR`, `GSETTINGS_BACKEND=memory`, Shader-Cache aus, vor Engine-Start im Runner gesetzt. Windows: `TEMP`/`TMP` vor Engine-Start → `data/runtime/` |
 | Keine Systemdialoge | Eigener Import/Export-Dialog → keine „Zuletzt verwendet“-Einträge |
 | Logs | Standardmäßig aus; nur feste Event-Codes ohne Inhalte; liegen in der DB |
@@ -113,7 +113,8 @@ Standardaktion ist **Kopieren**. „Öffnen“ ist eine bewusste Aktion. Beim er
 |---|---|
 | Verschlüsselung an | Export standardmäßig verschlüsselt (Argon2id + authentifizierte Verschlüsselung, eigenes Passwort oder DB-Passwort). Klartext nur nach einer Warnung |
 | Verschlüsselung aus | Klartext-JSON mit Option „Export mit Passwort schützen“ |
-| Ablage | `data/exports/`, neutrale Dateinamen |
+| Ablage | `data/exports/` vorausgewählt, neutrale Dateinamen. Ein anderer Ordner lässt sich eintippen, damit ein Export nicht zusammen mit den Daten verloren geht. Die App merkt sich den Pfad nicht. Ist der Export dabei unverschlüsselt, warnt sie |
+| Passwort | Exporte sind nur mit ihrem Passwort zu öffnen, nicht mit dem Wiederherstellungsschlüssel. „Passwort ändern“ und „Alles neu verschlüsseln“ ändern bestehende Exporte nicht |
 
 ### 4.7 Abhängigkeiten
 Jede Abhängigkeit wird vor Aufnahme auf Datei-/Netzwerkzugriffe geprüft (Briefing §3.1.4) und mit `pubspec.lock` festgeschrieben. Zur Laufzeit lädt die App nichts nach.
@@ -195,7 +196,8 @@ Im entsperrten Zustand müssen Inhalte und Datenschlüssel im Arbeitsspeicher li
 |---|---|---|
 | Sichtbare Metadaten | Größe und Änderungszeit von `movietracker.db`; `bootstrap.json` verrät, dass verschlüsselt wird | akzeptiert |
 | Klartextreste nach nachträglicher Aktivierung | SSDs/Flash überschreiben gelöschte Blöcke nicht sofort | Hinweis: Verschlüsselung am besten direkt bei der Einrichtung aktivieren |
-| Klartext-Exporte | Bei deaktivierter Verschlüsselung | Option „Export mit Passwort schützen“ |
+| Klartext-Exporte | Bei deaktivierter Verschlüsselung für jeden lesbar, der die Datei hat | Option „Export mit Passwort schützen“; deutlicher Hinweis bei einem Ziel außerhalb des App-Ordners |
+| Exporte außerhalb des App-Ordners | Bleiben dort liegen, die App kann sie später weder löschen noch neu verschlüsseln | nur auf ausdrückliche Aktion, Hinweis im Dialog |
 
 ### 5.5 Außerhalb des Schutzumfangs
 | Risiko | Warum nicht lösbar |

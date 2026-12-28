@@ -45,7 +45,7 @@ Einstellungen, Einrichtung beim ersten Start, Sperrbildschirm sowie Export und I
 - **Jede Änderung an Einträgen und Tags lässt sich rückgängig machen** (§7).
 - **Kein stiller Fehler.** Was die App nicht annimmt, sagt sie an der Stelle, an der es passiert, mit einem Beispiel für eine richtige Eingabe.
 - **Alles geht ohne Maus** (§8).
-- **Die App schreibt nur in ihren eigenen Ordner und geht nie von selbst ins Netz.** Was sie nicht verhindern kann, steht in SECURITY-CONCEPT.md §5.3.
+- **Die App schreibt nur in ihren eigenen Ordner und geht nie von selbst ins Netz.** Einzige Ausnahme ist ein Export, für den der Nutzer selbst einen anderen Ordner eintippt (§11.2). Was sie nicht verhindern kann, steht in SECURITY-CONCEPT.md §5.3.
 
 ---
 
@@ -502,9 +502,12 @@ Bei jeder Umstellung gilt: Bricht sie an irgendeiner Stelle ab (Absturz, Stromau
 ### 11.2 Export
 
 - Eine JSON-Datei mit Formatversion, App-Version, allen nicht gelöschten Einträgen, Durchgängen und Tags. Einstellungen, Gelöschtes und Protokoll sind nicht dabei.
-- Ziel ist immer `data/exports/`. Der Dateiname ist neutral und enthält nur Datum und Uhrzeit, z. B. `export-20261229-153000.json`. Danach zeigt die App den Pfad zum Kopieren.
+- **Ziel:** Vorausgewählt ist `data/exports/`. Im Dialog der App lässt sich ein anderer, vorhandener Ordner eintippen, z. B. auf einem zweiten Stick. Die App merkt sich ihn nicht und schreibt dort nur diese eine Datei. Ein Hinweis sagt, dass sie dort liegen bleibt.
+- **Dateiname:** neutral, nur mit Datum und Uhrzeit, z. B. `export-20261229-153000.json`. Vorhandene Dateien werden nie überschrieben. Danach zeigt die App den Pfad zum Kopieren.
 - **Mit Passwortschutz:** verschlüsselt, wahlweise mit dem Passwort der App oder einem eigenen. Unverschlüsselt nur nach einer Warnung.
-- **Ohne Passwortschutz:** unverschlüsselt, mit der Option „Mit Passwort schützen“.
+- **Ohne Passwortschutz:** unverschlüsselt, mit der Option „Mit Passwort schützen“. Liegt das Ziel außerhalb des App-Ordners, sagt der Hinweis deutlich, dass jeder die Datei lesen kann, und bietet diese Option direkt an.
+- **Passwort des Exports:** Bei jedem verschlüsselten Export weist der Dialog darauf hin, dass der Wiederherstellungsschlüssel hier nicht hilft: Ohne das Passwort ist die Datei verloren. Ein späterer Wechsel des Passworts ändert ältere Exporte nicht.
+- **Ziel nicht beschreibbar oder voll:** Meldung mit dem Grund, der Dialog bleibt offen. Eine halb geschriebene Datei wird entfernt.
 
 ### 11.3 Import
 

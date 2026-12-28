@@ -1,6 +1,6 @@
 # MovieTracker – Umsetzungsplan
 
-> Stand: 2026-12-26 · Status: **Phase 2 läuft** (Design, Runde 1). Phase 1 ist bis auf die Messung auf dem zweiten Gerät abgeschlossen, Bericht in [SPIKE-REPORT.md](SPIKE-REPORT.md). Die Messung wird nachgeholt und blockiert Phase 2 nicht
+> Stand: 2026-12-28 · Status: **Phase 2 läuft**. Das Design ist entschieden ([design/DESIGN.md](design/DESIGN.md)), als Nächstes folgt `SPEC.md`. Phase 1 ist bis auf die Messung auf dem zweiten Gerät abgeschlossen, Bericht in [SPIKE-REPORT.md](SPIKE-REPORT.md). Die Messung wird nachgeholt und blockiert Phase 2 nicht
 > Grundlage: das ursprüngliche Projekt-Briefing (nur lokal, nicht Teil des Repos; Verweise wie „Briefing §6“ beziehen sich darauf). Dieser Plan hält fest, was in der Planungsphase zusätzlich entschieden wurde und in welcher Reihenfolge gebaut wird. Wo er vom Briefing abweicht, steht die Begründung dabei.
 > Sprache der Projektdokumente: Deutsch, Bezeichner englisch im Code-Format. Code, Kommentare, Commits: Englisch.
 
@@ -12,14 +12,17 @@
 |---|---|
 | Technologie | wie Briefing §2 (Flutter, Dart, drift + SQLCipher, Argon2id, gen-l10n) |
 | Datenbank | **SQLite + drift + SQLCipher bestätigt** nach Vergleich mit Document Stores (Isar, Hive, ObjectBox, Sembast, Realm: schwache/fehlende Verschlüsselung, unsichere Wartung) und einer verschlüsselten JSON-Datei. Die JSON-Datei ist **Rückfallebene**, falls sich SQLCipher unter Linux nicht sauber mitliefern lässt (Spike) |
-| Sprache & Theme | **Abweichung von Briefing §2/§8:** Erstes Release nur **Deutsch** und nur **Dark Mode**. Englisch und Light Mode kommen vielleicht in einem späteren Release. Die Architektur ist von Anfang an darauf vorbereitet (s. §3.5) |
+| Sprache & Theme | **Abweichung von Briefing §2/§8:** 1.0 nur auf **Deutsch** und nur im **Dark Mode**. Englisch und Light Mode kommen vielleicht später. Die Architektur ist von Anfang an darauf vorbereitet (s. §3.5) |
 | Einrichtungsassistent | **Abweichung von Briefing §6:** Beim ersten Start wird „Daten mit Passwort schützen?“ abgefragt, **ohne Vorauswahl**. Der Nutzer muss aktiv Ja oder Nein wählen; der Text erklärt kurz Nutzen und Risiko |
-| Design | **offen**, wird in Phase 2 mit mehreren Konzepten erarbeitet (s. §3). Bisher bevorzugt, aber nicht festgelegt: Liste + Detail |
-| Filme / Serien | Trennung im UI ist ein wichtiges Feature, eine gemeinsame Ansicht für alles ist ebenfalls gewünscht. Trennkonzepte werden im Design erarbeitet (s. §3.2) |
-| Bilder/Poster | nicht geplant |
+| Design | **entschieden** (2026-12-28): ruhige Tabelle mit Seitenleiste, Design „Blaue Stunde“, Schrift Figtree. Verbindliche Werte und Regeln: [design/DESIGN.md](design/DESIGN.md). Als zweites, umschaltbares Design kommt „Violette Stunde“ vor 1.0 dazu |
+| Titelleiste | die des Systems, eingefärbt wie der obere Rand des Himmels, ohne zusätzliches Paket. Unter Windows 10 nur dunkel, unter Linux bestimmt je nach Oberfläche das System die Farbe |
+| Filme / Serien | Schalter **Beides · Filme · Serien** in der Kopfzeile. „Beides“ zeigt eine gemischte Liste (s. §3.2) |
+| Bilder/Poster | keine Poster. **Gezeichnete Cover**, die die App selbst aus dem Titel erzeugt, kommen als Einstellung vor 1.0 (anfangs aus) |
+| Kacheln | **Abweichung von Briefing §7:** entfallen, weil sie ohne Bilder nichts bringen. Vielleicht später. An ihre Stelle tritt „Fenster teilen“ (s. §3.3) |
+| Löschen | **Abweichung von Briefing §7:** erst nach Rückfrage an derselben Stelle, danach weiterhin mit Rückgängig. Schützt vor versehentlichem Löschen, ohne einen Dialog zu öffnen |
 | Statistiken | nicht im MVP, aber nicht ausgeschlossen. Sinnvolle Auswertungen später prüfen (s. §4) |
 | Seh-Historie (jeder Fortschritt) | nicht gewünscht |
-| Erscheinungstermine | Optionales voraussichtliches Erscheinungsdatum für noch nicht erschienene Filme/Serien und für die nächste Staffel bei `awaiting_episodes`. Ansichten „Demnächst“ / „Neu erschienen“ und Hinweise. Wird in Phase 2 mit Mockups konkret spezifiziert (s. §3.4); ob MVP oder später, wird dort entschieden |
+| Erscheinungstermine | Optionales voraussichtliches Erscheinungsdatum für noch nicht erschienene Filme/Serien und für neue Folgen bei `awaiting_episodes`. Eigener Tab „Demnächst“, neu Erschienenes steht dort oben (s. §3.4). Von der ersten 0.x-Version an dabei |
 | Aufnahmeschutz (Windows) | Einstellung, Standard: aus |
 | Bewertung | NULL = keine Bewertung, sonst 0–10 in 0,1er-Schritten. Gespeichert als Ganzzahl in Zehnteln (`rating_tenths` 0–100), damit spätere Umstellung (0,5er / Sterne) nur die Anzeige betrifft |
 | Status | `watchlist`, `watching`, `paused`, `awaiting_episodes` (nur Serien: alles Erschienene gesehen, wartet auf neue Folgen), `dropped`, `watched` |
@@ -27,14 +30,14 @@
 | App-Name | „MovieTracker“ bleibt (auch Exe-Name). Zu schützen sind die **Inhalte der DB**, insbesondere Links |
 | Dateinamen | **Abweichung von Briefing §3.2:** Die Datenbank heißt `movietracker.db` statt `vault.db`. Sie liegt ohnehin neben der Exe, ein neutraler Name verbirgt nichts und „vault“ wirkt eher auffällig. **Exporte** bleiben neutral benannt, weil sie ohne Ordner-Kontext weitergegeben werden |
 | Linux | **WSL (Ubuntu) und GitHub-Repo mit Actions**, beides ab Phase 0 |
-| Repo & Weitergabe | Repo wird **am Ende von Phase 0 öffentlich** (kostenlose Actions-Minuten, Branch-Schutz, Secret Scanning). Vorher: Lizenz, zweisprachige README, Dokumente auf Veröffentlichung geprüft. Issues aus, solange keine Rückmeldungen von außen gewünscht sind. App wird persönlich weitergegeben. **GitHub Releases** ab dem ersten Release, mit SHA-256-Prüfsummen |
+| Repo & Weitergabe | Repo wird **am Ende von Phase 0 öffentlich** (kostenlose Actions-Minuten, Branch-Schutz, Secret Scanning). Vorher: Lizenz, zweisprachige README, Dokumente auf Veröffentlichung geprüft. Issues aus, solange keine Rückmeldungen von außen gewünscht sind. App wird persönlich weitergegeben. **GitHub Releases** ab der ersten 0.x-Version, mit SHA-256-Prüfsummen |
 | Branches | `main` ist immer grün; gearbeitet wird auf kurzlebigen Branches je Schritt (z. B. `phase-3/data-dir`), zurück per Pull Request mit grüner CI und **Rebase and merge** (kleine Commits bleiben einzeln erhalten). Kein `dev`-Branch: Releases sind Tags auf `main` (`v1.0.0`). Der Spike (Phase 1) liegt auf `spike/phase-1` und wird nie gemergt |
 | Privatsphäre des Entwicklers | **Der volle Name des Nutzers darf nirgends landen**: nicht in Code, Doku, Commits (Autor = GitHub-noreply-Adresse), Testdaten, Pfaden, Build-Artefakten. Persönliches nur in `CLAUDE.local.md` und `.claude/settings.local.json` (beide per `.gitignore` ausgeschlossen). Das ursprüngliche Briefing bleibt lokal; dauerhaft Gültiges wird in Phase 2 ohne persönliche Angaben in `SPEC.md` / `CLAUDE.md` übernommen |
 | Doku | Deutsch, im Repo: `SPEC.md`, `CLAUDE.md`, `docs/`. README zweisprachig (Deutsch/Englisch) |
 | Lizenz | **PolyForm Strict 1.0.0**. Kann später geöffnet werden (z. B. GPLv3), solange der Nutzer alleiniger Rechteinhaber ist → keine fremden Beiträge ohne Zustimmungsvereinbarung |
 | Code-Signierung | keine. README erklärt SmartScreen-Hinweis und „Zulassen“; Releases mit SHA-256-Prüfsummen |
 | Updates | manuell: Ordner `app-windows/` bzw. `app-linux/` ersetzen, `data/` bleibt. Ältere App-Versionen verweigern mit klarer Meldung das Öffnen einer DB mit neuerem Schema. Update-Prüfung auf Knopfdruck evtl. später |
-| Versionen | Semantic Versioning, Tags `vMAJOR.MINOR.PATCH`. **Patch:** nur Fehlerbehebungen, Datenbankformat unverändert, Rückkehr zur vorigen Version gefahrlos. **Minor:** neue Funktionen, das Datenbankformat darf sich ändern und wird automatisch umgestellt; ältere Versionen öffnen die Daten danach nicht mehr. **Major:** Umstieg, bei dem der Nutzer selbst etwas tun muss, um seine Daten zu übernehmen. **0.x:** Testversionen vor dem ersten richtigen Release |
+| Versionen | Semantic Versioning, Tags `vMAJOR.MINOR.PATCH`. **Patch:** nur Fehlerbehebungen, Datenbankformat unverändert, Rückkehr zur vorigen Version gefahrlos. **Minor:** neue Funktionen, das Datenbankformat darf sich ändern und wird automatisch umgestellt; ältere Versionen öffnen die Daten danach nicht mehr. **Major:** Umstieg, bei dem der Nutzer selbst etwas tun muss, um seine Daten zu übernehmen. **0.x:** Testversionen vor dem ersten richtigen Release, frühestens nach Phase 4. **1.0** erscheint erst, wenn die App wirklich fertig ist (s. §6) |
 | Flutter SDK | stable, festgeschrieben auf eine Version (Phase 0: 3.47.8; in der CI per `FLUTTER_VERSION`). Windows: `C:\dev\tools\flutter`, Paket-Cache `C:\dev\tools\pub-cache` (`PUB_CACHE`, damit der Benutzerpfad nicht in generierte Dateien gerät). WSL: `~/tools/flutter`. Analytics von Flutter und Dart überall aus |
 | Automatische Sicherung | Vor jeder Schema-Migration und vor dem Ein-/Ausschalten der Verschlüsselung legt die App eine Kopie in `data/backups/` an; ältere Kopien werden aufgeräumt. Klartext-Kopien werden beim Aktivieren der Verschlüsselung gelöscht |
 | Datenübernahme | Einmalige Übernahme aus einer früheren, privaten Version (s. §2.5) |
@@ -69,7 +72,7 @@ Daten aus einer früheren, privaten Version werden einmalig über einen lokalen 
 **Grund:** kein Code für ein Altformat in der App; der Backup-Import wird nebenbei mit echten Daten getestet.
 
 ### 2.6 Verschlüsselung: Kern früh, UI später
-Öffnen mit oder ohne Schlüssel, Einhüllen und `sqlcipher_export` entstehen in Phase 3 in der Datenschicht. Assistent, Auto-Sperre und Einstellungen dazu kommen in Phase 6, vor dem ersten Release.
+Öffnen mit oder ohne Schlüssel, Einhüllen und `sqlcipher_export` entstehen in Phase 3 in der Datenschicht. Assistent, Auto-Sperre und Einstellungen dazu kommen in Phase 6, vor 1.0. Frühere 0.x-Versionen speichern unverschlüsselt und sind nur für Testdaten gedacht.
 
 ### 2.7 Rollback-Journal statt WAL, Instanzsperre
 `journal_mode = DELETE`: im Ruhezustand nur eine Datei, kein Shared Memory, robust auf exFAT/FAT in VeraCrypt-Containern. Eine Sperrdatei (`data/.lock`) verhindert, dass zwei Instanzen gleichzeitig auf die DB zugreifen.
@@ -79,12 +82,12 @@ Process Monitor per Kommandozeile (Mitschnitt mit Prozessfilter → CSV → Ausw
 
 ---
 
-## 3. Design-Exploration (Phase 2)
+## 3. Design (Phase 2)
 
-Das Design ist **nicht festgelegt**. In Phase 2 entstehen klickbare Mockups mit unterschiedlichen Konzepten. Erst danach wird entschieden.
+Das Design entstand in Runden mit klickbaren Entwürfen, jeweils eine Entscheidung nach der anderen, und wurde zum Schluss als Wegwerf-App in Flutter geprüft. Ergebnis: [design/DESIGN.md](design/DESIGN.md). Dort stehen Farben, Maße und Gestaltungsregeln, hier nur die Anforderungen und was daraus für Plan und Datenmodell folgt.
 
-### 3.1 Prüffälle für jedes Konzept
-Jedes Konzept muss zeigen, wie diese vier Abläufe funktionieren und wie viele Schritte sie brauchen:
+### 3.1 Prüffälle für jeden Entwurf
+Gelten weiter für jede neue Ansicht. Jeder Entwurf muss zeigen, wie diese vier Abläufe funktionieren und wie viele Schritte sie brauchen:
 
 | Ablauf | Anforderung |
 |---|---|
@@ -93,37 +96,27 @@ Jedes Konzept muss zeigen, wie diese vier Abläufe funktionieren und wie viele S
 | Merkliste pflegen | Neuen Titel mit minimalen Angaben erfassen |
 | Stöbern / Auswählen | Überblick über Merkliste / Gesehenes, filtern, sortieren |
 
-Außerdem: adaptiv (breites Fenster ↔ schmales Fenster / Android), Liste ↔ Kacheln, Dark Mode (Farben mit Bedeutung zusätzlich auf hellem Grund prüfen, s. §3.5), Grenzfälle (sehr lange Titel, leere Liste, viele Einträge).
+Außerdem: adaptiv (breites Fenster ↔ schmales Fenster / Android), Dark Mode (Farben mit Bedeutung zusätzlich auf hellem Grund prüfen, s. §3.5), Grenzfälle (sehr lange Titel, leere Liste, viele Einträge).
 
 ### 3.2 Trennung Filme / Serien
-Anforderung: Getrennte Ansichten sind ein wichtiges Feature, eine gemeinsame Ansicht für alles soll es auch geben. Zu erarbeitende Konzepte:
+Entschieden: ein Schalter mit drei Stellungen in der Kopfzeile, **Beides · Filme · Serien**. Er gilt für die Liste und alle Tabs. Die Schnellsuche findet immer beides, bei gleich guten Treffern steht der gewählte Typ oben. „Beides“ heißt nicht „Alle“, weil direkt darunter der Tab „Alle“ steht. Bei „Filme“ entfällt der Tab „Wartet auf Folgen“.
 
-| Konzept | Beschreibung |
-|---|---|
-| Tabs | „Alle · Filme · Serien“ als Reiter über der Liste |
-| Segment-Schalter | Kompakter Umschalter mit drei Stellungen, z. B. in der Kopfzeile |
-| Seitenleiste | Filme und Serien als eigene Bereiche in der Navigation, „Alle“ als dritter Bereich |
-| Filter-Chips | Typ ist ein Filter unter mehreren (neben Status, Favorit, Tags), kombinierbar |
-| Gruppierte Liste | Eine Liste mit Abschnitten „Serien“ / „Filme“, einklappbar |
-| Zwei Spalten | Filme und Serien nebeneinander auf breiten Fenstern |
-| Getrennte Arbeitsbereiche | Zwei eigenständige Bereiche mit eigener Sortierung und eigenem Filter, „Alle“ nur über die Suche |
-| Typ nur als Kennzeichen | Eine gemeinsame Liste, Typ als Symbol/Farbe; Trennung nur per Tastenkürzel oder Suche (`f:` / `s:`) |
-
-Dazu für jedes Konzept: Merkt sich die App die letzte Auswahl? Gilt die Trennung auch für die Suche?
-
-### 3.3 Grundkonzepte für das Hauptfenster
-Schwerpunkt: Varianten von **Liste + Detail**. Zusätzlich als „wie es ganz anders aussehen könnte“:
-- **Suche zuerst** (Launcher-Stil, Tastatur zentriert)
-- **Board nach Status** (Spalten, Karten verschieben)
-- weitere Ideen, die sich beim Entwerfen ergeben
+### 3.3 Hauptfenster
+Entschieden: ruhige Tabelle, der Eintrag öffnet sich als Seitenleiste.
+- **Fenster teilen:** Die Seitenleiste bleibt auf Wunsch stehen und folgt der Auswahl. Im breiten Fenster ist das anfangs an, im mittleren aus, die App merkt sich die Wahl je Fenstergröße. Im schmalen Fenster füllt der Eintrag das ganze Fenster.
+- **Tabs:** Alle, Schaue ich, Merkliste, Demnächst, Wartet auf Folgen, Pausiert, Gesehen, Abgebrochen. Die App startet auf „Schaue ich“. Jeder Tab merkt sich Auswahl, Sortierung und Position.
+- **Sortierung je Tab:** „Schaue ich“, „Gesehen“ und „Abgebrochen“ nach zuletzt gesehen, „Merkliste“ nach zuletzt gemerkt, „Wartet auf Folgen“ nach Termin, „Pausiert“ nach Beginn der Pause, „Alle“ nach zuletzt geändert.
+- **Neue Links bei Serien:** Oft kommt mit jeder Folge ein neuer Link. Nach „+1“ bietet die App deshalb „Neuen Link einfügen“ an, aber nur bei Titeln, die schon einen Link haben.
 
 ### 3.4 Erscheinungstermine
-Zu spezifizieren mit Mockups:
-- **Erfassung:** Mindestens **Monat + Jahr**, optional der genaue Tag. Wie gibt man das schnell ein, wie wird es angezeigt?
-- **Noch nicht erschienene Titel:** Werden sie in der Merkliste mitgeführt (Kennzeichen „angekündigt“) oder getrennt angezeigt? Abgeleitet aus dem Datum, kein eigener Status.
-- **`awaiting_episodes`:** Datum der nächsten Staffel/Folge, optional mit Angabe, was erscheint („Staffel 3“).
-- **Ansichten (gewünscht):** „Demnächst“ (nach Datum sortiert) und „Neu erschienen“ (Datum erreicht, noch nicht reagiert). Was zählt als „reagiert“: Status geändert, Hinweis weggeklickt?
-- **Hinweise (entschieden):** **nur innerhalb der App**, keine System-Benachrichtigungen. Gestaltung offen (z. B. Banner oder Zähler „2 neu erschienen“).
+Entschieden:
+- **Erfassung:** eintippen, mindestens Monat und Jahr, optional der Tag. Verstanden werden z. B. `3/27`, `März`, `14.3.27`, `morgen`. Fehlt das Jahr, ist das nächste mögliche gemeint.
+- **Erschienen oder nicht** wird aus dem Datum abgeleitet, es gibt keinen eigenen Status. Ist nur der Monat bekannt, gilt der Titel erst nach dessen Ende als erschienen.
+- **Merkliste:** Noch nicht Erschienenes steht dort in einem eigenen, eingeklappten Abschnitt.
+- **`awaiting_episodes`:** Was erwartet wird, ergibt sich aus dem Stand. „S4 F1“ heißt: wartet auf Staffel 4. Eine eigene Bezeichnung ist nicht nötig.
+- **Tab „Demnächst“:** oben neu Erschienenes, dann nach Monaten, zuletzt Serien ohne Termin.
+- **Neu erschienen** bleibt ein Titel, bis der Nutzer anfängt zu schauen oder den Hinweis ausblendet.
+- **Hinweise:** **nur innerhalb der App**, als Zahl am Tab („2 neu“). Keine System-Benachrichtigungen.
 - **Später:** Daten optional über einen Metadatendienst ergänzen (nur auf ausdrückliche Aktion, Briefing §7).
 
 ### 3.5 Sprache und Theme: jetzt Deutsch + Dark, vorbereitet für Englisch + Light
@@ -132,8 +125,9 @@ Damit Englisch und Light Mode später ohne Umbau dazukommen:
 - **Formate:** Datum, Zahlen, Bewertungen über `intl` mit der aktiven Sprache, nicht hartcodiert („12.03.2027“, „8,5“).
 - **Pseudo-Sprache für Tests:** Eine Test-Sprache, die jeden Text verfremdet und verlängert (z. B. „[Ŝţåţûš ~~~]“), macht vergessene hartcodierte Texte und zu knappe Layouts sichtbar. Wichtig, weil englische und deutsche Texte unterschiedlich lang sind.
 - **Farben:** Nur über semantische Design-Tokens (z. B. `surface`, `textPrimary`, `accent`) in einer `ThemeExtension`, nie direkt im Widget. Light Mode ist dann ein zweiter Satz Token-Werte.
-- **Design:** Mockups in Phase 2 dark-first. Wo Farben Bedeutung tragen (Status, Hinweise), wird kurz geprüft, dass sie auch auf hellem Hintergrund funktionieren würden.
-- **Einstellungen:** Sprache und Theme erscheinen erst in den Einstellungen, wenn es eine Auswahl gibt. Speicher dafür ist in `settings` vorgesehen.
+- **Austauschbares Design:** Farben, Rundungen, Zeilenhöhen und Schrift gehören zusammen zu einem Design. „Violette Stunde“ und mögliche weitere sind dann nur ein weiterer Satz Werte.
+- **Helle Fassung:** Die Entwürfe sind dunkel. Wo Farben Bedeutung tragen (Hinweise, Favorit, Fehler), wurde geprüft, dass derselbe Farbton auch auf hellem Grund lesbar wäre.
+- **Einstellungen:** Das Design steht von Anfang an mit seinem Namen in den Einstellungen („Design: Blaue Stunde“), auch solange es das einzige ist. Sprache und Hell/Dunkel erscheinen erst, wenn es eine Auswahl gibt. Speicher dafür ist in `settings` vorgesehen.
 
 ---
 
@@ -142,7 +136,11 @@ Damit Englisch und Light Mode später ohne Umbau dazukommen:
 - `media_items.status`: `watchlist | watching | paused | awaiting_episodes | dropped | watched`. `awaiting_episodes` nur bei `type = series` (Validierung im Kern).
 - **Neu `media_items.status_changed_at`**: Zeitpunkt des letzten Statuswechsels. Kostet nichts und ermöglicht Anzeigen wie „seit 8 Monaten pausiert“ oder „seit 2 Jahren auf der Merkliste“.
 - `media_items.rating` → `rating_tenths INTEGER NULL` (0–100).
-- **Neu: Erscheinungstermin** (Entwurf, wird in Phase 2 nach den Mockups festgelegt): Datum mit Genauigkeit (Monat oder Tag; mindestens Monat + Jahr), optionale Bezeichnung („Staffel 3“), Zeitpunkt, zu dem der Nutzer auf „neu erschienen“ reagiert hat.
+- **Neu: Jahr**: vierstellig, darf fehlen. Film = Erscheinungsjahr, Serie = Startjahr. Bei noch nicht Erschienenem kommt es aus dem Termin, solange niemand ein anderes einträgt. Gleicher Titel mit anderem Jahr ist kein Duplikat.
+- **Notiz und Sonstiges**: Die **Notiz** ist eine Zeile und steht auch in der Liste. **Neu: Sonstiges** ist beliebig lang und steht nur im Eintrag.
+- **Neu: Erscheinungstermin**: Datum mit Genauigkeit (Monat oder Tag; mindestens Monat + Jahr) und ob der Nutzer den Hinweis „neu erschienen“ ausgeblendet hat. Ohne eigene Bezeichnung, was erscheint, ergibt sich aus dem Stand (s. §3.4).
+- **Stand**: „S1 F9“ heißt, Folge 9 ist die aktuelle oder nächste, nicht die zuletzt gesehene. Bei `watched` ist „zuletzt gesehen“ immer das Datum des letzten Durchgangs.
+- **Bewusst nicht dabei**: Laufzeit, Folgen je Staffel, Originaltitel, Anbieter, mehrere Links, Regie und Besetzung.
 - **Neu `viewings`**: `id` (UUID), `media_id`, `completed_on` (Datum, NULL = unbekannt), `created_at`, `updated_at`, `deleted_at`.
   - Anzahl der Durchgänge = Zahl der nicht gelöschten Zeilen.
   - Wechsel auf `watched` → App bietet an, einen Durchgang zu speichern (Datum vorbelegt mit heute).
@@ -173,7 +171,7 @@ Nach jeder Phase und innerhalb der Phasen 3–7 nach jedem größeren Schritt: a
 - Git für dieses Repo: `user.name` = GitHub-Benutzername, `user.email` = GitHub-noreply-Adresse; auf GitHub „Keep my email address private“ und „Block command line pushes that expose my email“ aktivieren
 - **Lokale Hooks** `pre-commit` + `commit-msg` (liegen in `.git/hooks`, werden nicht versioniert, Muster in `.git/hooks/privacy-patterns`): brechen den Commit ab, wenn der volle Name oder die echte E-Mail-Adresse in Dateinamen, geänderten Inhalten (auch binär), Autor/Committer oder der Commit-Message vorkommt
 - Veröffentlichung vorbereiten: `LICENSE.md`, zweisprachige `README.md`, Dokumente geprüft. Dann schaltet der Nutzer das Repo selbst auf öffentlich; danach Branch-Schutz für `main`, nur „Rebase and merge“, Secret Scanning, Issues aus
-- Release-Builds entstehen nur in der CI, nicht lokal (Flutter/Dart können Build-Pfade in Binaries einbetten, z. B. in Stacktraces oder Debug-Infos). Prüfung der Artefakte s. Phase 3
+- Release-Builds entstehen nur in der CI, nicht lokal (Flutter/Dart können Build-Pfade in Binaries einbetten, z. B. in Stacktraces oder Debug-Infos). Ausnahme: lokale Builds zum Messen, sie werden nie weitergegeben. Prüfung der Artefakte s. Phase 3
 
 **Abnahme:** `flutter doctor` grün für Windows (Host) und Linux (WSL); CI läuft auf einem leeren Projekt durch.
 
@@ -190,13 +188,13 @@ Außerdem: Machbarkeit des geschützten Kopierens und des Aufnahmeschutzes für 
 ### Phase 2 – Spezifikation & Design
 Drei Pull Requests in dieser Reihenfolge. Das Design kommt zuerst, weil Screens und Erscheinungstermine in der SPEC davon abhängen.
 
-1. **Design:** klickbare Mockups nach §3, jeweils gegen die Prüffälle aus §3.1. Eine Entscheidung je Runde: Hauptfenster → Trennung Filme/Serien → Eintrag (Detail, Bearbeiten, Schnellerfassung, Liste ↔ Kacheln) → Erscheinungstermine → Optik → Gegenprobe in Flutter als Wegwerf-App auf einem eigenen Branch
+1. **Design:** klickbare Mockups nach §3, jeweils gegen die Prüffälle aus §3.1. Eine Entscheidung je Runde: Hauptfenster → Trennung Filme/Serien → Eintrag (Detail, Bearbeiten, Schnellerfassung) → Erscheinungstermine → Optik → Gegenprobe in Flutter als Wegwerf-App auf dem Branch `spike/phase-2-design` (wird nie gemergt). **Erledigt**, Ergebnis in [design/DESIGN.md](design/DESIGN.md)
 2. **`SPEC.md`:** Datenmodell, Screens, Abläufe, Settings, Fehlerverhalten
 3. **`CLAUDE.md`:** harte Regeln (Briefing §3), Projektstruktur, wann ein Pull Request fertig ist. Die Befehle folgen in Phase 3, sobald es das Projekt gibt
 
 Einstellungen, Einrichtungsassistent, Sperrbildschirm und Import/Export werden in Phase 2 nur in der SPEC beschrieben. Ihre Mockups entstehen im gewählten Stil vor Phase 5 bzw. 6.
 
-Mockups sind HTML-Dateien und bleiben lokal. Nur das gewählte Design kommt nach `docs/design/`.
+Mockups sind HTML-Dateien und bleiben lokal. Nur das gewählte Design liegt in `docs/design/`.
 
 **Abnahme:** SPEC und Designrichtung freigegeben.
 
@@ -206,9 +204,13 @@ Monorepo (`core`, `app`, `tools`), Lints, l10n, Datenordner, Runner-Umleitung, I
 **Abnahme:** gepacktes zip/tar.gz kann einen Eintrag anlegen und anzeigen; beide Portabilitätstests grün; Artefakte frei von lokalen Pfaden.
 
 ### Phase 4 – Kernfunktionen
-Hauptfenster nach freigegebenem Design, Liste/Kacheln, Suche/Filter/Sortierung, Detail/Bearbeiten mit Validierung, Schnellaktionen, Durchgänge, Schnellerfassung, Löschen + Rückgängig, geschütztes Kopieren.
+Hauptfenster nach freigegebenem Design, Liste mit „Fenster teilen“, Suche/Filter/Sortierung, Detail/Bearbeiten mit Validierung, Schnellaktionen, Durchgänge, Schnellerfassung, Tab „Demnächst“, Löschen + Rückgängig, geschütztes Kopieren.
 
 **Abnahme:** Widget-Tests der vier Abläufe; Selbsttest deckt alle Kommandos ab.
+
+**Danach:** frühestens jetzt die erste 0.x-Version. Bis Phase 6 speichert die App unverschlüsselt, und Export und Import als Sicherung kommen erst in Phase 5. Die frühen 0.x-Versionen sind deshalb nur für Testdaten gedacht.
+
+**Vor der ersten 0.x-Version auf GitHub:** Tags `v*` gegen Verschieben und Löschen schützen, unveränderliche Releases (Immutable Releases) einschalten.
 
 ### Phase 5 – Daten
 JSON-Export/-Import, Einstellungen, Datenübernahme aus der früheren Version (§2.5).
@@ -223,12 +225,23 @@ Assistent, Ein/Aus, Passwort ändern, Wiederherstellungsschlüssel, Auto-Sperre 
 ### Phase 7 – Feinschliff & v1.0
 Animationen, Befehlspalette, Tastaturkürzel, Hilfe-Seite mit Grenzen, Lizenzen.
 
-Auf GitHub, bevor die erste Version veröffentlicht wird (auch 0.x): Tags `v*` gegen Verschieben und Löschen schützen, unveränderliche Releases (Immutable Releases) einschalten.
+Dazu, was erst kurz vor 1.0 kommt:
+- **Violette Stunde** als zweites Design zum Umschalten
+- **Startseite „Heute“** als Einstellung, anfangs aus. Ist sie an, startet die App dort
+- **Gezeichnete Cover** als Einstellung, anfangs aus. Dafür vorher neue Vorschläge zeigen, die Zeichnungen im Entwurf sind nur Platzhalter
 
 **Abnahme:** Release-zip (Windows) und Release-tar.gz (Linux) aus der CI.
 
 ### Später
 Android → Sync → ggf. Metadaten. Die Architektur (§2.2, §2.3) ist darauf vorbereitet.
+
+Ideen nach 1.0, noch nicht entschieden:
+- Englisch und Light Mode
+- weitere Designs. Lieber wenige: Jedes muss bei jeder neuen Ansicht mitgeprüft werden
+- Schalter „kompakt“ für engere Zeilen
+- kleines Fenster neben dem Browser (unter Linux evtl. nicht immer im Vordergrund)
+- Befehle in der Schnellsuche, z. B. „unter dioden +1“
+- Titel online nachschlagen über TMDB: standardmäßig aus, nur auf Knopfdruck, eigener Schlüssel des Nutzers. Bedingungen von TMDB vorher neu prüfen (Quellenangabe, begrenzte Speicherdauer). IMDb scheidet aus, weil es das Auslesen verbietet
 
 ---
 
@@ -250,9 +263,9 @@ Android → Sync → ggf. Metadaten. Die Architektur (§2.2, §2.3) ist darauf v
 - Argon2id-Parameter → nach der Messung auf dem zweiten Gerät
 - Standardwerte der Auto-Sperre (Inaktivität, Minimieren, Ruhezustand, Bildschirmsperre) und ihre Texte in den Einstellungen → Phase 2
 - Anzeige der Bewertung (0,1er / 0,5er / Sterne) → nach ersten Erfahrungen mit der App
-- Form der Design-Referenz (HTML, kleine Flutter-App mit erfundenen Daten, Golden Tests) → nach der Gegenprobe in Flutter (Phase 2)
+- Ob wenige Bildvergleiche (6–8 Bilder, nur auf einem System in der CI) vor ungewollten Änderungen am Aussehen warnen → Phase 4
 - Welche Regeln Werkzeuge prüfen können (Lints, Tests, CI), statt nur im Text zu stehen → Phase 2
 - Wann ein Pull Request fertig ist → Phase 2
 - Wie ein Stand vor dem Merge getestet wird, wenn Release-Builds nur in der CI entstehen → bis Phase 3
-- Ab welcher Version Updates keine Daten mehr verlieren dürfen, und ob Datenbanken veröffentlichter Versionen als Testdaten aufgehoben werden → vor dem ersten Release
+- Ab welcher Version Updates keine Daten mehr verlieren dürfen, und ob Datenbanken veröffentlichter Versionen als Testdaten aufgehoben werden → vor der ersten 0.x-Version
 - Laufzeit aller Tests: erst messen, dann über Abkürzungen entscheiden. Bis dahin gilt §6

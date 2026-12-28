@@ -90,7 +90,7 @@ Wer VeraCrypt zusätzlich nutzt, bekommt zwei sich ergänzende Schichten: VeraCr
 
 | Maßnahme | Technik |
 |---|---|
-| Links nur im Detail | Liste/Kacheln zeigen höchstens die Domain |
+| Links nur im Detail | Die Liste zeigt höchstens die Domain |
 | Aufnahmeschutz (Windows, **Einstellung, Standard: aus**) | `SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE)`: Fenster fehlt in Screenshots ganz (geprüft), laut Microsoft auch in Bildschirmaufnahmen, Bildschirmfreigaben und Windows Recall. Nachteil: Man kann die App selbst nicht mehr per Screenshot oder Remote Desktop zeigen, deshalb schaltet der Nutzer ihn selbst ein |
 | Android (später) | `FLAG_SECURE` bei aktiver Verschlüsselung |
 | Sperre | Auto-Sperre als **Einstellung** (nur mit Verschlüsselung): nach Inaktivität (Minuten), beim Minimieren, vor Ruhezustand / Bildschirmsperre jeweils einzeln wählbar. „Vor Ruhezustand“ umfasst unter Windows auch „Bildschirm aus“ (§4.9). Beim Sperren: DB schließen, UI-Zustand verwerfen |

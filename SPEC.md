@@ -45,7 +45,7 @@ Einstellungen, Einrichtung beim ersten Start, Sperrbildschirm sowie Export und I
 - **Jede Änderung an Einträgen und Tags lässt sich rückgängig machen** (§7).
 - **Kein stiller Fehler.** Was die App nicht annimmt, sagt sie an der Stelle, an der es passiert, mit einem Beispiel für eine richtige Eingabe.
 - **Alles geht ohne Maus** (§8).
-- **Die App schreibt nur in ihren eigenen Ordner und geht nie von selbst ins Netz.** Einzige Ausnahme ist ein Export, für den der Nutzer selbst einen anderen Ordner eintippt (§11.2). Was sie nicht verhindern kann, steht in SECURITY-CONCEPT.md §5.3.
+- **Die App schreibt nur in ihren eigenen Ordner und geht nie von selbst ins Netz.** Einzige Ausnahme ist ein Export, für den der Nutzer selbst einen anderen Ordner eintippt (§11.2). Ins Netz geht sie nur, um nach einem Update zu suchen und es zu laden, jeweils nach Zustimmung (§12.2). Was sie nicht verhindern kann, steht in SECURITY-CONCEPT.md §5.3.
 
 ---
 
@@ -434,7 +434,7 @@ Die Textgröße übernimmt die App vom System. Sprache und Hell/Dunkel erscheine
 
 ### 9.4 Info
 
-Version, Pfad des Datenordners (zum Kopieren), Tasten, Hilfe mit den Grenzen des Schutzes, Lizenzen.
+Version mit Datum, „Nach Updates suchen“ (§12.2), Pfad des Datenordners (zum Kopieren), Tasten, Hilfe mit den Grenzen des Schutzes, Lizenzen.
 
 ---
 
@@ -462,7 +462,7 @@ Die Datenbank wird erst nach der Antwort angelegt. Bei „Ja“ gibt es sie desh
 | ohne Eingabe | nur wenn eingeschaltet. Es zählen Eingaben in der App, nicht am ganzen Rechner |
 | Minimieren | sperrt nie |
 
-**Beim Sperren:** Ein offenes Feld wird übernommen, wenn der Wert gültig ist. Ein ausgefülltes Fenster „Neuer Titel“ wird aufgehoben (§5). Danach schließt die App die Datenbank und verwirft alles Angezeigte. Läuft gerade ein Export, ein Import oder eine Umstellung der Verschlüsselung, wartet das Sperren, bis sie fertig sind.
+**Beim Sperren:** Ein offenes Feld wird übernommen, wenn der Wert gültig ist. Ein ausgefülltes Fenster „Neuer Titel“ wird aufgehoben (§5). Danach schließt die App die Datenbank und verwirft alles Angezeigte. Läuft gerade ein Export, ein Import oder eine Umstellung der Verschlüsselung, wartet das Sperren, bis sie fertig sind. Ein laufender Download für ein Update wird abgebrochen.
 
 ### 10.3 Sperrbildschirm
 
@@ -528,13 +528,33 @@ Bei jeder Umstellung gilt: Bricht sie an irgendeiner Stelle ab (Absturz, Stromau
 
 ---
 
-## 12. Start, Ende und Fenster
+## 12. Start, Ende, Fenster und Update
+
+### 12.1 Start, Ende und Fenster
 
 - **Reihenfolge beim Start:** Datenordner prüfen und sperren, `data/runtime/` leeren, `bootstrap.json` lesen, gegebenenfalls entsperren, Datenbank prüfen, Format umstellen, anzeigen.
 - **Datenordner:** `data/` neben dem Ordner der App. `--data-dir <Pfad>` ersetzt ihn für Tests. Der Pfad darf Leerzeichen, Umlaute und andere Sonderzeichen enthalten.
 - **Fenstertitel:** immer nur „MovieTracker“.
 - **Größe und Position** werden beim Beenden gespeichert, ebenso „maximiert“. Beim ersten Start 1280 × 800, höchstens so groß wie der Bildschirm. Kleiner als 400 × 560 geht nicht. Liegt die gespeicherte Position außerhalb aller Bildschirme, erscheint das Fenster in der Mitte des Hauptbildschirms. Unter Linux mit Wayland bestimmt das System die Position.
 - **Beenden** fragt nie nach, weil alles gespeichert ist. Offene Felder und „Neuer Titel“ werden wie beim Sperren behandelt (§10.2).
+
+### 12.2 Update
+
+Nur auf Wunsch: Die App sucht nie von selbst, erinnert nicht und installiert nichts ohne Klick. Nach dem Klick auf „Laden“ läuft alles Weitere allein. Technik und Restrisiken: [SECURITY-CONCEPT.md](docs/SECURITY-CONCEPT.md) §4.10.
+
+1. **Fragen:** „Nach Updates suchen“ zeigt zuerst: „MovieTracker verbindet sich mit GitHub. GitHub sieht dabei die IP-Adresse, und im Netzwerk ist die Verbindung erkennbar. Filmdaten werden nicht gesendet.“ Knöpfe: „Verbinden“, „Abbrechen“.
+2. **Ergebnis:** „MovieTracker ist aktuell“ oder die neue Version mit Datum, Größe und Link zum Release. Stellt sie das Datenbankformat um, steht dabei, dass ältere Versionen die Daten danach nicht mehr öffnen. Liegt auch die App für das andere System im Ordner, weist der Text darauf hin, dass sie ebenfalls ein Update braucht.
+3. **Laden:** „Von GitHub laden und aktualisieren“ ist die Zustimmung zur zweiten Verbindung. Fortschritt und „Abbrechen“ sind zu sehen. Danach prüft die App Signatur, Plattform, Größe, Prüfsumme und Version. Erst dann entpackt sie.
+4. **Probestart:** Die neue Version startet im Arbeitsordner, ohne Fenster und ohne `data/` anzufassen. Erst wenn sie sich meldet, geht es weiter. Bis hierhin lässt sich alles abbrechen, ohne dass sich etwas geändert hat.
+5. **Tausch:** Die App beendet sich wie in §12.1, ein Entwurf in „Neuer Titel“ bleibt erhalten. Ein Hilfsprogramm wartet, bis sie ganz geschlossen ist, tauscht `app-windows/` oder `app-linux/` und startet die neue Version. `data/` fasst es nicht an.
+6. **Fertig:** Die neue Version meldet, dass sie läuft, bevor sie das Datenbankformat umstellt. Erst dann wird die alte gelöscht. Startet sie nicht oder beendet sie sich vor der Meldung, holt das Hilfsprogramm die alte zurück. Eine feste Wartezeit gibt es nicht, sie würde auf langsamen Sticks zu früh ablaufen. Nach der Umstellung des Formats gibt es keinen automatischen Rückweg.
+
+- **Jeder Sprung geht per Klick**, auch über mehrere Versionen und auf eine neue Major-Version. Die Daten übernimmt die App immer selbst.
+- **Notausgang:** Die signierte Beschreibung einer Version kann festlegen, dass sie sich nicht per Klick einspielen lässt, z. B. weil sich der Aufbau des App-Ordners ändert. Dann zeigt die App nur einen Hinweis und den Link. Geplant ist das für keine Version, aber schon verteilte Versionen müssen es verstehen.
+- **Gleiche oder ältere Versionen** nimmt die App nie an.
+- **Während** eines Exports, eines Imports oder einer Umstellung der Verschlüsselung startet kein Update.
+- **Arbeitsordner** ist `update/` neben `data/`. Er liegt nicht in `data/runtime/`, weil die App diesen Ordner bei jedem Start leert. Reste räumt sie auf, sobald sie wieder läuft.
+- **Von Hand** geht es weiterhin: `app-windows/` oder `app-linux/` ersetzen, `data/` bleibt.
 
 ---
 
@@ -551,7 +571,7 @@ Diese Fehler zeigt ein eigener, einfacher Bildschirm. Die App ändert dabei nich
 | Datenordner schreibgeschützt oder nicht anlegbar | nennt den Pfad. „Erneut versuchen“, „Beenden“. Nur lesen ist nicht vorgesehen |
 | App läuft schon mit diesen Daten | „MovieTracker ist schon geöffnet.“ „Erneut versuchen“, „Beenden“. Nach einem Absturz darf die Sperre nicht hängen bleiben |
 | Datenbank beschädigt | „Sicherung einsetzen“, wenn es eine gibt, mit deren Datum. „Beenden“ |
-| Datenbank stammt aus einer neueren Version | nennt die Version, die sie zuletzt geschrieben hat. „Beenden“ |
+| Datenbank stammt aus einer neueren Version, z. B. nach einem Update unter dem anderen System | nennt die Version, die sie zuletzt geschrieben hat. „Nach Updates suchen“ (§12.2), „Beenden“ |
 | Umstellen des Formats schlägt fehl | die Daten stehen wieder wie vorher. „Erneut versuchen“, „Beenden“ |
 | `bootstrap.json` fehlt, Datenbank unverschlüsselt | keine Meldung, die Datei wird neu angelegt |
 | `bootstrap.json` fehlt oder ist beschädigt, Datenbank verschlüsselt | ohne diese Datei lässt sich die Datenbank nicht öffnen. „Sicherung einsetzen“, „Erneut versuchen“, „Beenden“ |
@@ -571,7 +591,20 @@ Diese Fehler zeigt ein eigener, einfacher Bildschirm. Die App ändert dabei nich
 | Datum am Rechner springt zurück | nichts geht verloren. Ein Datum, das dadurch in der Zukunft liegt, bleibt stehen |
 | unerwarteter Fehler | kurze Meldung mit Code. Kein Fehlerbericht wird gesendet oder außerhalb des App-Ordners abgelegt |
 
-### 13.3 Grenzfälle, die immer funktionieren müssen
+### 13.3 Beim Update
+
+In jedem dieser Fälle bleiben die Daten unberührt.
+
+| Fall | Verhalten |
+|---|---|
+| kein Netz, GitHub nicht erreichbar, Download abgebrochen | Meldung mit Grund und „Erneut versuchen“. Die alte Version läuft weiter |
+| Signatur, Prüfsumme, Größe oder Plattform falsch | „Die Datei ist nicht echt oder beschädigt.“ Sie wird gelöscht und nie entpackt |
+| Datenträger voll, App-Ordner schreibgeschützt | Meldung mit Grund und nötigem Platz, vor dem Laden geprüft |
+| Probestart scheitert | Meldung mit Code. Die alte Version bleibt |
+| Tausch scheitert, z. B. weil ein Virenscanner Dateien festhält | einige Versuche, dann startet wieder die alte Version. Sie zeigt den Ordner mit der geprüften neuen und erklärt den Tausch von Hand |
+| Stick gezogen oder Strom weg, genau während des Tauschs | für einen kurzen Moment kann der App-Ordner fehlen. Beide Versionen liegen dann in `update/` und lassen sich von Hand zurückschieben. Das steht in der README |
+
+### 13.4 Grenzfälle, die immer funktionieren müssen
 
 - Titel mit 300 Zeichen, auch ohne Leerzeichen, und mit fremden Schriftzeichen oder Emojis
 - 200 % Textgröße im schmalen Fenster, Titel über zwei Zeilen
@@ -582,6 +615,6 @@ Diese Fehler zeigt ein eigener, einfacher Bildschirm. Die App ändert dabei nich
 
 ## 14. Nicht in 1.0
 
-Englisch, heller Modus, Statistiken, Kacheln, Poster, Abfragen im Internet, Android und Abgleich zwischen Geräten. Ideen für später sammelt [docs/PLAN.md](docs/PLAN.md) §6.
+Englisch, heller Modus, Statistiken, Kacheln, Poster, Titel online nachschlagen, Android und Abgleich zwischen Geräten. Ideen für später sammelt [docs/PLAN.md](docs/PLAN.md) §6.
 
-Außerdem bewusst nicht einstellbar: Akzentfarbe, Standardsortierung, Standardfilter, Breite der Seitenleiste und Schrittweite der Note.
+Eine automatische Suche nach Updates ist bewusst nicht vorgesehen. Außerdem bewusst nicht einstellbar: Akzentfarbe, Standardsortierung, Standardfilter, Breite der Seitenleiste und Schrittweite der Note.

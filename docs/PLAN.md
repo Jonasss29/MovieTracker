@@ -33,14 +33,14 @@
 | App-Name | „MovieTracker“ bleibt (auch Exe-Name). Zu schützen sind die **Inhalte der DB**, insbesondere Links |
 | Dateinamen | **Abweichung von Briefing §3.2:** Die Datenbank heißt `movietracker.db` statt `vault.db`. Sie liegt ohnehin neben der Exe, ein neutraler Name verbirgt nichts und „vault“ wirkt eher auffällig. **Exporte** bleiben neutral benannt, weil sie ohne Ordner-Kontext weitergegeben werden |
 | Linux | **WSL (Ubuntu) und GitHub-Repo mit Actions**, beides ab Phase 0 |
-| Repo & Weitergabe | Repo wird **am Ende von Phase 0 öffentlich** (kostenlose Actions-Minuten, Branch-Schutz, Secret Scanning). Vorher: Lizenz, zweisprachige README, Dokumente auf Veröffentlichung geprüft. Issues aus, solange keine Rückmeldungen von außen gewünscht sind. App wird persönlich weitergegeben. **GitHub Releases** ab der ersten 0.x-Version, mit SHA-256-Prüfsummen |
+| Repo & Weitergabe | Repo wird **am Ende von Phase 0 öffentlich** (kostenlose Actions-Minuten, Branch-Schutz, Secret Scanning). Vorher: Lizenz, zweisprachige README, Dokumente auf Veröffentlichung geprüft. Issues aus, solange keine Rückmeldungen von außen gewünscht sind. App wird persönlich weitergegeben. **GitHub Releases** ab der ersten 0.x-Version, mit SHA-256-Prüfsummen, ab Phase 7 dazu eine signierte Beschreibung für Updates aus der App |
 | Branches | `main` ist immer grün; gearbeitet wird auf kurzlebigen Branches je Schritt (z. B. `phase-3/data-dir`), zurück per Pull Request mit grüner CI und **Rebase and merge** (kleine Commits bleiben einzeln erhalten). Kein `dev`-Branch: Releases sind Tags auf `main` (`v1.0.0`). Der Spike (Phase 1) liegt auf `spike/phase-1` und wird nie gemergt |
 | Privatsphäre des Entwicklers | **Der volle Name des Nutzers darf nirgends landen**: nicht in Code, Doku, Commits (Autor = GitHub-noreply-Adresse), Testdaten, Pfaden, Build-Artefakten. Persönliches nur in `CLAUDE.local.md` und `.claude/settings.local.json` (beide per `.gitignore` ausgeschlossen). Das ursprüngliche Briefing bleibt lokal; dauerhaft Gültiges wird in Phase 2 ohne persönliche Angaben in `SPEC.md` / `CLAUDE.md` übernommen |
 | Doku | Deutsch, im Repo: `SPEC.md`, `CLAUDE.md`, `docs/`. README zweisprachig (Deutsch/Englisch) |
 | Lizenz | **PolyForm Strict 1.0.0**. Kann später geöffnet werden (z. B. GPLv3), solange der Nutzer alleiniger Rechteinhaber ist → keine fremden Beiträge ohne Zustimmungsvereinbarung |
-| Code-Signierung | keine. README erklärt SmartScreen-Hinweis und „Zulassen“; Releases mit SHA-256-Prüfsummen |
-| Updates | manuell: Ordner `app-windows/` bzw. `app-linux/` ersetzen, `data/` bleibt. Ältere App-Versionen verweigern mit klarer Meldung das Öffnen einer DB mit neuerem Schema. Update-Prüfung auf Knopfdruck evtl. später |
-| Versionen | Semantic Versioning, Tags `vMAJOR.MINOR.PATCH`. **Patch:** nur Fehlerbehebungen, Datenbankformat unverändert, Rückkehr zur vorigen Version gefahrlos. **Minor:** neue Funktionen, das Datenbankformat darf sich ändern und wird automatisch umgestellt; ältere Versionen öffnen die Daten danach nicht mehr. **Major:** Umstieg, bei dem der Nutzer selbst etwas tun muss, um seine Daten zu übernehmen. **0.x:** Testversionen vor dem ersten richtigen Release, frühestens nach Phase 4. **1.0** erscheint erst, wenn die App wirklich fertig ist (s. §6) |
+| Code-Signierung | keine. README erklärt SmartScreen-Hinweis und „Zulassen“; Releases mit SHA-256-Prüfsummen. Updates aus der App haben eine eigene Signatur, die nur die App prüft (SECURITY-CONCEPT.md §4.10) |
+| Updates | **per Klick aus der App, ab 1.0** (SPEC.md §12.2): Der Nutzer sucht und stimmt zu, laden, prüfen, tauschen und neu starten macht die App. Das gilt für jede Version, auch für Major. Grund: Muss man Ordner von Hand ersetzen, unterbleiben Updates. Keine automatische Suche und keine Erinnerung. Von Hand geht es weiterhin: `app-windows/` bzw. `app-linux/` ersetzen, `data/` bleibt. Ältere App-Versionen verweigern mit klarer Meldung das Öffnen einer DB mit neuerem Schema |
+| Versionen | Semantic Versioning, Tags `vMAJOR.MINOR.PATCH`. **Patch:** nur Fehlerbehebungen, Datenbankformat unverändert, Rückkehr zur vorigen Version gefahrlos. **Minor:** neue Funktionen, das Datenbankformat darf sich ändern und wird automatisch umgestellt; ältere Versionen öffnen die Daten danach nicht mehr. **Major:** große Neuerungen. Auch hier stellt die App die Daten selbst um, der Nutzer muss nichts tun. **0.x:** Testversionen vor dem ersten richtigen Release, frühestens nach Phase 4. **1.0** erscheint erst, wenn die App wirklich fertig ist (s. §6) |
 | Flutter SDK | stable, festgeschrieben auf eine Version (Phase 0: 3.47.8; in der CI per `FLUTTER_VERSION`). Windows: `C:\dev\tools\flutter`, Paket-Cache `C:\dev\tools\pub-cache` (`PUB_CACHE`, damit der Benutzerpfad nicht in generierte Dateien gerät). WSL: `~/tools/flutter`. Analytics von Flutter und Dart überall aus |
 | Automatische Sicherung | Vor jeder Schema-Migration, vor dem Ein-/Ausschalten der Verschlüsselung und vor jedem Import legt die App eine Kopie in `data/backups/` an, zusammen mit der passenden `bootstrap.json`. Die drei neuesten bleiben. Klartext-Kopien werden beim Aktivieren der Verschlüsselung gelöscht |
 | Datenübernahme | Einmalige Übernahme aus einer früheren, privaten Version (s. §2.5) |
@@ -215,7 +215,7 @@ Hauptfenster nach freigegebenem Design, Liste mit „Fenster teilen“, Suche/Fi
 
 **Danach:** frühestens jetzt die erste 0.x-Version. Bis Phase 6 speichert die App unverschlüsselt, und Export und Import als Sicherung kommen erst in Phase 5. Die frühen 0.x-Versionen sind deshalb nur für Testdaten gedacht.
 
-**Vor der ersten 0.x-Version auf GitHub:** Tags `v*` gegen Verschieben und Löschen schützen, unveränderliche Releases (Immutable Releases) einschalten.
+**Vor der ersten 0.x-Version auf GitHub:** Tags `v*` gegen Verschieben und Löschen schützen, unveränderliche Releases (Immutable Releases) einschalten. Releases entstehen deshalb als Entwurf und werden erst veröffentlicht, wenn alle Dateien dabei sind.
 
 ### Phase 5 – Daten
 JSON-Export/-Import, Einstellungen, Datenübernahme aus der früheren Version (§2.5).
@@ -235,7 +235,14 @@ Dazu, was erst kurz vor 1.0 kommt:
 - **Startseite „Heute“** als weitere Auswahl bei „Start mit“. Der Tab erscheint nur, wenn sie gewählt ist
 - **Gezeichnete Cover** als Einstellung, anfangs aus. Dafür vorher neue Vorschläge zeigen, die Zeichnungen im Entwurf sind nur Platzhalter
 
-**Abnahme:** Release-zip (Windows) und Release-tar.gz (Linux) aus der CI.
+**Update per Klick** (SPEC.md §12.2, SECURITY-CONCEPT.md §4.10):
+- Suche, Download, Prüfung, Probestart, Hilfsprogramm für den Tausch
+- Haupt- und Reserveschlüssel erzeugen und getrennt sichern
+- Ablauf für Releases: CI baut den Entwurf, der Entwickler signiert lokal, erst dann wird veröffentlicht
+- README: Tausch von Hand, und was zu tun ist, wenn dabei der Strom ausfällt
+- kommt schon in eine 0.x-Version, damit der Sprung auf 1.0 darüber läuft
+
+**Abnahme:** Release-zip (Windows) und Release-tar.gz (Linux) aus der CI. Update zwischen zwei Testversionen unter Windows (mit eingeschaltetem Defender) und Linux, auch mit Abbruch und mit manipulierter Datei.
 
 ### Später
 Android → Sync → ggf. Metadaten. Die Architektur (§2.2, §2.3) ist darauf vorbereitet.
@@ -258,6 +265,8 @@ Ideen nach 1.0, noch nicht entschieden:
 | glibc-Version des Linux-Builds | läuft nicht auf älteren Distros | Release-Build auf Ubuntu 22.04 in der CI |
 | Grafiktreiber schreibt Caches nach `%LOCALAPPDATA%` | Briefing §3.1 nicht voll erreichbar | Im Spike bestätigt (AMD), dazu ein Registry-Eintrag mit dem Pfad der `.exe`. Als Grenze dokumentiert (SECURITY-CONCEPT.md §5.3) |
 | Argon2id in reinem Dart zu langsam | Entsperren dauert mehrere Sekunden | Im Spike bestätigt (über 2 s bei 256 MiB). Empfehlung: natives `sodium` in eigenem Isolate |
+| Virenscanner hält das Update für schädlich, weil ein unsigniertes Programm sich selbst ersetzt | Update scheitert, Fehlalarm | mit Defender testen; Tausch von Hand bleibt möglich und wird dann erklärt |
+| Beide Signaturschlüssel verloren | vorhandene Installationen nehmen keine Updates aus der App mehr an | zwei Schlüssel, getrennt gesichert; Ersetzen von Hand geht weiterhin |
 | Geschütztes Kopieren unter Linux wird nicht von allen Zwischenablage-Managern beachtet | Link kann im Verlauf landen | dokumentieren, automatisches Leeren als Ergänzung |
 
 ---
@@ -272,4 +281,5 @@ Ideen nach 1.0, noch nicht entschieden:
 - Wann ein Pull Request fertig ist → Phase 2
 - Wie ein Stand vor dem Merge getestet wird, wenn Release-Builds nur in der CI entstehen → bis Phase 3
 - Ab welcher Version Updates keine Daten mehr verlieren dürfen, und ob Datenbanken veröffentlichter Versionen als Testdaten aufgehoben werden → vor der ersten 0.x-Version
+- Update: Signaturprüfung mit `sodium`, SHA-256 und Entpacken mit den Mitteln von Dart ausprobieren. Klappt das nicht ohne neues Paket, einzeln zur Freigabe → vor Phase 7
 - Laufzeit aller Tests: erst messen, dann über Abkürzungen entscheiden. Bis dahin gilt §6

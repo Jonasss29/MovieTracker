@@ -13,6 +13,7 @@ Persönlicher Tracker für Filme und Serien: Was schaue ich gerade, was will ich
 **Grundsätze**
 - **Portabel:** läuft ohne Installation aus einem Ordner (z. B. USB-Stick) und schreibt nur in diesen Ordner.
 - **Privat:** kein Netzwerkzugriff ohne ausdrückliche Aktion, keine Telemetrie, optional verschlüsselte Datenbank.
+- **Updates:** per Klick aus der App (geplant für 1.0), nie von selbst.
 - **Plattformen:** Windows und Linux, Android vielleicht später.
 
 Gebaut mit Flutter. Verhalten, Planung und Sicherheitskonzept: [SPEC.md](SPEC.md), [docs/PLAN.md](docs/PLAN.md), [docs/SECURITY-CONCEPT.md](docs/SECURITY-CONCEPT.md) (auf Deutsch).
@@ -32,6 +33,7 @@ Personal tracker for movies and series: what I'm watching, what I want to watch,
 **Principles**
 - **Portable:** runs from a folder (e.g. a USB stick) without installation and writes only to that folder.
 - **Private:** no network access without explicit user action, no telemetry, optionally encrypted database.
+- **Updates:** one click from within the app (planned for 1.0), never on its own.
 - **Platforms:** Windows and Linux, maybe Android later.
 
 Built with Flutter. Specification, planning and security concept: [SPEC.md](SPEC.md), [docs/PLAN.md](docs/PLAN.md), [docs/SECURITY-CONCEPT.md](docs/SECURITY-CONCEPT.md) (in German).

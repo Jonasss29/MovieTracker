@@ -20,8 +20,9 @@ Nicht geschützt werden muss, **dass** MovieTracker benutzt wird. Der App-Name i
 | A3 | Jemand schaut auf den Bildschirm oder sieht eine Bildschirmfreigabe/Aufnahme | teilweise |
 | A4 | Andere Programme bzw. Cloud-Dienste auf dem Rechner (Zwischenablage-Verlauf, Recall, Browser-Sync) | teilweise |
 | A5 | Jemand hat Zugriff auf die Dateien, während die App gesperrt ist (z. B. eingehängter Container, entsperrter Rechner) | ja, wenn App-Verschlüsselung aktiv |
-| A6 | Schadsoftware / Keylogger auf dem Rechner, während die App läuft | **nein**, nicht lösbar (s. §6) |
-| A7 | Manipulierte App-Dateien („Evil Maid“) | **nein** (s. §6) |
+| A6 | Schadsoftware / Keylogger auf dem Rechner, während die App läuft | **nein**, nicht lösbar (s. §5.5) |
+| A7 | Manipulierte App-Dateien („Evil Maid“) | **nein** (s. §5.5) |
+| A8 | Manipuliertes Update (GitHub-Konto übernommen, Datei oder Verbindung verfälscht) | ja, mit Grenzen (§4.10, §5.5) |
 
 ## 3. Schutzschichten im Überblick
 
@@ -79,7 +80,7 @@ Beim ersten Start fragt die App, ob die Daten mit einem Passwort geschützt werd
 | Fremde Schreibzugriffe umleiten | Linux: `XDG_*`, `TMPDIR`, `GSETTINGS_BACKEND=memory`, Shader-Cache aus, vor Engine-Start im Runner gesetzt. Windows: `TEMP`/`TMP` vor Engine-Start → `data/runtime/` |
 | Keine Systemdialoge | Eigener Import/Export-Dialog → keine „Zuletzt verwendet“-Einträge |
 | Logs | Standardmäßig aus; nur feste Event-Codes ohne Inhalte; liegen in der DB |
-| Kein Netzwerk ohne ausdrückliche Aktion | Keine Telemetrie, keine Crash-Reports, keine Abfragen im Hintergrund. Spätere Online-Funktionen (z. B. Metadaten, PLAN §3.4) nur auf ausdrückliche Aktion des Nutzers |
+| Kein Netzwerk ohne ausdrückliche Aktion | Keine Telemetrie, keine Crash-Reports, keine Abfragen im Hintergrund. Einzige Online-Funktion in 1.0 ist das Update (§4.10): Suche und Download jeweils erst nach Zustimmung. Spätere Online-Funktionen (z. B. Metadaten, PLAN §3.4) ebenfalls nur auf ausdrückliche Aktion |
 | Neutraler Fenstertitel | Nie den geöffneten Titel anzeigen |
 | Nachweis | Portabilitätstests (Linux: `bwrap` + `strace`, Windows: Process Monitor) in CI und vor jedem Release |
 
@@ -117,7 +118,7 @@ Standardaktion ist **Kopieren**. „Öffnen“ ist eine bewusste Aktion. Beim er
 | Passwort | Exporte sind nur mit ihrem Passwort zu öffnen, nicht mit dem Wiederherstellungsschlüssel. „Passwort ändern“ und „Alles neu verschlüsseln“ ändern bestehende Exporte nicht |
 
 ### 4.7 Abhängigkeiten
-Jede Abhängigkeit wird vor Aufnahme auf Datei-/Netzwerkzugriffe geprüft (Briefing §3.1.4) und mit `pubspec.lock` festgeschrieben. Zur Laufzeit lädt die App nichts nach.
+Jede Abhängigkeit wird vor Aufnahme auf Datei-/Netzwerkzugriffe geprüft (Briefing §3.1.4) und mit `pubspec.lock` festgeschrieben. Zur Laufzeit lädt die App nichts nach. Einzige Ausnahme sind signierte Updates, die der Nutzer selbst startet (§4.10).
 
 ### 4.8 Schutz gegen Durchprobieren von Passwörtern (Brute Force)
 
@@ -160,6 +161,20 @@ Im entsperrten Zustand müssen Inhalte und Datenschlüssel im Arbeitsspeicher li
 
 **Was bleibt (s. §5.2):** Inhalte in Dart-Objekten bleiben nach dem Sperren im Speicher, bis er überschrieben wird. Wird der Rechner im **entsperrten** Zustand in den Ruhezustand versetzt oder lagert das System aus, können Reste auf die Festplatte gelangen. Ein Administrator oder Schadsoftware kann den Prozessspeicher jederzeit auslesen.
 
+### 4.10 Update aus der App
+
+Ablauf aus Sicht des Nutzers: [SPEC.md](../SPEC.md) §12.2.
+
+| Maßnahme | Technik |
+|---|---|
+| Verbindung | Nur HTTPS zu GitHub, nur nach Zustimmung, getrennt für Suche und Download. Gesendet wird nur die Anfrage nach der Datei, ohne Inhalte, `device_id` oder installierte Version |
+| Signatur | Ed25519 über Version, Plattform, Dateigröße, SHA-256, Datenbankformat und die Angabe, ob das Update per Klick möglich ist. Eine Prüfsumme allein reicht nicht: Wer das GitHub-Konto übernimmt, tauscht sie mit aus. Das ist keine Code-Signierung für Windows |
+| Schlüssel | Zwei öffentliche Schlüssel (Haupt- und Reserveschlüssel) fest in der App. Die privaten sind passwortgeschützt und getrennt gesichert, nie im Repo, in der CI oder in synchronisierten Ordnern. Wird einer bekannt, ersetzt ihn die nächste Version |
+| Release | Die CI baut einen Entwurf, der Entwickler signiert lokal, erst dann wird veröffentlicht. Danach sind Releases unveränderlich |
+| Reihenfolge | Erst Signatur und alle Angaben prüfen, dann entpacken, dann starten. Beim Entpacken entsteht nichts außerhalb des Arbeitsordners |
+| Kein Zurückstufen | Gleiche und ältere Versionen werden abgelehnt, auch mit gültiger Signatur |
+| Ordner | Arbeitsordner `update/` neben `data/`, also im App-Ordner. Das Hilfsprogramm fasst `data/` nicht an |
+
 ---
 
 ## 5. Lücken und Restrisiken
@@ -189,6 +204,7 @@ Im entsperrten Zustand müssen Inhalte und Datenschlüssel im Arbeitsspeicher li
 | Fremde Zwischenablage-Manager | Halten sich nicht zwingend an die Hinweise (§4.3), v. a. unter Linux | automatisches Leeren; dokumentieren |
 | Jedes Programm kann die Zwischenablage lesen | Solange der Link dort liegt | kurze Leerungszeit; Hinweis |
 | Browser-Verlauf und Browser-Sync | Nach „Link öffnen“ außerhalb der Kontrolle der App | Kopieren als Standard, Hinweis beim Öffnen |
+| Verbindung zu GitHub beim Update | Im Netzwerk und evtl. im DNS-Cache des Rechners erkennbar, GitHub sieht die IP-Adresse (kein Inhalt) | nur nach Zustimmung, Hinweis vorher |
 | Aufnahmeschutz nur unter Windows | Unter Linux (insb. X11) kann jedes Programm den Bildschirm lesen | dokumentieren |
 
 ### 5.4 Dateien und Metadaten
@@ -203,7 +219,10 @@ Im entsperrten Zustand müssen Inhalte und Datenschlüssel im Arbeitsspeicher li
 | Risiko | Warum nicht lösbar |
 |---|---|
 | Schadsoftware / Keylogger (A6) | Wer auf dem Rechner mitliest, sieht Passwort und Inhalte. Auf fremden Rechnern ist das das größte reale Risiko |
-| Manipulierte App (A7) | Wer Schreibzugriff auf den App-Ordner hat, kann die Exe austauschen und z. B. das Passwort mitschneiden; die App kann sich nicht selbst vertrauenswürdig prüfen. Schutz durch einen verschlüsselten Container (z. B. VeraCrypt) oder einen Ort, an den niemand sonst schreiben kann. Ergänzend: Releases mit SHA-256-Prüfsummen (später ggf. signiert), damit Nutzer ihre Kopie prüfen können |
+| Manipulierte App (A7) | Wer Schreibzugriff auf den App-Ordner hat, kann die Exe austauschen und z. B. das Passwort mitschneiden; die App kann sich nicht selbst vertrauenswürdig prüfen. Schutz durch einen verschlüsselten Container (z. B. VeraCrypt) oder einen Ort, an den niemand sonst schreiben kann. Ergänzend: Releases mit SHA-256-Prüfsummen, damit Nutzer ihre Kopie prüfen können. Die Signatur aus §4.10 prüft nur Updates aus der App, nicht die erste Installation und nicht den Download von Hand |
+| Manipulierter Build | Wird die Datei schon vor dem Signieren verändert, ist auch das signierte Update manipuliert |
+| Verschwiegene Updates | Wer das GitHub-Konto kontrolliert, kann neue Versionen zurückhalten. Wer nie sucht, erfährt ebenfalls nichts davon: Das ist die Folge des bewussten Verzichts auf automatische Suche und Erinnerungen |
+| Abbruch genau während des Tauschs | Zwei Ordner lassen sich nicht in einem Schritt tauschen. Fällt in diesem Moment der Strom aus, muss der App-Ordner von Hand zurückgeschoben werden. Die Daten sind nicht betroffen |
 | Abstreitbarkeit | Es ist erkennbar, dass verschlüsselte Daten existieren |
 
 ---
@@ -217,3 +236,4 @@ Im entsperrten Zustand müssen Inhalte und Datenschlüssel im Arbeitsspeicher li
 - **Abbruch-Test**: Umstellung an jeder Stelle abbrechen → alter oder neuer Stand lässt sich öffnen
 - **Zwischenablage-Test** (Windows): kopierter Link und kopierter Text aus einem Feld erscheinen nicht im Zwischenablage-Verlauf
 - **Manipulations-Test**: veränderte Seite in `movietracker.db` bzw. veränderte `bootstrap.json` → sauberer Fehler, kein Datenverlust
+- **Update-Test**: falsche Signatur, veränderte Datei, falsche Plattform, ältere Version, Abbruch an jeder Stelle → alte Version läuft, `data/` ist unverändert. Ohne Zustimmung kein Netzwerkzugriff

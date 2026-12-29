@@ -1,5 +1,11 @@
-# Project-level configuration.
-cmake_minimum_required(VERSION 3.14)
+# Project-level configuration. 3.15 is the first version that knows
+# CMAKE_MSVC_RUNTIME_LIBRARY.
+cmake_minimum_required(VERSION 3.15)
+
+# Links the Visual C++ runtime into the executable. Otherwise the app does not
+# start on computers where nobody installed it. Has to stand before project().
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
 project(movietracker LANGUAGES CXX)
 
 # The name of the executable created for the application. Change this to change
@@ -8,7 +14,7 @@ set(BINARY_NAME "MovieTracker")
 
 # Explicitly opt in to modern CMake behaviors to avoid warnings with recent
 # versions of CMake.
-cmake_policy(VERSION 3.14...3.25)
+cmake_policy(VERSION 3.15...3.25)
 
 # Define build configuration option.
 get_property(IS_MULTICONFIG GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)

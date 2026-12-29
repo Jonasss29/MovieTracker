@@ -1,6 +1,6 @@
 # MovieTracker – Bericht zum Spike (Phase 1)
 
-> Stand: 2026-12-26 · Status: **Laptop gemessen, zweites Gerät steht noch aus**
+> Stand: 2026-12-29 · Status: **abgeschlossen**, auf Laptop und Desktop-PC gemessen
 > Grundlage: [PLAN.md](PLAN.md) §6 (Phase 1) und die in [SECURITY-CONCEPT.md](SECURITY-CONCEPT.md) mit „(Spike)“ markierten Stellen.
 > Der Testcode liegt auf dem Branch `spike/phase-1` und wird nicht gemergt.
 
@@ -11,14 +11,12 @@ Die geplante Technik trägt. SQLCipher lässt sich unter Windows und Linux mitli
 | Frage | Antwort |
 |---|---|
 | drift + SQLCipher ohne Systembibliothek? | Ja, auf beiden Systemen |
-| Argon2id: welches Paket, wie lange? | `sodium` (natives libsodium). 256 MiB mit 6 Durchgängen: 0,57 s unter Windows, 0,71 s unter Linux |
+| Argon2id: welches Paket, wie lange? | `sodium` (natives libsodium). 256 MiB mit 6 Durchgängen: 0,57 s (Laptop) und 0,62 s (Desktop-PC) unter Windows, 0,71 s und 0,75 s unter Linux |
 | Greift die Pfad-Umleitung früh genug? | Linux: ja, kein Zugriff außerhalb. Windows: ja, aber der Grafiktreiber hinterlässt zwei Spuren, die sich nicht umleiten lassen (§4) |
 | Geschütztes Kopieren? | Windows: ja. Linux: Hinweis wird gesetzt, Leeren braucht einen Umweg (§5) |
 | Aufnahmeschutz? | Ja, das Fenster ist in Aufnahmen unsichtbar |
 
-**Entschieden:** `sqlite3`, `drift` und `sodium` werden aufgenommen (§6). Die App sperrt auch bei „Bildschirm aus“, abschaltbar in den Einstellungen (§5.3).
-
-**Noch offen:** Argon2id-Parameter (nach der Messung auf dem zweiten Gerät).
+**Entschieden:** `sqlite3`, `drift` und `sodium` werden aufgenommen (§6). Argon2id läuft mit 256 MiB, 6 Durchgängen und einem Thread (§3). Die App sperrt auch bei „Bildschirm aus“, abschaltbar in den Einstellungen (§5.3).
 
 ## 2. Verschlüsselte Datenbank
 
@@ -40,7 +38,9 @@ Folgen für Phase 3:
 
 ## 3. Argon2id und Schlüssel
 
-Median aus drei Läufen in ms, ein Thread (p=1), Laptop mit Ryzen 7 8840U. Beide Pakete liefern denselben Schlüssel.
+Median aus drei Läufen in ms, ein Thread (p=1). Beide Pakete liefern denselben Schlüssel.
+
+**Laptop** (Ryzen 7 8840U):
 
 | Speicher, Durchgänge | `sodium` Windows | `sodium` Linux | `cryptography` Windows | `cryptography` Linux |
 |---|---|---|---|---|
@@ -53,11 +53,26 @@ Median aus drei Läufen in ms, ein Thread (p=1), Laptop mit Ryzen 7 8840U. Beide
 
 ¹ Im Akkubetrieb gemessen, unter Windows zwei Durchläufe. Die übrigen Zeilen entstanden im Netzbetrieb. Ein weiterer Windows-Durchlauf direkt nach einem Build lag bei t=6 bei 868 ms und ist nicht enthalten.
 
-- **Empfehlung (vorläufig):** 256 MiB, t=6, p=1.
+**Desktop-PC** (Ryzen 5 3600):
+
+| Speicher, Durchgänge | `sodium` Windows | `sodium` Linux | `cryptography` Windows | `cryptography` Linux |
+|---|---|---|---|---|
+| 64 MiB, t=3 | 71 | 90 | 598 | 624 |
+| 128 MiB, t=3 | 153 | 201 | 1168 | 1267 |
+| 256 MiB, t=3 | 316 | 429 | 2420 | 2650 |
+| 256 MiB, t=5 ² | 528 / 527 / 523 | 639 / 653 / 641 | – | – |
+| 256 MiB, t=6 ² | 623 / 607 / 718 | 756 / 747 / 750 | – | – |
+| 256 MiB, t=8 ² | 843 / 819 / 908 | 979 / 962 / 955 | – | – |
+
+² Drei Durchläufe zu je drei Läufen.
+
+- **Ergebnis:** 256 MiB, t=6, p=1. Das liegt auf beiden Geräten und Systemen im Ziel von 0,5–1 s. Mit t=8 wäre unter Linux kaum noch Abstand zur Obergrenze.
 - **Einhüllen des Datenschlüssels:** XChaCha20-Poly1305 aus `sodium`. Falscher Schlüssel, veränderte Daten und veränderte KDF-Parameter werden abgewiesen, Dauer unter 1 ms. AES-256-GCM funktioniert ebenfalls, bräuchte aber ein zweites Kryptopaket.
 - **Schlüssel in nativem Speicher:** Die fertige SQLCipher-Bibliothek bietet `sqlite3_key` nicht an. Es geht trotzdem: `PRAGMA key` in gesperrtem libsodium-Speicher zusammensetzen und per FFI an `sqlite3_exec` übergeben. So wird der Schlüssel nie ein Dart-String.
 
 ## 4. Schreibzugriffe außerhalb des App-Ordners
+
+Laptop und Desktop-PC verhalten sich gleich. Beide haben AMD-Grafik.
 
 **Linux** (`strace`, in WSL): Ohne Umleitung entstehen ein Treiber-Cache unter `~/.cache` und eine `dconf`-Datei. Mit Umleitung gibt es keinen Zugriff außerhalb. Die App läuft auch, wenn per `bwrap` nur ihr eigener Ordner beschreibbar ist.
 
@@ -79,16 +94,17 @@ Filmdaten stehen in keiner dieser Spuren. Netzwerkzugriffe gab es im Mitschnitt 
 - **Aufnahmeschutz (Windows):** Das Fenster fehlt im Screenshot ganz, es ist nicht schwarz.
 
 ### 5.2 Arbeitsspeicher und Abstürze
-- **`cipher_memory_security`:** kein spürbarer Nachteil. 5000 Zeilen einfügen: 18,6 → 18,9 ms (Windows), 25,6 → 28,8 ms (Linux).
-- **Speichersperre unter Windows:** Im Standard scheiterten 334 Sperrversuche unbemerkt, weil Windows einem Prozess nur wenig sperrbaren Speicher zugesteht. Mit `SetProcessWorkingSetSizeEx` beim Start waren es 0. Unter Linux gab es keine Fehler.
-- **Absturz unter Windows:** Ohne Schutz entstand ein Speicherauszug unter `%LOCALAPPDATA%\CrashDumps`. Mit Schutz blieb er bei allen vier geprüften Absturzarten aus, ohne Änderung an der Registry.
+- **`cipher_memory_security`:** kein spürbarer Nachteil. 5000 Zeilen einfügen: 18,6 → 18,9 ms (Windows), 25,6 → 28,8 ms (Linux). Auch auf dem Desktop-PC war kein Nachteil messbar.
+- **Speichersperre unter Windows:** Im Standard scheiterten 334 Sperrversuche unbemerkt, weil Windows einem Prozess nur wenig sperrbaren Speicher zugesteht. Mit `SetProcessWorkingSetSizeEx` beim Start waren es 0. Unter Linux gab es keine Fehler. Auf dem Desktop-PC ebenfalls nicht, dort wurde unter Windows nur mit angehobenem Kontingent gemessen.
+- **Absturz unter Windows:** Ohne Schutz entstand ein Speicherauszug unter `%LOCALAPPDATA%\CrashDumps`. Mit Schutz blieb er bei allen vier geprüften Absturzarten aus, ohne Änderung an der Registry. Auf beiden Geräten gleich.
 
 ### 5.3 Sperre und Standby
 - **Windows, Bildschirm sperren:** `WTS_SESSION_LOCK` kommt sofort.
-- **Windows, Energie sparen:** Der Laptop kennt nur „Modern Standby“. `PBT_APMSUSPEND` kam gar nicht, `WTS_SESSION_LOCK` erst beim **Aufwachen**. Sofort kam nur die Meldung „Bildschirm aus“ (`GUID_CONSOLE_DISPLAY_STATE`).
+- **Windows, „Modern Standby“ (Laptop):** Das Gerät kennt keinen anderen Standby. `PBT_APMSUSPEND` kam gar nicht, `WTS_SESSION_LOCK` erst beim **Aufwachen**. Sofort kam nur die Meldung „Bildschirm aus“ (`GUID_CONSOLE_DISPLAY_STATE`).
+- **Windows, klassischer Standby (S3) und Ruhezustand (S4) (Desktop-PC):** In beiden Fällen kamen erst `WTS_SESSION_LOCK`, knapp 0,3 s später `PBT_APMSUSPEND` und direkt danach „Bildschirm aus“, alles bevor der PC schlief.
 - **Linux:** `Lock` und `Unlock` von logind kommen an. `PrepareForSleep` ließ sich in WSL nicht auslösen.
 
-**Entscheidung:** Damit die App vor dem Standby sperrt, reagiert sie auch auf „Bildschirm aus“. Nebenwirkung: Sie sperrt dann ebenfalls, wenn sich nur der Bildschirm nach einiger Zeit abschaltet. Das gehört zur Einstellung „vor Ruhezustand“, die der Nutzer ein- und ausschalten kann.
+**Entscheidung:** Damit die App auf allen Geräten vor dem Standby sperrt, reagiert sie auch auf „Bildschirm aus“. Nebenwirkung: Sie sperrt dann ebenfalls, wenn sich nur der Bildschirm nach einiger Zeit abschaltet. Das gehört zur Einstellung „vor Ruhezustand“, die der Nutzer ein- und ausschalten kann.
 
 ### 5.4 Fensterposition
 Eigener Code im Runner stellt Größe und Position unter Windows exakt wieder her. Unter Linux klappt die Größe. Die Position kann ein Programm unter Wayland grundsätzlich nicht setzen.
@@ -110,12 +126,14 @@ Hinweise:
 - `sodium` bringt weitere indirekte Pakete mit, zum Beispiel `archive` und `posix`. Diese beiden nutzt es nur beim Bauen.
 
 ## 7. Nicht geprüft
-- Zweites Gerät (Desktop-PC): Argon2id, Schreibzugriffe und Standby
 - Grafiktreiber von NVIDIA und Intel
 - Echter Linux-Desktop: Grafiktreiber, Klipper, Kopieren unter Wayland, Signal vor dem Ruhezustand
-- Ruhezustand (S4) und klassischer Standby (S3) unter Windows
+- Ruhezustand (S4) auf einem Gerät mit „Modern Standby“
+- Rechner mit 8 GB Arbeitsspeicher
 
 ## 8. Messbedingungen
-- Laptop mit AMD Ryzen 7 8840U und Radeon 780M, Windows 11. Linux: Ubuntu 22.04 in WSL2 auf demselben Gerät.
+- Laptop mit AMD Ryzen 7 8840U und Radeon 780M, gemessen am 26.12.2026.
+- Desktop-PC mit AMD Ryzen 5 3600, Radeon RX 7800 XT und 32 GB Arbeitsspeicher, gemessen am 29.12.2026 im Netzbetrieb. Ein Browser blieb dabei geöffnet, gemessen wurde nur bei geringer Grundlast.
+- Beide mit Windows 11. Linux: Ubuntu 22.04 in WSL2 auf demselben Gerät.
 - Flutter 3.47.8, Dart 3.13.7, lokale Release-Builds. Sie dienten nur zum Messen und werden nicht weitergegeben (Ausnahme zu PLAN.md §6, Phase 0).
-- Die Werte zu `cipher_memory_security` entstanden im Akkubetrieb, mit und ohne Schutz jeweils direkt nacheinander.
+- Die Werte zu `cipher_memory_security` in §5.2 stammen vom Laptop und entstanden im Akkubetrieb, mit und ohne Schutz jeweils direkt nacheinander.

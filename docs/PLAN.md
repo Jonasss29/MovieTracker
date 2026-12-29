@@ -1,6 +1,6 @@
 # MovieTracker – Umsetzungsplan
 
-> Stand: 2026-12-29 · Status: **Phase 3 läuft** (Grundgerüst), Schritte 1 und 2 von 6 sind erledigt (§6). Aus Phase 1 fehlt noch die Messung auf dem zweiten Gerät. Sie wird spätestens vor Phase 6 nachgeholt, möglichst schon vor Schritt 5 (bisherige Ergebnisse: [SPIKE-REPORT.md](SPIKE-REPORT.md))
+> Stand: 2026-12-29 · Status: **Phase 3 läuft** (Grundgerüst), Schritte 1 und 2 von 6 sind erledigt (§6). Phase 1 ist mit der Messung auf dem zweiten Gerät ganz abgeschlossen ([SPIKE-REPORT.md](SPIKE-REPORT.md))
 > Grundlage: das ursprüngliche Projekt-Briefing (nur lokal, nicht Teil des Repos; Verweise wie „Briefing §6“ beziehen sich darauf). Dieser Plan hält fest, was in der Planungsphase zusätzlich entschieden wurde und in welcher Reihenfolge gebaut wird. Wo er vom Briefing abweicht, steht die Begründung dabei.
 > Sprache der Projektdokumente: Deutsch, Bezeichner englisch im Code-Format. Code, Kommentare, Commits: Englisch.
 
@@ -295,7 +295,7 @@ Ideen nach 1.0, noch nicht entschieden:
 | SQLCipher unter Linux nur als Systembibliothek | App startet auf fremden Rechnern nicht | **Im Spike ausgeräumt:** Bibliothek wird mitgeliefert, Rückfallebene nicht nötig |
 | glibc-Version des Linux-Builds | läuft nicht auf älteren Distros | Release-Build auf Ubuntu 22.04 in der CI |
 | Grafiktreiber schreibt Caches nach `%LOCALAPPDATA%` | Regel „nur im App-Ordner schreiben“ nicht voll erreichbar | Im Spike bestätigt (AMD), dazu ein Registry-Eintrag mit dem Pfad der `.exe`. Als Grenze dokumentiert (SECURITY-CONCEPT.md §5.3) |
-| Argon2id in reinem Dart zu langsam | Entsperren dauert mehrere Sekunden | Im Spike bestätigt (über 2 s bei 256 MiB). Empfehlung: natives `sodium` in eigenem Isolate |
+| Argon2id in reinem Dart zu langsam | Entsperren dauert mehrere Sekunden | Im Spike bestätigt (über 2 s bei 256 MiB). Deshalb natives `sodium` in eigenem Isolate |
 | Virenscanner hält das Update für schädlich, weil ein unsigniertes Programm sich selbst ersetzt | Update scheitert, Fehlalarm | mit Defender testen; Tausch von Hand bleibt möglich und wird dann erklärt |
 | Beide Signaturschlüssel verloren | vorhandene Installationen nehmen keine Updates aus der App mehr an | zwei Schlüssel, getrennt gesichert; Ersetzen von Hand geht weiterhin |
 | Geschütztes Kopieren unter Linux wird nicht von allen Zwischenablage-Managern beachtet | Link kann im Verlauf landen | dokumentieren, automatisches Leeren als Ergänzung |
@@ -308,7 +308,6 @@ Ideen nach 1.0, noch nicht entschieden:
 - Aussehen des Fehlerbildschirms beim Start → zusammen mit dem Sperrbildschirm, vor Phase 6
 - Beenden aus der App: `ServicesBinding.exitApplication` stürzt unter Windows beim Schließen des Fensters ab (Flutter 3.47.8, gemessen). Der Fehlerbildschirm beendet deshalb direkt den Prozess. Für das Update, das die App mit geöffneter Datenbank beendet, braucht es einen sauberen Weg → vor Phase 7
 - Weitere Pakete → jedes einzeln zur Freigabe (`CLAUDE.md`, Harte Regeln). Freigegeben sind `sqlite3`, `drift` und `sodium` (SPIKE-REPORT.md §6), dazu `intl` für die App sowie `flutter_lints` und `test` nur für die Entwicklung. `test` bleibt bei 1.31.1, neuere Versionen passen nicht zu Flutter 3.47.8. Als Nächstes stehen `drift_dev` und `build_runner` an (Phase 3, Schritt 5)
-- Argon2id-Parameter → nach der Messung auf dem zweiten Gerät, spätestens vor Phase 6. Bis dahin gelten die vorläufigen Werte. Sie stehen je Datenbank in `bootstrap.json`, eine spätere Änderung betrifft also nur neue Schlüssel
 - Anzeige der Bewertung (0,1er / 0,5er / Sterne) → nach ersten Erfahrungen mit der App
 - Ob wenige Bildvergleiche (6–8 Bilder, nur auf einem System in der CI) vor ungewollten Änderungen am Aussehen warnen → Phase 4
 - Ab welcher Version Updates keine Daten mehr verlieren dürfen, und ob Datenbanken veröffentlichter Versionen als Testdaten aufgehoben werden → vor der ersten 0.x-Version

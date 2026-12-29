@@ -1,6 +1,6 @@
 # MovieTracker – Umsetzungsplan
 
-> Stand: 2026-12-29 · Status: **Phase 2 läuft**. Design ([design/DESIGN.md](design/DESIGN.md)) und Verhalten ([SPEC.md](../SPEC.md)) stehen, als Nächstes folgt `CLAUDE.md`. Phase 1 ist bis auf die Messung auf dem zweiten Gerät abgeschlossen, Bericht in [SPIKE-REPORT.md](SPIKE-REPORT.md). Die Messung wird nachgeholt und blockiert Phase 2 nicht
+> Stand: 2026-12-29 · Status: **Phase 2 abgeschlossen**. Design ([design/DESIGN.md](design/DESIGN.md)), Verhalten ([SPEC.md](../SPEC.md)) und Regeln ([CLAUDE.md](../CLAUDE.md)) stehen. Als Nächstes folgt Phase 3 (Grundgerüst). Davor fehlt noch die Messung auf dem zweiten Gerät aus Phase 1 (bisherige Ergebnisse: [SPIKE-REPORT.md](SPIKE-REPORT.md))
 > Grundlage: das ursprüngliche Projekt-Briefing (nur lokal, nicht Teil des Repos; Verweise wie „Briefing §6“ beziehen sich darauf). Dieser Plan hält fest, was in der Planungsphase zusätzlich entschieden wurde und in welcher Reihenfolge gebaut wird. Wo er vom Briefing abweicht, steht die Begründung dabei.
 > Sprache der Projektdokumente: Deutsch, Bezeichner englisch im Code-Format. Code, Kommentare, Commits: Englisch.
 
@@ -35,7 +35,7 @@
 | Linux | **WSL (Ubuntu) und GitHub-Repo mit Actions**, beides ab Phase 0 |
 | Repo & Weitergabe | Repo wird **am Ende von Phase 0 öffentlich** (kostenlose Actions-Minuten, Branch-Schutz, Secret Scanning). Vorher: Lizenz, zweisprachige README, Dokumente auf Veröffentlichung geprüft. Issues aus, solange keine Rückmeldungen von außen gewünscht sind. App wird persönlich weitergegeben. **GitHub Releases** ab der ersten 0.x-Version, mit SHA-256-Prüfsummen, ab Phase 7 dazu eine signierte Beschreibung für Updates aus der App |
 | Branches | `main` ist immer grün; gearbeitet wird auf kurzlebigen Branches je Schritt (z. B. `phase-3/data-dir`), zurück per Pull Request mit grüner CI und **Rebase and merge** (kleine Commits bleiben einzeln erhalten). Kein `dev`-Branch: Releases sind Tags auf `main` (`v1.0.0`). Der Spike (Phase 1) liegt auf `spike/phase-1` und wird nie gemergt |
-| Privatsphäre des Entwicklers | **Der volle Name des Nutzers darf nirgends landen**: nicht in Code, Doku, Commits (Autor = GitHub-noreply-Adresse), Testdaten, Pfaden, Build-Artefakten. Persönliches nur in `CLAUDE.local.md` und `.claude/settings.local.json` (beide per `.gitignore` ausgeschlossen). Das ursprüngliche Briefing bleibt lokal; dauerhaft Gültiges wird in Phase 2 ohne persönliche Angaben in `SPEC.md` / `CLAUDE.md` übernommen |
+| Privatsphäre des Entwicklers | **Der volle Name des Nutzers darf nirgends landen**: nicht in Code, Doku, Commits (Autor = GitHub-noreply-Adresse), Testdaten, Pfaden, Build-Artefakten. Persönliches nur in `CLAUDE.local.md` und `.claude/settings.local.json` (beide per `.gitignore` ausgeschlossen). Das ursprüngliche Briefing bleibt lokal; dauerhaft Gültiges steht ohne persönliche Angaben in `SPEC.md` und `CLAUDE.md` |
 | Doku | Deutsch, im Repo: `SPEC.md`, `CLAUDE.md`, `docs/`. README zweisprachig (Deutsch/Englisch) |
 | Lizenz | **PolyForm Strict 1.0.0**. Kann später geöffnet werden (z. B. GPLv3), solange der Nutzer alleiniger Rechteinhaber ist → keine fremden Beiträge ohne Zustimmungsvereinbarung |
 | Code-Signierung | keine. README erklärt SmartScreen-Hinweis und „Zulassen“; Releases mit SHA-256-Prüfsummen. Updates aus der App haben eine eigene Signatur, die nur die App prüft (SECURITY-CONCEPT.md §4.10) |
@@ -148,7 +148,7 @@ Verbindlich mit allen Feldern, Grenzen und Regeln ist [SPEC.md](../SPEC.md) §2.
 - **Bewusst nicht dabei**: Laufzeit, Folgen je Staffel, Originaltitel, Anbieter, mehrere Links, Regie und Besetzung.
 - **Neu `viewings`**: `id` (UUID), `media_id`, `completed_on` (Datum, NULL = unbekannt), `created_at`, `updated_at`, `deleted_at`.
   - Anzahl der Durchgänge = Zahl der nicht gelöschten Zeilen.
-  - Wechsel auf `watched` → App bietet an, einen Durchgang zu speichern (Datum vorbelegt mit heute).
+  - Wechsel auf `watched` → die App legt sofort einen Durchgang mit dem Datum von heute an. Das Datum lässt sich danach ändern (SPEC.md §4.4).
   - Rewatch = Status wieder auf `watching`, nach Abschluss neuer Durchgang.
   - Frühere Durchgänge mit oder ohne Datum nachtragbar.
 - `media_tags`: zusätzlich `created_at`, `updated_at`, `deleted_at` (Soft-Delete für Sync).
@@ -195,7 +195,7 @@ Drei Pull Requests in dieser Reihenfolge. Das Design kommt zuerst, weil Screens 
 
 1. **Design:** klickbare Mockups nach §3, jeweils gegen die Prüffälle aus §3.1. Eine Entscheidung je Runde: Hauptfenster → Trennung Filme/Serien → Eintrag (Detail, Bearbeiten, Schnellerfassung) → Erscheinungstermine → Optik → Gegenprobe in Flutter als Wegwerf-App auf dem Branch `spike/phase-2-design` (wird nie gemergt). **Erledigt**, Ergebnis in [design/DESIGN.md](design/DESIGN.md)
 2. **`SPEC.md`:** Datenmodell, Screens, Abläufe, Settings, Fehlerverhalten. **Erledigt**, Ergebnis in [SPEC.md](../SPEC.md)
-3. **`CLAUDE.md`:** harte Regeln (Briefing §3), Projektstruktur, wann ein Pull Request fertig ist. Die Befehle folgen in Phase 3, sobald es das Projekt gibt
+3. **`CLAUDE.md`:** harte Regeln, Projektstruktur, wann ein Pull Request fertig ist. Die Befehle folgen in Phase 3, sobald es das Projekt gibt. **Erledigt**, Ergebnis in [CLAUDE.md](../CLAUDE.md)
 
 Einstellungen, Einrichtungsassistent, Sperrbildschirm und Import/Export werden in Phase 2 nur in der SPEC beschrieben. Ihre Mockups entstehen im gewählten Stil vor Phase 5 bzw. 6.
 
@@ -204,7 +204,23 @@ Mockups sind HTML-Dateien und bleiben lokal. Nur das gewählte Design liegt in `
 **Abnahme:** SPEC und Designrichtung freigegeben.
 
 ### Phase 3 – Grundgerüst
-Monorepo (`core`, `app`, `tools`), Lints, l10n, Datenordner, Runner-Umleitung, Instanzsperre, Schreib-Kommandos, DB öffnen mit/ohne Schlüssel + Einhüllen, Migrationen, Selbsttest-Modus, **Packaging-Skripte**, Portabilitätstests (lokal + CI), Prüfung der gepackten Artefakte auf eingebettete lokale Pfade und persönliche Daten.
+Monorepo (`core`, `app`, `tools`), Lints, l10n, Datenordner, Runner-Umleitung, Instanzsperre, Schreib-Kommandos, DB öffnen mit/ohne Schlüssel + Einhüllen, Migrationen, Selbsttest-Modus, **Packaging-Skripte**, Portabilitätstests (lokal + CI), Prüfung der gepackten Artefakte auf eingebettete lokale Pfade und persönliche Daten. Dazu die Befehle zum Bauen und Testen in `CLAUDE.md`.
+
+**Regeln, die Werkzeuge prüfen.** Jeder Verstoß macht die CI rot:
+
+| Regel | Geprüft durch |
+|---|---|
+| kein `print` | Lint `avoid_print` |
+| Oberfläche schreibt nur über die Kommandos | `packages/core` gibt die Datenbank nicht nach außen, Lint `implementation_imports` verbietet den Umweg |
+| Kern ohne Flutter | `packages/core` hängt nicht von Flutter ab, seine Tests laufen mit `dart test` |
+| nur freigegebene Pakete | Prüfskript: Liste der erlaubten direkten Pakete |
+| kein `path_provider`, kein `shared_preferences` | Prüfskript über `pubspec.lock`, damit auch indirekt nicht |
+| kein `debugPrint` | Prüfskript |
+| keine Texte im Code | Prüfskript, dazu Tests mit der Pseudo-Sprache (§3.5) |
+| keine Farben direkt im Widget | Prüfskript |
+| Zwischenablage und Netz nur an je einer Stelle | Prüfskript |
+
+Das Prüfskript liegt in `tools/` und braucht kein zusätzliches Paket. Es sucht nach Mustern im Code und findet deshalb nicht jeden Umweg.
 
 **Abnahme:** gepacktes zip/tar.gz kann einen Eintrag anlegen und anzeigen; beide Portabilitätstests grün; Artefakte frei von lokalen Pfaden.
 
@@ -263,7 +279,7 @@ Ideen nach 1.0, noch nicht entschieden:
 |---|---|---|
 | SQLCipher unter Linux nur als Systembibliothek | App startet auf fremden Rechnern nicht | **Im Spike ausgeräumt:** Bibliothek wird mitgeliefert, Rückfallebene nicht nötig |
 | glibc-Version des Linux-Builds | läuft nicht auf älteren Distros | Release-Build auf Ubuntu 22.04 in der CI |
-| Grafiktreiber schreibt Caches nach `%LOCALAPPDATA%` | Briefing §3.1 nicht voll erreichbar | Im Spike bestätigt (AMD), dazu ein Registry-Eintrag mit dem Pfad der `.exe`. Als Grenze dokumentiert (SECURITY-CONCEPT.md §5.3) |
+| Grafiktreiber schreibt Caches nach `%LOCALAPPDATA%` | Regel „nur im App-Ordner schreiben“ nicht voll erreichbar | Im Spike bestätigt (AMD), dazu ein Registry-Eintrag mit dem Pfad der `.exe`. Als Grenze dokumentiert (SECURITY-CONCEPT.md §5.3) |
 | Argon2id in reinem Dart zu langsam | Entsperren dauert mehrere Sekunden | Im Spike bestätigt (über 2 s bei 256 MiB). Empfehlung: natives `sodium` in eigenem Isolate |
 | Virenscanner hält das Update für schädlich, weil ein unsigniertes Programm sich selbst ersetzt | Update scheitert, Fehlalarm | mit Defender testen; Tausch von Hand bleibt möglich und wird dann erklärt |
 | Beide Signaturschlüssel verloren | vorhandene Installationen nehmen keine Updates aus der App mehr an | zwei Schlüssel, getrennt gesichert; Ersetzen von Hand geht weiterhin |
@@ -273,12 +289,10 @@ Ideen nach 1.0, noch nicht entschieden:
 
 ## 8. Noch offen (wird in späteren Phasen geklärt)
 
-- Weitere Pakete → jedes einzeln zur Freigabe (Briefing §3.1.4). Freigegeben sind `sqlite3`, `drift` und `sodium` (SPIKE-REPORT.md §6), als Nächstes stehen `drift_dev` und `build_runner` an (Phase 3)
+- Weitere Pakete → jedes einzeln zur Freigabe (`CLAUDE.md`, Harte Regeln). Freigegeben sind `sqlite3`, `drift` und `sodium` (SPIKE-REPORT.md §6). Als Nächstes stehen `drift_dev` und `build_runner` an, voraussichtlich auch `flutter_lints`, `intl` und `test` (Phase 3)
 - Argon2id-Parameter → nach der Messung auf dem zweiten Gerät
 - Anzeige der Bewertung (0,1er / 0,5er / Sterne) → nach ersten Erfahrungen mit der App
 - Ob wenige Bildvergleiche (6–8 Bilder, nur auf einem System in der CI) vor ungewollten Änderungen am Aussehen warnen → Phase 4
-- Welche Regeln Werkzeuge prüfen können (Lints, Tests, CI), statt nur im Text zu stehen → Phase 2
-- Wann ein Pull Request fertig ist → Phase 2
 - Wie ein Stand vor dem Merge getestet wird, wenn Release-Builds nur in der CI entstehen → bis Phase 3
 - Ab welcher Version Updates keine Daten mehr verlieren dürfen, und ob Datenbanken veröffentlichter Versionen als Testdaten aufgehoben werden → vor der ersten 0.x-Version
 - Update: Signaturprüfung mit `sodium`, SHA-256 und Entpacken mit den Mitteln von Dart ausprobieren. Klappt das nicht ohne neues Paket, einzeln zur Freigabe → vor Phase 7

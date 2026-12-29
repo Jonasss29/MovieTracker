@@ -20,4 +20,5 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-start "" "build\windows\x64\runner\Release\MovieTracker.exe"
+rem The default folder is inside of build and would be deleted every time.
+start "" "build\windows\x64\runner\Release\MovieTracker.exe" --data-dir "%CD%\..\.test-artifacts\dev-data"

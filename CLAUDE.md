@@ -1,8 +1,57 @@
 # MovieTracker
 
-Grundlage: `docs/PLAN.md` (Entscheidungen, Phasenplan) und `docs/SECURITY-CONCEPT.md` (Sicherheitskonzept). Das ursprüngliche Briefing liegt nur lokal und ist nicht Teil des Repos.
+Portabler Tracker für Filme und Serien (Flutter, Windows und Linux).
+
+| Verbindlich für | Dokument |
+|---|---|
+| Verhalten und Daten | `SPEC.md` |
+| Aussehen | `docs/design/DESIGN.md` |
+| Schutz der Daten | `docs/SECURITY-CONCEPT.md` |
+| Entscheidungen, Phasen, offene Punkte | `docs/PLAN.md` |
+
 Projektdokumente und Pull Requests auf Deutsch, Bezeichner englisch im Code-Format. Code, Kommentare, Commits: Englisch.
-Diese Datei ist vorläufig und wird in Phase 2 um harte Regeln, Befehle und Projektstruktur ergänzt.
+Die Befehle zum Bauen und Testen kommen in Phase 3 dazu, sobald es das Projekt gibt.
+
+## Harte Regeln
+Nicht verhandelbar. Abweichen nur, wenn der Nutzer es ausdrücklich entscheidet. Die Gründe stehen in den genannten Abschnitten.
+
+### Portabilität (Desktop)
+1. **Nur im App-Ordner schreiben**, und dort nur in `data/`. Nichts in Benutzer-, Temp- oder Cache-Ordner und nichts in die Registry. Was Flutter und das System von sich aus schreiben, wird nach `data/runtime/` umgeleitet (SECURITY-CONCEPT §4.2). Ausnahmen:
+   - das Update: Arbeitsordner `update/` und Tausch von `app-windows/` bzw. `app-linux/` (SPEC §12.2)
+   - ein Export in einen Ordner, den der Nutzer selbst eintippt (SPEC §11.2)
+2. **Alle Pfade aus dem Ort der ausführbaren Datei** (`Platform.resolvedExecutable`) oder aus `--data-dir`, nie aus dem Arbeitsverzeichnis. Kein `path_provider`, kein `shared_preferences`.
+3. **Keine Dateidialoge des Systems.** Export und Import laufen über einen eigenen Dialog.
+4. **Neue Pakete nur nach Freigabe**, jedes einzeln. Vorher prüfen, ob es außerhalb des App-Ordners liest oder schreibt oder ins Netz geht.
+5. **SQLite:** `temp_store = MEMORY`, `journal_mode = DELETE` (PLAN §2.7).
+6. **Schriften** werden mitgeliefert.
+7. **Ausgeliefert wird ein entpackter Ordner** (`zip`, `tar.gz`). Kein Installer, keine selbstentpackende Datei, kein AppImage, Flatpak oder Snap.
+8. **Portabilität wird durch Tests nachgewiesen**, nicht angenommen. Was die App nicht verhindern kann, steht in SECURITY-CONCEPT §5.3.
+
+### Datenschutz
+1. **Keine Inhalte im Protokoll, auf der Konsole und in Meldungen zu unerwarteten Fehlern** (SPEC §13): keine Titel, Tags, Notizen, Links, Suchbegriffe oder Dateinamen von Exporten. Das Protokoll ist anfangs aus und nimmt nur feste Ereigniscodes an. Kein `print`, kein `debugPrint`.
+2. **Kein Netzzugriff ohne ausdrückliche Zustimmung.** In 1.0 gibt es nur die Suche nach Updates und deren Download (SPEC §12.2). Keine Telemetrie, keine Absturzberichte, nichts im Hintergrund.
+3. **Einstellungen, Protokoll und eigene Caches liegen in der Datenbank**, nicht in losen Dateien. `bootstrap.json` enthält nur, was zum Entsperren nötig ist (SECURITY-CONCEPT §4.1).
+4. **Kopieren nur über die geschützte Funktion**, nie über `Clipboard.setData` (SECURITY-CONCEPT §4.3).
+5. **Neutrale Namen:** Der Fenstertitel ist immer nur „MovieTracker“, Exporte heißen nach Datum und Uhrzeit.
+6. **Link kopieren ist der Normalfall**, Öffnen im Browser eine bewusste Aktion.
+
+### Code und Daten
+1. **Der Kern kennt kein Flutter.** Fachlogik und Datenzugriff liegen in `packages/core`, die Oberfläche in `app/`.
+2. **Schreiben nur über die Kommandos im Kern** (PLAN §2.2). Die Oberfläche greift nie direkt auf die Datenbank zu.
+3. **Löschen heißt `deleted_at` setzen.** Endgültig entfernt wird nur auf ausdrücklichen Wunsch des Nutzers (SPEC §2.7).
+4. **Keine Texte im Code**, nur über ARB-Dateien. **Keine Farben und anderen Werte des Designs direkt im Widget**, nur über Design-Tokens (PLAN §3.5).
+
+## Projektstruktur
+Entsteht in Phase 3 (PLAN §2.3).
+
+| Ordner | Inhalt |
+|---|---|
+| `packages/core/` | reines Dart: Fachlogik, Datenbank, Kommandos, Import und Export, Verschlüsselung |
+| `app/` | Oberfläche in Flutter, nativer Startcode (Runner) für Windows und Linux |
+| `tools/` | Skripte: Packen, Portabilitätstests, Prüfung der Regeln |
+| `docs/` | Plan, Sicherheitskonzept, Design |
+
+In der fertigen App liegt `data/` **neben** `app-windows/` und `app-linux/`. Nicht verwechseln: Flutter legt in jedem Build einen eigenen Ordner `data/` an.
 
 ## Arbeitsablauf
 Ein Schritt = ein Branch = ein Pull Request.
@@ -13,8 +62,14 @@ Ein Schritt = ein Branch = ein Pull Request.
 4. **Nie selbst mergen.**
 5. **Anhalten und fragen**, mit Empfehlung und den wichtigsten Alternativen, wenn eine Anforderung unklar oder widersprüchlich ist, eine Lösung von Plan, Sicherheitskonzept oder einer früheren Entscheidung abweicht oder ein neues Paket nötig wäre (`docs/PLAN.md` §8). Details innerhalb des freigegebenen Plans selbst entscheiden und im Pull Request begründen.
 6. **Bessere Lösungen vorschlagen** ist erwünscht, sie still umzusetzen nicht. Verworfene Technologien nur bei neuen Fakten erneut vorschlagen.
-7. **Status in `docs/PLAN.md`** im selben Pull Request nachziehen.
+7. **Dokumente im selben Pull Request nachziehen:** den Status in `docs/PLAN.md`, dazu `SPEC.md`, Design oder Sicherheitskonzept, wenn sich dort etwas ändert.
 8. **Ehrlich melden**, was geprüft wurde, was nicht und was fehlgeschlagen ist.
+
+### Wann ein Pull Request fertig ist
+- Die CI ist grün. Ab Phase 3 gehören die Portabilitätstests dazu, lokal laufen sie nach größeren Schritten und vor jedem Release.
+- Neues Verhalten hat Tests, auch jede Umstellung des Datenbankformats. Reine Doku braucht keine.
+- Die Dokumente sind nachgezogen (Punkt 7).
+- Der Text nennt, was geprüft wurde und was nicht.
 
 ## Design
 Für neue Ansichten und alles, was das freigegebene Design nicht abdeckt: mehrere deutlich verschiedene Vorschläge zum Ausprobieren zeigen, mit den Prüffällen aus `docs/PLAN.md` §3.1. Eine Entscheidung nach der anderen, am Ende eine Übersicht. Erst nach der Wahl bauen. Nur erfundene Titel und Links verwenden.

@@ -1,7 +1,7 @@
 # MovieTracker – Sicherheitskonzept
 
 > Stand: 2026-12-29 · Status: **Planung**. Die technischen Details wurden in Phase 1 geprüft, Messwerte und Lücken stehen in [SPIKE-REPORT.md](SPIKE-REPORT.md).
-> Ergänzt Briefing §3.2 und §6 sowie [PLAN.md](PLAN.md). Abläufe und Einstellungen aus Sicht des Nutzers: [SPEC.md](../SPEC.md) §9 bis §11.
+> Ergänzt die harten Regeln in [CLAUDE.md](../CLAUDE.md) und den [Plan](PLAN.md). Abläufe und Einstellungen aus Sicht des Nutzers: [SPEC.md](../SPEC.md) §9 bis §11.
 
 ---
 
@@ -118,7 +118,7 @@ Standardaktion ist **Kopieren**. „Öffnen“ ist eine bewusste Aktion. Beim er
 | Passwort | Exporte sind nur mit ihrem Passwort zu öffnen, nicht mit dem Wiederherstellungsschlüssel. „Passwort ändern“ und „Alles neu verschlüsseln“ ändern bestehende Exporte nicht |
 
 ### 4.7 Abhängigkeiten
-Jede Abhängigkeit wird vor Aufnahme auf Datei-/Netzwerkzugriffe geprüft (Briefing §3.1.4) und mit `pubspec.lock` festgeschrieben. Zur Laufzeit lädt die App nichts nach. Einzige Ausnahme sind signierte Updates, die der Nutzer selbst startet (§4.10).
+Jede Abhängigkeit wird vor Aufnahme auf Datei-/Netzwerkzugriffe geprüft (`CLAUDE.md`, Harte Regeln) und mit `pubspec.lock` festgeschrieben. Zur Laufzeit lädt die App nichts nach. Einzige Ausnahme sind signierte Updates, die der Nutzer selbst startet (§4.10).
 
 ### 4.8 Schutz gegen Durchprobieren von Passwörtern (Brute Force)
 

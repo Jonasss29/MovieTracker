@@ -70,3 +70,14 @@ jobs:
         run: |
           flutter doctor -v | tee "$RUNNER_TEMP/doctor.txt"
           grep -q "No issues found!" "$RUNNER_TEMP/doctor.txt"
+
+      - name: Get packages
+        run: flutter pub get --enforce-lockfile
+
+      - name: Check
+        run: dart run tools/bin/check.dart
+
+      # Only proves that the release build works, nothing is published
+      - name: Build
+        working-directory: app
+        run: flutter build "${RUNNER_OS,,}" --release

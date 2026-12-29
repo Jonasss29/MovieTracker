@@ -154,7 +154,7 @@ Abgeleitet, nie als Status gespeichert. Gilt nur für „Merkliste“ und „War
 
 Gelöschtes bleibt in der Datenbank und bekommt nur `deleted_at`. So lässt es sich zurückholen, und ein späterer Abgleich zwischen Geräten weiß davon. Das gilt auch für Durchgänge, Tags und deren Zuordnung.
 
-**Endgültig entfernen** gibt es nur auf ausdrücklichen Wunsch (§9.3). Danach stehen nur noch `id` und `deleted_at` in der Datenbank. Titel, Links und alles andere dürfen auch in freien Bereichen der Datei nicht mehr zu finden sein.
+**Endgültig entfernen** gibt es nur auf ausdrücklichen Wunsch (§9.3). Danach stehen nur noch `id` und `deleted_at` in der Datenbank, in einer eigenen Tabelle `removed_records`. Titel, Links und alles andere dürfen auch in freien Bereichen der Datei nicht mehr zu finden sein.
 
 ---
 

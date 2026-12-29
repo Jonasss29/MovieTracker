@@ -20,8 +20,8 @@ Im Projektordner, unter Windows und Linux gleich:
 | **Alle Prüfungen**, dieselben wie in der CI | `dart run tools/bin/check.dart` |
 | nur einzelne: `rules`, `format`, `analyze`, `core`, `tools`, `app` | `dart run tools/bin/check.dart rules app` |
 | Code formatieren | `dart format app packages tools` |
-| App starten | in `app/`: `flutter run -d windows` oder `-d linux` |
-| unter Windows die aktuelle App bauen und öffnen, auch per Doppelklick | `tools\start.cmd` |
+| App starten, Daten liegen dann in `app/build/` | in `app/`: `flutter run -d windows` oder `-d linux` |
+| unter Windows die aktuelle App bauen und öffnen, auch per Doppelklick. Daten bleiben in `.test-artifacts/dev-data/` | `tools\start.cmd` |
 | App bauen | in `app/`: `flutter build windows` oder `linux` |
 | unter Windows einen Befehl in WSL ausführen, auf einer Kopie | `wsl -- bash -l tools/wsl.sh <Befehl>` |
 
@@ -34,7 +34,7 @@ Nicht verhandelbar. Abweichen nur, wenn der Nutzer es ausdrücklich entscheidet.
 1. **Nur im App-Ordner schreiben**, und dort nur in `data/`. Nichts in Benutzer-, Temp- oder Cache-Ordner und nichts in die Registry. Was Flutter und das System von sich aus schreiben, wird nach `data/runtime/` umgeleitet (SECURITY-CONCEPT §4.2). Ausnahmen:
    - das Update: Arbeitsordner `update/` und Tausch von `app-windows/` bzw. `app-linux/` (SPEC §12.2)
    - ein Export in einen Ordner, den der Nutzer selbst eintippt (SPEC §11.2)
-2. **Alle Pfade aus dem Ort der ausführbaren Datei** (`Platform.resolvedExecutable`) oder aus `--data-dir`, nie aus dem Arbeitsverzeichnis. Kein `path_provider`, kein `shared_preferences`.
+2. **Alle Pfade aus dem Ort der ausführbaren Datei** oder aus `--data-dir`, nie aus dem Arbeitsverzeichnis. Den Datenordner bestimmt nur der Runner (`data_dir.cpp`, `data_dir.cc`), Dart bekommt ihn von dort. Kein `path_provider`, kein `shared_preferences`.
 3. **Keine Dateidialoge des Systems.** Export und Import laufen über einen eigenen Dialog.
 4. **Neue Pakete nur nach Freigabe**, jedes einzeln. Vorher prüfen, ob es außerhalb des App-Ordners liest oder schreibt oder ins Netz geht.
 5. **SQLite:** `temp_store = MEMORY`, `journal_mode = DELETE` (PLAN §2.7).

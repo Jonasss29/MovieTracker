@@ -76,8 +76,8 @@ Beim ersten Start fragt die App, ob die Daten mit einem Passwort geschützt werd
 
 | Maßnahme | Technik |
 |---|---|
-| Schreiben nur in den App-Ordner | Alle Pfade aus `Platform.resolvedExecutable`; kein `path_provider` / `shared_preferences` auf Desktop. Einzige Ausnahme: ein Export in einen Ordner, den der Nutzer selbst eintippt (§4.6) |
-| Fremde Schreibzugriffe umleiten | Linux: `XDG_*`, `TMPDIR`, `GSETTINGS_BACKEND=memory`, Shader-Cache aus, vor Engine-Start im Runner gesetzt. Windows: `TEMP`/`TMP` vor Engine-Start → `data/runtime/` |
+| Schreiben nur in den App-Ordner | Alle Pfade aus dem Ort der ausführbaren Datei, ermittelt vom Runner; kein `path_provider` / `shared_preferences` auf Desktop. Einzige Ausnahme: ein Export in einen Ordner, den der Nutzer selbst eintippt (§4.6) |
+| Fremde Schreibzugriffe umleiten | Vor Engine-Start im Runner gesetzt, Ziel ist `data/runtime/<Prozessnummer>/`. Linux: `XDG_*` (außer `XDG_RUNTIME_DIR`, darüber läuft die Verbindung zum Bildschirm), `TMPDIR`, `GSETTINGS_BACKEND=memory`, Shader-Cache aus. Windows: `TEMP`/`TMP`. Lässt sich der Ordner nicht anlegen, bleibt die Umleitung trotzdem gesetzt: Schreiben scheitert dann, statt beim Nutzer zu landen |
 | Keine Systemdialoge | Eigener Import/Export-Dialog → keine „Zuletzt verwendet“-Einträge |
 | Logs | Standardmäßig aus; nur feste Event-Codes ohne Inhalte; liegen in der DB |
 | Kein Netzwerk ohne ausdrückliche Aktion | Keine Telemetrie, keine Crash-Reports, keine Abfragen im Hintergrund. Einzige Online-Funktion in 1.0 ist das Update (§4.10): Suche und Download jeweils erst nach Zustimmung. Spätere Online-Funktionen (z. B. Metadaten, PLAN §3.4) ebenfalls nur auf ausdrückliche Aktion |

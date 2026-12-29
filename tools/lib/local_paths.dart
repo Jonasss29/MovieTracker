@@ -16,8 +16,11 @@ final _localPath = RegExp(
 );
 
 /// Texts in the engine: a folder on Google's build server and the made-up path
-/// that browsers show for a chosen file.
-final _harmless = RegExp(r'^C:\\(?:b\\s\\w\\ir\\|fakep)');
+/// that browsers show for a chosen file. And a folder on the public build
+/// server of the package `sqlite3`, which delivers SQLCipher ready to use.
+final _harmless = RegExp(
+  r'^(?:C:\\(?:b\\s\\w\\ir\\|fakep)|D:\\a\\sqlite3\.dart\\)',
+);
 
 final _utf16 = RegExp(r'(?:[ -~]\x00){6,}');
 

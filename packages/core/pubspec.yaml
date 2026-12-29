@@ -7,6 +7,13 @@ resolution: workspace
 environment:
   sdk: ^3.13.7
 
+dependencies:
+  drift: 2.36.0
+  sqlite3: 3.9.4
+
 dev_dependencies:
+  # Newer versions need an analyzer that Flutter 3.47.8 does not allow.
+  build_runner: 2.16.1
+  drift_dev: 2.36.0
   flutter_lints: 6.0.0
   test: 1.31.1

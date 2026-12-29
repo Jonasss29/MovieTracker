@@ -1,6 +1,6 @@
 # MovieTracker – Umsetzungsplan
 
-> Stand: 2026-12-29 · Status: **Phase 3 läuft** (Grundgerüst), Schritt 1 von 6 ist erledigt (§6). Aus Phase 1 fehlt noch die Messung auf dem zweiten Gerät. Sie wird spätestens vor Phase 6 nachgeholt, möglichst schon vor Schritt 5 (bisherige Ergebnisse: [SPIKE-REPORT.md](SPIKE-REPORT.md))
+> Stand: 2026-12-29 · Status: **Phase 3 läuft** (Grundgerüst), Schritte 1 und 2 von 6 sind erledigt (§6). Aus Phase 1 fehlt noch die Messung auf dem zweiten Gerät. Sie wird spätestens vor Phase 6 nachgeholt, möglichst schon vor Schritt 5 (bisherige Ergebnisse: [SPIKE-REPORT.md](SPIKE-REPORT.md))
 > Grundlage: das ursprüngliche Projekt-Briefing (nur lokal, nicht Teil des Repos; Verweise wie „Briefing §6“ beziehen sich darauf). Dieser Plan hält fest, was in der Planungsphase zusätzlich entschieden wurde und in welcher Reihenfolge gebaut wird. Wo er vom Briefing abweicht, steht die Begründung dabei.
 > Sprache der Projektdokumente: Deutsch, Bezeichner englisch im Code-Format. Code, Kommentare, Commits: Englisch.
 
@@ -78,7 +78,7 @@ Daten aus einer früheren, privaten Version werden einmalig über einen lokalen 
 Öffnen mit oder ohne Schlüssel, Einhüllen und `sqlcipher_export` entstehen in Phase 3 in der Datenschicht. Assistent, Auto-Sperre und Einstellungen dazu kommen in Phase 6, vor 1.0. Frühere 0.x-Versionen speichern unverschlüsselt und sind nur für Testdaten gedacht.
 
 ### 2.7 Rollback-Journal statt WAL, Instanzsperre
-`journal_mode = DELETE`: im Ruhezustand nur eine Datei, kein Shared Memory, robust auf exFAT/FAT in VeraCrypt-Containern. Eine Sperrdatei (`data/.lock`) verhindert, dass zwei Instanzen gleichzeitig auf die DB zugreifen.
+`journal_mode = DELETE`: im Ruhezustand nur eine Datei, kein Shared Memory, robust auf exFAT/FAT in VeraCrypt-Containern. Eine Sperrdatei (`data/.lock`) verhindert, dass zwei Instanzen gleichzeitig auf die DB zugreifen. Gesperrt wird sie über das Betriebssystem. Es hebt die Sperre mit dem Ende des Prozesses auf, auch nach einem Absturz. Ob die Datei da ist, sagt deshalb nichts aus.
 
 ### 2.8 Windows-Portabilitätstest automatisiert
 Process Monitor per Kommandozeile (Mitschnitt mit Prozessfilter → CSV → Auswertung) statt Snapshot-Vergleich + manueller Checkliste. Braucht Admin-Rechte.
@@ -211,7 +211,7 @@ Sechs Schritte, jeder ein eigener Pull Request:
 | | Schritt | Inhalt | Stand |
 |---|---|---|---|
 | 1 | Projekt anlegen | `packages/core`, `app/`, `tools/`, Lints, ARB-Dateien, Prüfskript, Tests in der CI | erledigt |
-| 2 | Datenordner | Pfade, `--data-dir`, Umleitung im Runner, Instanzsperre | offen |
+| 2 | Datenordner | Pfade, `--data-dir`, Umleitung im Runner, Instanzsperre, schlichter Fehlerbildschirm | erledigt |
 | 3 | Packen | zip und tar.gz, Selbsttest-Modus, Prüfung der Artefakte auf lokale Pfade | offen |
 | 4 | Portabilitätstests | Linux mit `bwrap` und `strace`, Windows mit Process Monitor, lokal und in der CI | offen |
 | 5 | Datenbank im Kern | Schema, Migrationen, Kommandos, öffnen mit und ohne Schlüssel, Einhüllen | offen |
@@ -239,6 +239,8 @@ Die Lints, die eine dieser Regeln sichern, lassen sich im Code nicht abschalten,
 
 ### Phase 4 – Kernfunktionen
 Hauptfenster nach freigegebenem Design, Liste mit „Fenster teilen“, Suche/Filter/Sortierung, Detail/Bearbeiten mit Validierung, Schnellaktionen, Durchgänge, Schnellerfassung, Tab „Demnächst“, Löschen + Rückgängig, geschütztes Kopieren.
+
+**Links öffnen:** Der Browser darf die Umleitung aus dem Runner nicht erben. Sonst könnte er unter Linux ein leeres Profil in `data/runtime/` anlegen.
 
 **Abnahme:** Widget-Tests der vier Abläufe; Selbsttest deckt alle Kommandos ab.
 
@@ -302,6 +304,9 @@ Ideen nach 1.0, noch nicht entschieden:
 
 ## 8. Noch offen (wird in späteren Phasen geklärt)
 
+- Eigenes Symbol statt des Flutter-Symbols → vor der ersten 0.x-Version
+- Aussehen des Fehlerbildschirms beim Start → zusammen mit dem Sperrbildschirm, vor Phase 6
+- Beenden aus der App: `ServicesBinding.exitApplication` stürzt unter Windows beim Schließen des Fensters ab (Flutter 3.47.8, gemessen). Der Fehlerbildschirm beendet deshalb direkt den Prozess. Für das Update, das die App mit geöffneter Datenbank beendet, braucht es einen sauberen Weg → vor Phase 7
 - Weitere Pakete → jedes einzeln zur Freigabe (`CLAUDE.md`, Harte Regeln). Freigegeben sind `sqlite3`, `drift` und `sodium` (SPIKE-REPORT.md §6), dazu `intl` für die App sowie `flutter_lints` und `test` nur für die Entwicklung. `test` bleibt bei 1.31.1, neuere Versionen passen nicht zu Flutter 3.47.8. Als Nächstes stehen `drift_dev` und `build_runner` an (Phase 3, Schritt 5)
 - Argon2id-Parameter → nach der Messung auf dem zweiten Gerät, spätestens vor Phase 6. Bis dahin gelten die vorläufigen Werte. Sie stehen je Datenbank in `bootstrap.json`, eine spätere Änderung betrifft also nur neue Schlüssel
 - Anzeige der Bewertung (0,1er / 0,5er / Sterne) → nach ersten Erfahrungen mit der App

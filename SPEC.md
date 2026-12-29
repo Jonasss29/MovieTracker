@@ -532,8 +532,9 @@ Bei jeder Umstellung gilt: Bricht sie an irgendeiner Stelle ab (Absturz, Stromau
 
 ### 12.1 Start, Ende und Fenster
 
-- **Reihenfolge beim Start:** Datenordner prüfen und sperren, `data/runtime/` leeren, `bootstrap.json` lesen, gegebenenfalls entsperren, Datenbank prüfen, Format umstellen, anzeigen.
-- **Datenordner:** `data/` neben dem Ordner der App. `--data-dir <Pfad>` ersetzt ihn für Tests. Der Pfad darf Leerzeichen, Umlaute und andere Sonderzeichen enthalten.
+- **Reihenfolge beim Start:** Datenordner prüfen und sperren, Reste früherer Starts in `data/runtime/` löschen, `bootstrap.json` lesen, gegebenenfalls entsperren, Datenbank prüfen, Format umstellen, anzeigen.
+- **Datenordner:** `data/` neben dem Ordner der App. `--data-dir <Pfad>` ersetzt ihn für Tests. Der Pfad muss vollständig sein und darf Leerzeichen, Umlaute und andere Sonderzeichen enthalten.
+- **Temporäre Dateien:** Jeder Start hat einen eigenen Ordner `data/runtime/<Prozessnummer>/`, weil Flutter ihn schon benutzt, bevor der Datenordner gesperrt ist.
 - **Fenstertitel:** immer nur „MovieTracker“.
 - **Größe und Position** werden beim Beenden gespeichert, ebenso „maximiert“. Beim ersten Start 1280 × 800, höchstens so groß wie der Bildschirm. Kleiner als 400 × 560 geht nicht. Liegt die gespeicherte Position außerhalb aller Bildschirme, erscheint das Fenster in der Mitte des Hauptbildschirms. Unter Linux mit Wayland bestimmt das System die Position.
 - **Beenden** fragt nie nach, weil alles gespeichert ist. Offene Felder und „Neuer Titel“ werden wie beim Sperren behandelt (§10.2).
@@ -553,7 +554,7 @@ Nur auf Wunsch: Die App sucht nie von selbst, erinnert nicht und installiert nic
 - **Notausgang:** Die signierte Beschreibung einer Version kann festlegen, dass sie sich nicht per Klick einspielen lässt, z. B. weil sich der Aufbau des App-Ordners ändert. Dann zeigt die App nur einen Hinweis und den Link. Geplant ist das für keine Version, aber schon verteilte Versionen müssen es verstehen.
 - **Gleiche oder ältere Versionen** nimmt die App nie an.
 - **Während** eines Exports, eines Imports oder einer Umstellung der Verschlüsselung startet kein Update.
-- **Arbeitsordner** ist `update/` neben `data/`. Er liegt nicht in `data/runtime/`, weil die App diesen Ordner bei jedem Start leert. Reste räumt sie auf, sobald sie wieder läuft.
+- **Arbeitsordner** ist `update/` neben `data/`. Er liegt nicht in `data/runtime/`, weil die App dort bei jedem Start aufräumt. Reste räumt sie auf, sobald sie wieder läuft.
 - **Von Hand** geht es weiterhin: `app-windows/` oder `app-linux/` ersetzen, `data/` bleibt.
 
 ---
@@ -569,6 +570,7 @@ Diese Fehler zeigt ein eigener, einfacher Bildschirm. Die App ändert dabei nich
 | Fall | Meldung und Auswahl |
 |---|---|
 | Datenordner schreibgeschützt oder nicht anlegbar | nennt den Pfad. „Erneut versuchen“, „Beenden“. Nur lesen ist nicht vorgesehen |
+| `--data-dir` ohne vollständigen Pfad | „Der angegebene Datenordner ist ungültig.“ Nur „Beenden“. Die App weicht nie auf den normalen Ordner aus, sonst träfe ein Tippfehler im Test echte Daten |
 | App läuft schon mit diesen Daten | „MovieTracker ist schon geöffnet.“ „Erneut versuchen“, „Beenden“. Nach einem Absturz darf die Sperre nicht hängen bleiben |
 | Datenbank beschädigt | „Sicherung einsetzen“, wenn es eine gibt, mit deren Datum. „Beenden“ |
 | Datenbank stammt aus einer neueren Version, z. B. nach einem Update unter dem anderen System | nennt die Version, die sie zuletzt geschrieben hat. „Nach Updates suchen“ (§12.2), „Beenden“ |

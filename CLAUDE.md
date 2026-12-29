@@ -18,7 +18,8 @@ Im Projektordner, unter Windows und Linux gleich:
 |---|---|
 | Pakete holen, nach dem Klonen und nach Änderungen an einer `pubspec.yaml` | `flutter pub get` |
 | **Alle Prüfungen**, dieselben wie in der CI | `dart run tools/bin/check.dart` |
-| nur einzelne: `rules`, `format`, `analyze`, `core`, `tools`, `app` | `dart run tools/bin/check.dart rules app` |
+| nur einzelne: `generated`, `rules`, `format`, `analyze`, `core`, `tools`, `app` | `dart run tools/bin/check.dart rules app` |
+| Code für die Datenbank neu erzeugen, nach jeder Änderung an `packages/core/lib/src/database/` | in `packages/core/`: `dart run build_runner build` |
 | Code formatieren | `dart format app packages tools` |
 | App starten, Daten liegen dann in `app/build/` | in `app/`: `flutter run -d windows` oder `-d linux` |
 | unter Windows die aktuelle App bauen und öffnen, auch per Doppelklick. Daten bleiben in `.test-artifacts/dev-data/` | `tools\start.cmd` |

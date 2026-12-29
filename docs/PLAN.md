@@ -1,6 +1,6 @@
 # MovieTracker – Umsetzungsplan
 
-> Stand: 2026-12-29 · Status: **Phase 3 läuft** (Grundgerüst), Schritte 1 bis 4 von 6 sind erledigt (§6). Phase 1 ist mit der Messung auf dem zweiten Gerät ganz abgeschlossen ([SPIKE-REPORT.md](SPIKE-REPORT.md))
+> Stand: 2026-12-30 · Status: **Phase 3 läuft** (Grundgerüst), Schritte 1 bis 4 von 6 sind erledigt, Schritt 5 ist zur Hälfte fertig (§6). Phase 1 ist mit der Messung auf dem zweiten Gerät ganz abgeschlossen ([SPIKE-REPORT.md](SPIKE-REPORT.md))
 > Grundlage: das ursprüngliche Projekt-Briefing (nur lokal, nicht Teil des Repos; Verweise wie „Briefing §6“ beziehen sich darauf). Dieser Plan hält fest, was in der Planungsphase zusätzlich entschieden wurde und in welcher Reihenfolge gebaut wird. Wo er vom Briefing abweicht, steht die Begründung dabei.
 > Sprache der Projektdokumente: Deutsch, Bezeichner englisch im Code-Format. Code, Kommentare, Commits: Englisch.
 
@@ -153,6 +153,7 @@ Verbindlich mit allen Feldern, Grenzen und Regeln ist [SPEC.md](../SPEC.md) §2.
   - Frühere Durchgänge mit oder ohne Datum nachtragbar.
 - `media_tags`: zusätzlich `created_at`, `updated_at`, `deleted_at` (Soft-Delete für Sync).
 - `settings`: zusätzlich `device_id` (UUID, beim ersten Start erzeugt), Vorbereitung für Sync.
+- **Neu `removed_records`**: was von endgültig Entferntem bleibt (Art, `id`, `deleted_at`). So müssen Titel, Typ und Status in den anderen Tabellen nie leer sein dürfen.
 
 **Statistiken (später, nicht im MVP):** Mit diesem Modell sind ohne weitere Datenerfassung möglich: Anzahl je Status und Typ, Durchgänge pro Jahr, häufigste Rewatches, Bewertungsverteilung, Tags nach Häufigkeit, „Aufräum-Hinweise“ (lange pausiert, lange auf der Merkliste). Statistiken, die jeden Fortschritt bräuchten (z. B. Folgen pro Woche), sind bewusst nicht möglich.
 
@@ -214,11 +215,11 @@ Sechs Schritte, jeder ein eigener Pull Request:
 | 2 | Datenordner | Pfade, `--data-dir`, Umleitung im Runner, Instanzsperre, schlichter Fehlerbildschirm | erledigt |
 | 3 | Packen | zip und tar.gz, Selbsttest-Modus, Prüfung der Artefakte auf lokale Pfade | erledigt |
 | 4 | Portabilitätstests | Linux mit `bwrap` und `strace`, Windows mit Process Monitor, lokal und in der CI | erledigt |
-| 5 | Datenbank im Kern | Schema, Migrationen, Kommandos, öffnen mit und ohne Schlüssel, Einhüllen | offen |
+| 5 | Datenbank im Kern | Schema, Migrationen, Kommandos, öffnen mit und ohne Schlüssel, Einhüllen. Zwei Pull Requests: erst Datenbank und Kommandos, dann die Verschlüsselung | Datenbank und Kommandos erledigt, Verschlüsselung offen |
 | 6 | Erster Durchstich | einen Eintrag anlegen und anzeigen, im gepackten Stand. Dazu die Schrift und die Tests mit der Pseudo-Sprache | offen |
 
 **Packen** (`dart run tools/bin/package.dart`): baut die App, prüft sie, packt sie mit dem `tar` des Systems und startet sie aus dem fertigen Archiv. Erst wenn alles stimmt, liegt es in `dist/`. Im Archiv steckt der Ordner `MovieTracker/` mit `app-windows/` bzw. `app-linux/`, die Lizenz liegt darin. Geprüft wird:
-- **Lokale Pfade:** Alle Dateien werden nach Pfaden des Rechners durchsucht, der gebaut hat. Persönliche Daten kennt der Rechner der CI nicht, und aus dem Repo halten sie die Hooks fern.
+- **Lokale Pfade:** Alle Dateien werden nach Pfaden des Rechners durchsucht, der gebaut hat. Persönliche Daten kennt der Rechner der CI nicht, und aus dem Repo halten sie die Hooks fern. Ausgenommen sind Pfade, die schon in den fertigen Bibliotheken von Flutter und SQLCipher stehen. Sie stammen von deren öffentlichen Build-Servern.
 - **VC++-Laufzeit:** Sie fehlt auf manchen Windows-Rechnern und steckt deshalb in der `.exe`. Braucht eine Datei sie trotzdem, muss sie im Paket liegen.
 - **Start:** normal, mit eigenem, ungültigem und nicht beschreibbarem Datenordner, mit einem Ordner voller Daten, als zweite App und nach einem Absturz. Damit ist auch der Runner getestet. Bis auf den laufenden ersten Start benutzt das den Selbsttest (SPEC.md §12.1).
 
@@ -229,6 +230,12 @@ Sechs Schritte, jeder ein eigener Pull Request:
 - **Ausnahmen** gibt es nur für die drei Stellen unter Windows, die in SECURITY-CONCEPT.md §5.3 stehen. Der Test nennt sie in jedem Ergebnis. Die Liste in `tools/lib/changes.dart` wird nur nach Freigabe erweitert.
 - **Gegenprobe:** In jedem Lauf ändert ein Hilfsprogramm absichtlich etwas Verbotenes. Fehlt das in der Aufzeichnung, ist der Test rot.
 - **Process Monitor in der CI** kommt bei jedem Lauf frisch von Microsoft, weil es dort nur die neueste Version gibt und sie nicht weitergegeben werden darf. Gestartet wird er nur mit gültiger Signatur von Microsoft. Ist der Download gestört, ist die CI rot.
+
+**Datenbank im Kern** (`packages/core`):
+- **Zugang** nur über `MediaLibrary`. Jedes Kommando wird ganz oder gar nicht gespeichert und merkt sich, wie es sich zurücknehmen lässt. Bisher gibt es anlegen, Felder ändern, Status ändern und löschen. Stand, Durchgänge und Tags folgen in Phase 4 mit ihrer Oberfläche.
+- **Anlegen und Umstellen** geschehen in einer Datei daneben. Sie ersetzt `movietracker.db` erst, wenn sie vollständig und geprüft ist. Bricht etwas ab, gilt die alte Datei. Vor dem Umstellen entsteht eine Sicherung.
+- **Fehler** kommen übersetzt aus dem Kern, denn SQLite zitiert in seinen Meldungen den Befehl samt Inhalten.
+- **Erzeugter Code:** `drift_dev` schreibt ihn, anders als die Texte aus den ARB-Dateien liegt er im Repo. Der erste Lauf dauert eine halbe bis anderthalb Minuten, und ohne ihn ließe sich nach dem Klonen nichts bauen.
 
 **Einen Stand vor dem Merge ausprobieren:** Die CI hängt das Archiv für 3 Tage an den Lauf des Pull Requests. Das Repo ist öffentlich, angemeldete GitHub-Nutzer können es laden. Deshalb geschieht das erst nach der Prüfung auf lokale Pfade.
 
@@ -245,13 +252,14 @@ Sechs Schritte, jeder ein eigener Pull Request:
 | keine Texte im Code | Prüfskript, dazu Tests mit der Pseudo-Sprache (§3.5) |
 | keine Farben direkt im Widget | Prüfskript |
 | Zwischenablage und Netz nur an je einer Stelle | Prüfskript |
+| der erzeugte Code für die Datenbank ist aktuell | Prüfskript: erzeugt ihn neu und vergleicht |
 
 Die Lints, die eine dieser Regeln sichern, lassen sich im Code nicht abschalten, auch das prüft das Skript. Es liegt in `tools/` und braucht kein zusätzliches Paket. Es sucht nach Mustern im Code und findet deshalb nicht jeden Umweg.
 
 **Abnahme:** gepacktes zip/tar.gz kann einen Eintrag anlegen und anzeigen; beide Portabilitätstests grün; Artefakte frei von lokalen Pfaden.
 
 ### Phase 4 – Kernfunktionen
-Hauptfenster nach freigegebenem Design, Liste mit „Fenster teilen“, Suche/Filter/Sortierung, Detail/Bearbeiten mit Validierung, Schnellaktionen, Durchgänge, Schnellerfassung, Tab „Demnächst“, Löschen + Rückgängig, geschütztes Kopieren.
+Hauptfenster nach freigegebenem Design, Liste mit „Fenster teilen“, Suche/Filter/Sortierung, Detail/Bearbeiten mit Validierung, Schnellaktionen, Durchgänge, Tags, Schnellerfassung, Tab „Demnächst“, Löschen + Rückgängig, geschütztes Kopieren.
 
 **Links öffnen:** Der Browser darf die Umleitung aus dem Runner nicht erben. Sonst könnte er unter Linux ein leeres Profil in `data/runtime/` anlegen.
 
@@ -262,12 +270,12 @@ Hauptfenster nach freigegebenem Design, Liste mit „Fenster teilen“, Suche/Fi
 **Vor der ersten 0.x-Version auf GitHub:** Tags `v*` gegen Verschieben und Löschen schützen, unveränderliche Releases (Immutable Releases) einschalten. Releases entstehen deshalb als Entwurf und werden erst veröffentlicht, wenn alle Dateien dabei sind.
 
 ### Phase 5 – Daten
-JSON-Export/-Import, Einstellungen, Datenübernahme aus der früheren Version (§2.5).
+JSON-Export/-Import, Einstellungen, endgültiges Entfernen, Datenübernahme aus der früheren Version (§2.5).
 
 **Abnahme:** Roundtrip-Test grün.
 
 ### Phase 6 – Verschlüsselung & Logs
-Assistent, Ein/Aus, Passwort ändern, alles neu verschlüsseln, Wiederherstellungsschlüssel, Auto-Sperre als Einstellung (Inaktivität, Bildschirmsperre mit Ruhezustand), Argon2id + Passwortempfehlung, verschlüsselte Exporte, Aufnahmeschutz (Windows), Logger.
+Assistent, Ein/Aus, Passwort ändern, alles neu verschlüsseln, Wiederherstellungsschlüssel, Auto-Sperre als Einstellung (Inaktivität, Bildschirmsperre mit Ruhezustand), Argon2id + Passwortempfehlung, verschlüsselte Exporte, Aufnahmeschutz (Windows), Logger. Dazu im Startcode für Windows mehr sperrbarer Arbeitsspeicher und der Schutz vor Speicherauszügen (SECURITY-CONCEPT.md §4.9).
 
 **Abnahme:** Klartext-, Log- und Roundtrip-Tests grün.
 
@@ -321,9 +329,10 @@ Ideen nach 1.0, noch nicht entschieden:
 - Eigenes Symbol statt des Flutter-Symbols → vor der ersten 0.x-Version
 - Aussehen des Fehlerbildschirms beim Start → zusammen mit dem Sperrbildschirm, vor Phase 6
 - Beenden aus der App: `ServicesBinding.exitApplication` stürzt unter Windows beim Schließen des Fensters ab (Flutter 3.47.8, gemessen). Der Fehlerbildschirm beendet deshalb direkt den Prozess. Für das Update, das die App mit geöffneter Datenbank beendet, braucht es einen sauberen Weg → vor Phase 7
-- Weitere Pakete → jedes einzeln zur Freigabe (`CLAUDE.md`, Harte Regeln). Freigegeben sind `sqlite3`, `drift` und `sodium` (SPIKE-REPORT.md §6), dazu `intl` für die App sowie `flutter_lints` und `test` nur für die Entwicklung. `test` bleibt bei 1.31.1, neuere Versionen passen nicht zu Flutter 3.47.8. Als Nächstes stehen `drift_dev` und `build_runner` an (Phase 3, Schritt 5)
+- Weitere Pakete → jedes einzeln zur Freigabe (`CLAUDE.md`, Harte Regeln). Freigegeben sind `sqlite3`, `drift` und `sodium` (SPIKE-REPORT.md §6), dazu `intl` für die App sowie `flutter_lints`, `test`, `drift_dev` und `build_runner` nur für die Entwicklung. `test` bleibt bei 1.31.1 und `build_runner` bei 2.16.1, neuere Versionen passen nicht zu Flutter 3.47.8
+- OpenSSL in der fertigen SQLCipher-Bibliothek liest beim ersten Verschlüsseln eine Konfigurationsdatei. Der Ort ist fest eingebaut und liegt außerhalb des App-Ordners (unter Linux gemessen), die Variable `OPENSSL_CONF` des Rechners gilt ebenfalls (unter Windows gemessen). Eine unpassende Datei verhindert das Verschlüsseln, und über sie ließe sich vermutlich fremder Code laden (nicht ausprobiert). Abhilfe wäre, `OPENSSL_CONF` und `OPENSSL_MODULES` im Runner in den Datenordner umzuleiten → vor Schritt 6 entscheiden
 - Anzeige der Bewertung (0,1er / 0,5er / Sterne) → nach ersten Erfahrungen mit der App
 - Ob wenige Bildvergleiche (6–8 Bilder, nur auf einem System in der CI) vor ungewollten Änderungen am Aussehen warnen → Phase 4
-- Ab welcher Version Updates keine Daten mehr verlieren dürfen, und ob Datenbanken veröffentlichter Versionen als Testdaten aufgehoben werden → vor der ersten 0.x-Version
+- Ab welcher Version Updates keine Daten mehr verlieren dürfen, und ob Datenbanken veröffentlichter Versionen als Testdaten aufgehoben werden → vor der ersten 0.x-Version. Bis dahin bleibt das Format bei Nummer 1 und darf sich ohne Umstellung ändern, Testdaten können dabei unbrauchbar werden
 - Update: Signaturprüfung mit `sodium`, SHA-256 und Entpacken mit den Mitteln von Dart ausprobieren. Klappt das nicht ohne neues Paket, einzeln zur Freigabe → vor Phase 7
 - Laufzeit aller Tests: erst messen, dann über Abkürzungen entscheiden. Bis dahin gilt §6

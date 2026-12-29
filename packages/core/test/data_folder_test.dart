@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:movietracker_core/movietracker_core.dart';
@@ -61,7 +62,9 @@ void main() {
         data,
       ]);
       addTearDown(other.kill);
-      await other.stdout.first;
+      // On Windows dart.exe only starts another process, which holds the lock
+      // and would outlive it for a moment.
+      final holder = int.parse(await utf8.decodeStream(other.stdout.take(1)));
       final foreign = File(inData('runtime/1/file'))
         ..createSync(recursive: true);
 
@@ -71,7 +74,7 @@ void main() {
       );
       expect(foreign.existsSync(), isTrue);
 
-      other.kill(ProcessSignal.sigkill);
+      Process.killPid(holder, ProcessSignal.sigkill);
       await other.exitCode;
       DataFolder.open(data).close();
     },

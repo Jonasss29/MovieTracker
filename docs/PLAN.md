@@ -1,6 +1,6 @@
 # MovieTracker – Umsetzungsplan
 
-> Stand: 2026-12-29 · Status: **Phase 3 läuft** (Grundgerüst), Schritte 1 und 2 von 6 sind erledigt (§6). Phase 1 ist mit der Messung auf dem zweiten Gerät ganz abgeschlossen ([SPIKE-REPORT.md](SPIKE-REPORT.md))
+> Stand: 2026-12-29 · Status: **Phase 3 läuft** (Grundgerüst), Schritte 1 bis 3 von 6 sind erledigt (§6). Phase 1 ist mit der Messung auf dem zweiten Gerät ganz abgeschlossen ([SPIKE-REPORT.md](SPIKE-REPORT.md))
 > Grundlage: das ursprüngliche Projekt-Briefing (nur lokal, nicht Teil des Repos; Verweise wie „Briefing §6“ beziehen sich darauf). Dieser Plan hält fest, was in der Planungsphase zusätzlich entschieden wurde und in welcher Reihenfolge gebaut wird. Wo er vom Briefing abweicht, steht die Begründung dabei.
 > Sprache der Projektdokumente: Deutsch, Bezeichner englisch im Code-Format. Code, Kommentare, Commits: Englisch.
 
@@ -212,12 +212,17 @@ Sechs Schritte, jeder ein eigener Pull Request:
 |---|---|---|---|
 | 1 | Projekt anlegen | `packages/core`, `app/`, `tools/`, Lints, ARB-Dateien, Prüfskript, Tests in der CI | erledigt |
 | 2 | Datenordner | Pfade, `--data-dir`, Umleitung im Runner, Instanzsperre, schlichter Fehlerbildschirm | erledigt |
-| 3 | Packen | zip und tar.gz, Selbsttest-Modus, Prüfung der Artefakte auf lokale Pfade | offen |
+| 3 | Packen | zip und tar.gz, Selbsttest-Modus, Prüfung der Artefakte auf lokale Pfade | erledigt |
 | 4 | Portabilitätstests | Linux mit `bwrap` und `strace`, Windows mit Process Monitor, lokal und in der CI | offen |
 | 5 | Datenbank im Kern | Schema, Migrationen, Kommandos, öffnen mit und ohne Schlüssel, Einhüllen | offen |
 | 6 | Erster Durchstich | einen Eintrag anlegen und anzeigen, im gepackten Stand. Dazu die Schrift und die Tests mit der Pseudo-Sprache | offen |
 
-**Einen Stand vor dem Merge ausprobieren:** Ab Schritt 3 hängt die CI das gepackte Ergebnis für kurze Zeit an den Lauf des Pull Requests. Vorher nicht: Das Repo ist öffentlich, angemeldete GitHub-Nutzer können es laden. Deshalb muss zuerst die Prüfung auf lokale Pfade laufen.
+**Packen** (`dart run tools/bin/package.dart`): baut die App, prüft sie, packt sie mit dem `tar` des Systems und startet sie aus dem fertigen Archiv. Erst wenn alles stimmt, liegt es in `dist/`. Im Archiv steckt der Ordner `MovieTracker/` mit `app-windows/` bzw. `app-linux/`, die Lizenz liegt darin. Geprüft wird:
+- **Lokale Pfade:** Alle Dateien werden nach Pfaden des Rechners durchsucht, der gebaut hat. Persönliche Daten kennt der Rechner der CI nicht, und aus dem Repo halten sie die Hooks fern.
+- **VC++-Laufzeit:** Sie fehlt auf manchen Windows-Rechnern und steckt deshalb in der `.exe`. Braucht eine Datei sie trotzdem, muss sie im Paket liegen.
+- **Start:** normal, mit eigenem, ungültigem und nicht beschreibbarem Datenordner, mit einem Ordner voller Daten, als zweite App und nach einem Absturz. Damit ist auch der Runner getestet. Bis auf den laufenden ersten Start benutzt das den Selbsttest (SPEC.md §12.1).
+
+**Einen Stand vor dem Merge ausprobieren:** Die CI hängt das Archiv für 3 Tage an den Lauf des Pull Requests. Das Repo ist öffentlich, angemeldete GitHub-Nutzer können es laden. Deshalb geschieht das erst nach der Prüfung auf lokale Pfade.
 
 **Regeln, die Werkzeuge prüfen.** Jeder Verstoß macht die CI rot:
 

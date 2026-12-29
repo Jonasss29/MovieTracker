@@ -229,6 +229,7 @@ Ablauf aus Sicht des Nutzers: [SPEC.md](../SPEC.md) §12.2.
 
 ## 6. Nachweise (Tests)
 - **Portabilitätstests** Linux/Windows: kein Schreibzugriff außerhalb des App-Ordners
+- **Paket-Prüfung**: keine Pfade des Rechners, der gebaut hat, in der fertigen App. Sie startet aus dem gepackten Archiv, und der Selbsttest lehnt Ordner mit Daten ab
 - **Klartext-Test**: Canary-Strings → Verschlüsselung an → keine Canaries in `data/`, auch nicht in Sicherungen
 - **Entfernen-Test**: Eintrag endgültig entfernen → seine Inhalte stehen auch in der unverschlüsselten Datenbankdatei nicht mehr
 - **Log-Test**: Canaries tauchen in keinem Log auf

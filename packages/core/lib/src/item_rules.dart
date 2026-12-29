@@ -1,0 +1,363 @@
+/// What values a media item can have and how they depend on each other
+/// (SPEC.md §2). Only looks at values and never at the database.
+library;
+
+import 'package:movietracker_core/src/dates.dart';
+import 'package:movietracker_core/src/item_input.dart';
+import 'package:movietracker_core/src/media_item.dart';
+import 'package:movietracker_core/src/media_status.dart';
+import 'package:movietracker_core/src/media_type.dart';
+
+enum ItemField {
+  title,
+  type,
+  year,
+  status,
+  season,
+  episode,
+  position,
+  rating,
+  note,
+  details,
+  link,
+  lastWatchedOn,
+  releaseDate,
+  completedOn,
+}
+
+enum InvalidReason {
+  missing,
+  tooLong,
+  outOfRange,
+  inFuture,
+
+  /// Not a web address with `http://` or `https://`.
+  noLink,
+
+  /// Does not exist for this type or status.
+  notApplicable,
+}
+
+typedef InvalidField = ({ItemField field, InvalidReason reason});
+
+/// Names the fields, but not what was entered.
+class InvalidItemException implements Exception {
+  const InvalidItemException(this.fields);
+
+  final List<InvalidField> fields;
+
+  @override
+  String toString() => 'InvalidItemException($fields)';
+}
+
+const _titleLength = 300;
+const _noteLength = 500;
+const _detailsLength = 20000;
+const _linkLength = 4096;
+const _firstYear = 1880;
+const _yearsAhead = 10;
+const _lastPosition = 99 * 3600 + 59 * 60 + 59;
+
+/// Turns [input] into a media item. Fields that do not exist for its type and
+/// status are left out (SPEC.md §5).
+///
+/// Throws an [InvalidItemException] if a value is not allowed.
+MediaItem buildItem(
+  NewItem input, {
+  required String id,
+  required Day today,
+  required DateTime now,
+}) {
+  final NewItem(:type, :status, :completedOn) = input;
+  final isWatched = status == MediaStatus.watched;
+  final isWaiting = status == MediaStatus.awaitingEpisodes;
+  final hasStarted = const {
+    MediaStatus.watching,
+    MediaStatus.paused,
+    MediaStatus.dropped,
+  }.contains(status);
+  final hasEpisode = type == MediaType.series && (hasStarted || isWaiting);
+  final hasRating = isWatched || isWaiting || status == MediaStatus.dropped;
+  var item = MediaItem(
+    id: id,
+    type: type,
+    title: _cleanTitle(input.title),
+    year: input.year,
+    status: status,
+    statusChangedAt: now,
+    season: hasEpisode ? input.season : null,
+    episode: hasEpisode ? input.episode : null,
+    positionSeconds: hasStarted ? input.positionSeconds : null,
+    ratingTenths: hasRating ? input.ratingTenths : null,
+    favorite: input.favorite,
+    note: _cleanNote(input.note),
+    details: _blankToNull(input.details),
+    link: _clean(input.link),
+    createdAt: now,
+    updatedAt: now,
+  );
+  if (hasReleaseDate(status)) {
+    item = withReleaseDate(item, input.releaseDate, today);
+  }
+  if (status == MediaStatus.watching && hasEpisode && !_hasEpisode(item)) {
+    item = item.copyWith(season: () => 1, episode: () => 1);
+  }
+  _throwIfAny([
+    ...validateItem(item, today),
+    if (isWatched && completedOn != null && completedOn.isAfter(today))
+      (field: ItemField.completedOn, reason: InvalidReason.inFuture),
+  ]);
+  return item.copyWith(
+    lastWatchedOn: () => isWatched
+        ? completedOn
+        : hasStarted
+        ? today
+        : null,
+  );
+}
+
+/// Applies [edit] to [item] together with everything that depends on it.
+///
+/// Throws an [InvalidItemException] if a value is not allowed.
+MediaItem editItem(
+  MediaItem item,
+  ItemEdit edit, {
+  required Day today,
+  required DateTime now,
+}) {
+  final ItemEdit(:title, :note, :details, :link, :lastWatchedOn) = edit;
+  var changed = withType(item, edit.type ?? item.type, today: today, now: now);
+  if (edit.releaseDate case final releaseDate?) {
+    changed = withReleaseDate(changed, releaseDate(), today);
+  }
+  changed = changed.copyWith(
+    title: title == null ? null : _cleanTitle(title),
+    year: edit.year,
+    ratingTenths: edit.ratingTenths,
+    favorite: edit.favorite,
+    note: note == null ? null : () => _cleanNote(note()),
+    details: details == null ? null : () => _blankToNull(details()),
+    link: link == null ? null : () => _clean(link()),
+    lastWatchedOn: lastWatchedOn,
+    releaseHintHidden: edit.releaseHintHidden,
+  );
+  _throwIfAny([
+    ...validateItem(changed, today, before: item),
+    if (item.status == MediaStatus.watched &&
+        changed.lastWatchedOn != item.lastWatchedOn)
+      (field: ItemField.lastWatchedOn, reason: InvalidReason.notApplicable),
+  ]);
+  return changed;
+}
+
+void _throwIfAny(List<InvalidField> problems) {
+  if (problems.isNotEmpty) throw InvalidItemException(problems);
+}
+
+String _cleanTitle(String title) =>
+    title.trim().replaceAll(RegExp(r'\s+'), ' ');
+
+/// Fits [note] into one line.
+String? _cleanNote(String? note) =>
+    _clean(note?.replaceAll(RegExp(r'\s*[\r\n]+\s*'), ' '));
+
+String? _clean(String? text) => _blankToNull(text?.trim());
+
+String? _blankToNull(String? text) =>
+    text == null || text.trim().isEmpty ? null : text;
+
+/// Everything that is wrong with [item], in the order of the fields.
+///
+/// With [before], only what has changed is checked. So a date that is in the
+/// future because the clock was set back does not block other changes.
+List<InvalidField> validateItem(
+  MediaItem item,
+  Day today, {
+  MediaItem? before,
+}) {
+  final found = <InvalidField>[];
+
+  void check<T extends Object>(
+    ItemField field,
+    T? Function(MediaItem item) read,
+    InvalidReason? Function(T value) problem,
+  ) {
+    final value = read(item);
+    if (value == null || before != null && read(before) == value) return;
+    final reason = problem(value);
+    if (reason != null) found.add((field: field, reason: reason));
+  }
+
+  InvalidReason? within(int value, int first, int last) =>
+      value < first || value > last ? InvalidReason.outOfRange : null;
+  // Counts an emoji as one character, not as two.
+  InvalidReason? atMost(String text, int length) =>
+      text.runes.length > length ? InvalidReason.tooLong : null;
+  InvalidReason? year(int value) =>
+      within(value, _firstYear, today.year + _yearsAhead);
+  final isSeries = item.type == MediaType.series;
+
+  check(
+    ItemField.title,
+    (item) => item.title,
+    (title) =>
+        title.isEmpty ? InvalidReason.missing : atMost(title, _titleLength),
+  );
+  check(ItemField.year, (item) => item.year, year);
+  check(
+    ItemField.status,
+    (item) => item.status,
+    (status) =>
+        status.isAllowedFor(item.type) ? null : InvalidReason.notApplicable,
+  );
+  for (final (field, read, other) in [
+    (ItemField.season, (MediaItem item) => item.season, item.episode),
+    (ItemField.episode, (MediaItem item) => item.episode, item.season),
+  ]) {
+    check(
+      field,
+      read,
+      (number) =>
+          isSeries ? within(number, 1, 9999) : InvalidReason.notApplicable,
+    );
+    if (read(item) == null && other != null) {
+      found.add((field: field, reason: InvalidReason.missing));
+    }
+  }
+  check(
+    ItemField.position,
+    (item) => item.positionSeconds,
+    (position) => _hasPosition(item.status)
+        ? within(position, 0, _lastPosition)
+        : InvalidReason.notApplicable,
+  );
+  check(
+    ItemField.rating,
+    (item) => item.ratingTenths,
+    (rating) => within(rating, 0, 100),
+  );
+  check(
+    ItemField.note,
+    (item) => item.note,
+    (note) => atMost(note, _noteLength),
+  );
+  check(
+    ItemField.details,
+    (item) => item.details,
+    (details) => atMost(details, _detailsLength),
+  );
+  check(
+    ItemField.link,
+    (item) => item.link,
+    (link) => _isLink(link) ? atMost(link, _linkLength) : InvalidReason.noLink,
+  );
+  check(
+    ItemField.lastWatchedOn,
+    (item) => item.lastWatchedOn,
+    (day) => day.isAfter(today) ? InvalidReason.inFuture : null,
+  );
+  check(
+    ItemField.releaseDate,
+    (item) => item.releaseDate,
+    (date) => hasReleaseDate(item.status)
+        ? year(date.year)
+        : InvalidReason.notApplicable,
+  );
+  return found;
+}
+
+bool _isLink(String text) {
+  if (RegExp(r'[\x00-\x1f\x7f]').hasMatch(text)) return false;
+  final uri = Uri.tryParse(text);
+  return uri != null &&
+      const {'http', 'https'}.contains(uri.scheme) &&
+      uri.host.isNotEmpty;
+}
+
+bool _hasEpisode(MediaItem item) => item.season != null || item.episode != null;
+
+/// Whether media items with this status wait for something.
+bool hasReleaseDate(MediaStatus status) => const {
+  MediaStatus.watchlist,
+  MediaStatus.awaitingEpisodes,
+}.contains(status);
+
+bool _hasPosition(MediaStatus status) =>
+    !const {MediaStatus.watched, MediaStatus.awaitingEpisodes}.contains(status);
+
+/// Moves [item] to [status] and changes the fields that depend on it
+/// (SPEC.md §2.2).
+///
+/// For [MediaStatus.watched], [lastCompletedOn] is the day of the last viewing.
+MediaItem withStatus(
+  MediaItem item,
+  MediaStatus status, {
+  required Day today,
+  required DateTime now,
+  Day? lastCompletedOn,
+}) {
+  final startsSeries =
+      status == MediaStatus.watching &&
+      item.type == MediaType.series &&
+      !_hasEpisode(item);
+  return item.copyWith(
+    status: status,
+    statusChangedAt: now,
+    season: startsSeries ? () => 1 : null,
+    episode: startsSeries ? () => 1 : null,
+    positionSeconds: startsSeries || !_hasPosition(status) ? () => null : null,
+    lastWatchedOn: switch (status) {
+      MediaStatus.watching => () => today,
+      MediaStatus.watched => () => lastCompletedOn,
+      _ => null,
+    },
+    releaseDate: hasReleaseDate(status) ? null : () => null,
+    releaseHintHidden: hasReleaseDate(status) ? null : false,
+  );
+}
+
+/// Turns [item] into a movie or a series (SPEC.md §2.2).
+MediaItem withType(
+  MediaItem item,
+  MediaType type, {
+  required Day today,
+  required DateTime now,
+}) {
+  if (type == item.type) return item;
+  var changed = item.copyWith(type: type);
+  if (type == MediaType.movie && _hasEpisode(item)) {
+    // The position belongs to the episode.
+    changed = changed.copyWith(
+      season: () => null,
+      episode: () => null,
+      positionSeconds: () => null,
+    );
+  }
+  if (!item.status.isAllowedFor(type)) {
+    return withStatus(changed, MediaStatus.watching, today: today, now: now);
+  }
+  if (type == MediaType.series && item.status == MediaStatus.watching) {
+    return changed.copyWith(
+      season: () => 1,
+      episode: () => 1,
+      positionSeconds: () => null,
+    );
+  }
+  return changed;
+}
+
+/// Sets the release date. On the watchlist, the year follows it as long as
+/// nobody has entered another one (SPEC.md §2.6).
+MediaItem withReleaseDate(MediaItem item, ReleaseDate? date, Day today) {
+  if (date == item.releaseDate) return item;
+  final yearFollows =
+      date != null &&
+      item.status == MediaStatus.watchlist &&
+      (item.year == null || item.year == item.releaseDate?.year);
+  return item.copyWith(
+    releaseDate: () => date,
+    // No hint for something that was already out when it was entered.
+    releaseHintHidden: date != null && date.isReleasedOn(today),
+    year: yearFollows ? () => date.year : null,
+  );
+}

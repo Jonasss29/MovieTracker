@@ -21,6 +21,7 @@ Im Projektordner, unter Windows und Linux gleich:
 | nur einzelne: `rules`, `format`, `analyze`, `core`, `tools`, `app` | `dart run tools/bin/check.dart rules app` |
 | Code formatieren | `dart format app packages tools` |
 | App starten | in `app/`: `flutter run -d windows` oder `-d linux` |
+| unter Windows die aktuelle App bauen und öffnen, auch per Doppelklick | `tools\start.cmd` |
 | App bauen | in `app/`: `flutter build windows` oder `linux` |
 | unter Windows einen Befehl in WSL ausführen, auf einer Kopie | `wsl -- bash -l tools/wsl.sh <Befehl>` |
 

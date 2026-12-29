@@ -7,6 +7,6 @@ import 'package:movietracker_core/movietracker_core.dart';
 /// in for a second app in `data_folder_test.dart`.
 Future<void> main(List<String> args) async {
   DataFolder.open(args.single);
-  stdout.writeln('locked');
+  stdout.writeln(pid);
   await Completer<void>().future.timeout(const Duration(minutes: 1));
 }

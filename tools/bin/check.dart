@@ -5,32 +5,25 @@ library;
 
 import 'dart:io';
 
+import 'package:movietracker_tools/project.dart';
 import 'package:movietracker_tools/rules.dart';
 
 typedef _Result = ({bool passed, String output});
-
-final _root = Directory.fromUri(Platform.script.resolve('../..'));
-final _dart = Platform.resolvedExecutable;
-
-/// The Flutter this Dart belongs to: `bin/cache/dart-sdk/bin/dart`.
-final _flutter = File(_dart).parent.parent.parent.parent.uri
-    .resolve(Platform.isWindows ? 'flutter.bat' : 'flutter')
-    .toFilePath();
 
 const _sources = ['app', 'packages', 'tools'];
 
 final _checks = <String, Future<_Result> Function()>{
   'rules': _checkRules,
-  'format': () => _run(_dart, [
+  'format': () => _run(dart, [
     'format',
     '--output=none',
     '--set-exit-if-changed',
     ..._sources,
   ]),
-  'analyze': () => _run(_dart, ['analyze', '--fatal-infos', ..._sources]),
-  'core': () => _run(_dart, ['test'], 'packages/core'),
-  'tools': () => _run(_dart, ['test'], 'tools'),
-  'app': () => _run(_flutter, ['test', '--no-pub'], 'app'),
+  'analyze': () => _run(dart, ['analyze', '--fatal-infos', ..._sources]),
+  'core': () => _run(dart, ['test'], 'packages/core'),
+  'tools': () => _run(dart, ['test'], 'tools'),
+  'app': () => _run(flutter, ['test', '--no-pub'], 'app'),
 };
 
 Future<void> main(List<String> names) async {
@@ -42,7 +35,7 @@ Future<void> main(List<String> names) async {
   }
 
   // Everything else reads the generated texts, so this cannot run alongside.
-  final texts = await _run(_flutter, ['gen-l10n'], 'app');
+  final texts = await _run(flutter, ['gen-l10n'], 'app');
   if (!texts.passed) {
     stdout.writeln('FAILED gen-l10n\n${texts.output}');
     exit(1);
@@ -76,7 +69,7 @@ Future<_Result> _run(
   final result = await Process.run(
     executable,
     arguments,
-    workingDirectory: _root.uri.resolve(directory).toFilePath(),
+    workingDirectory: root.resolve(directory).toFilePath(),
     runInShell: Platform.isWindows,
   );
   return (
@@ -88,19 +81,17 @@ Future<_Result> _run(
 Future<_Result> _checkRules() async {
   final files = <String, String>{};
   void add(File file) {
-    final path = file.absolute.uri.path.substring(
-      _root.absolute.uri.path.length,
-    );
+    final path = file.absolute.uri.path.substring(root.path.length);
     files[path] = file.readAsStringSync();
   }
 
   for (final name in ['pubspec.yaml', 'pubspec.lock']) {
-    add(File.fromUri(_root.uri.resolve(name)));
+    add(File.fromUri(root.resolve(name)));
   }
-  final overrides = File.fromUri(_root.uri.resolve('pubspec_overrides.yaml'));
+  final overrides = File.fromUri(root.resolve('pubspec_overrides.yaml'));
   if (overrides.existsSync()) add(overrides);
   for (final source in _sources) {
-    _collect(Directory.fromUri(_root.uri.resolve('$source/')), add);
+    _collect(Directory.fromUri(root.resolve('$source/')), add);
   }
 
   final violations = checkFiles(files);

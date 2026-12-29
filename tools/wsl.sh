@@ -7,7 +7,8 @@ cd "$(dirname "$0")/.."
 copy="$HOME/build/movietracker"
 mkdir -p "$copy"
 rsync -a --delete --exclude build --exclude .dart_tool --exclude ephemeral \
-  app packages tools pubspec.yaml pubspec.lock analysis_options.yaml "$copy/"
+  app packages tools pubspec.yaml pubspec.lock analysis_options.yaml LICENSE.md \
+  "$copy/"
 cd "$copy"
 flutter pub get --enforce-lockfile > /dev/null
 exec "$@"

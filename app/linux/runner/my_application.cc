@@ -131,7 +131,7 @@ static void my_application_class_init(MyApplicationClass* klass) {
 
 static void my_application_init(MyApplication* self) {}
 
-MyApplication* my_application_new(const gchar* data_dir) {
+MyApplication* my_application_new(const gchar* data_dir, gboolean self_test) {
   // Set the program name to the application ID, which helps various systems
   // like GTK and desktop environments map this running application to its
   // corresponding .desktop file. This ensures better integration by allowing
@@ -141,7 +141,10 @@ MyApplication* my_application_new(const gchar* data_dir) {
   MyApplication* self = MY_APPLICATION(g_object_new(
       my_application_get_type(), "application-id", APPLICATION_ID, "flags",
       G_APPLICATION_NON_UNIQUE, nullptr));
-  self->dart_entrypoint_arguments = g_new0(char*, 2);
+  self->dart_entrypoint_arguments = g_new0(char*, 3);
   self->dart_entrypoint_arguments[0] = g_strdup(data_dir);
+  if (self_test) {
+    self->dart_entrypoint_arguments[1] = g_strdup("--self-test");
+  }
   return self;
 }

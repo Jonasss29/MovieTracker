@@ -2,6 +2,10 @@
 #include <flutter/flutter_view_controller.h>
 #include <windows.h>
 
+#include <algorithm>
+#include <string>
+#include <vector>
+
 #include "data_dir.h"
 #include "flutter_window.h"
 #include "utils.h"
@@ -22,7 +26,12 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
 
   flutter::DartProject project(L"data");
 
-  project.set_dart_entrypoint_arguments({data_dir});
+  std::vector<std::string> dart_args = {data_dir};
+  const std::vector<std::string> args = GetCommandLineArguments();
+  if (std::find(args.begin(), args.end(), "--self-test") != args.end()) {
+    dart_args.push_back("--self-test");
+  }
+  project.set_dart_entrypoint_arguments(dart_args);
 
   FlutterWindow window(project);
   Win32Window::Point origin(10, 10);

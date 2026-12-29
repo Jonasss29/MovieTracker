@@ -58,6 +58,17 @@ class DataFolder {
     }
   }
 
+  /// Whether the folder at [path] holds more than the lock and the temporary
+  /// files, which every start creates. False if the folder does not exist.
+  static bool holdsData(String path) {
+    final folder = Directory(path);
+    return folder.existsSync() &&
+        folder
+            .listSync(followLinks: false)
+            .map((entry) => entry.path.split(Platform.pathSeparator).last)
+            .any((name) => !const {'.lock', 'runtime'}.contains(name));
+  }
+
   /// Releases the lock.
   void close() {
     _held.remove(_lock);

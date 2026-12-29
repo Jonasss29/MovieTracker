@@ -23,6 +23,7 @@ Im Projektordner, unter Windows und Linux gleich:
 | App starten, Daten liegen dann in `app/build/` | in `app/`: `flutter run -d windows` oder `-d linux` |
 | unter Windows die aktuelle App bauen und öffnen, auch per Doppelklick. Daten bleiben in `.test-artifacts/dev-data/` | `tools\start.cmd` |
 | App bauen | in `app/`: `flutter build windows` oder `linux` |
+| App bauen, prüfen und nach `dist/` packen. Öffnet kurz einige Fenster | `dart run tools/bin/package.dart` |
 | unter Windows einen Befehl in WSL ausführen, auf einer Kopie | `wsl -d Ubuntu-22.04 -- bash -l tools/wsl.sh <Befehl>` |
 
 Was `rules` prüft, steht in `docs/PLAN.md` §6 (Phase 3). Die Liste der erlaubten Pakete in `tools/lib/rules.dart` wird nur nach Freigabe erweitert.
@@ -91,6 +92,8 @@ Für neue Ansichten und alles, was das freigegebene Design nicht abdeckt: mehrer
 
 ## Git
 Gearbeitet wird auf einem Branch je Schritt, zurück nach `main` per Pull Request mit grüner CI und „Rebase and merge“ (s. `docs/PLAN.md`, Zeile „Branches“). Kein direkter Push auf `main`.
+
+**Kürzel** vor jedem Commit und im Titel jedes Pull Requests: `feat` neue Funktion, `fix` Fehler in der App, `test` nur Tests, `docs` nur Doku, `refactor` Umbau ohne neues Verhalten, `build` Bauen und Packen, `ci` nur die CI, `chore` Rest. Dazu der Bereich `core`, `app` oder `tools`, wenn es nur einen betrifft. Commits englisch: `feat(app): add a self-test mode`, Pull Requests deutsch: `build: Packen (Phase 3, Schritt 3)`. Versionsnummern folgen `docs/PLAN.md` §1, nicht den Kürzeln.
 
 ## Privatsphäre
 Keine persönlichen Daten im Repo: keine Namen, keine Benutzerpfade, keine echten E-Mail-Adressen (Commit-Autor = GitHub-noreply-Adresse). Das gilt auch für Pull-Request-Texte, Branch-Namen und Screenshots, die kein Hook prüft. Persönliche Hinweise gehören in `CLAUDE.local.md` (nicht im Repo).

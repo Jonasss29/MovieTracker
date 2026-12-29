@@ -1,6 +1,6 @@
 # MovieTracker – Umsetzungsplan
 
-> Stand: 2026-12-29 · Status: **Phase 3 läuft** (Grundgerüst), Schritte 1 bis 3 von 6 sind erledigt (§6). Phase 1 ist mit der Messung auf dem zweiten Gerät ganz abgeschlossen ([SPIKE-REPORT.md](SPIKE-REPORT.md))
+> Stand: 2026-12-29 · Status: **Phase 3 läuft** (Grundgerüst), Schritte 1 bis 4 von 6 sind erledigt (§6). Phase 1 ist mit der Messung auf dem zweiten Gerät ganz abgeschlossen ([SPIKE-REPORT.md](SPIKE-REPORT.md))
 > Grundlage: das ursprüngliche Projekt-Briefing (nur lokal, nicht Teil des Repos; Verweise wie „Briefing §6“ beziehen sich darauf). Dieser Plan hält fest, was in der Planungsphase zusätzlich entschieden wurde und in welcher Reihenfolge gebaut wird. Wo er vom Briefing abweicht, steht die Begründung dabei.
 > Sprache der Projektdokumente: Deutsch, Bezeichner englisch im Code-Format. Code, Kommentare, Commits: Englisch.
 
@@ -81,7 +81,7 @@ Daten aus einer früheren, privaten Version werden einmalig über einen lokalen 
 `journal_mode = DELETE`: im Ruhezustand nur eine Datei, kein Shared Memory, robust auf exFAT/FAT in VeraCrypt-Containern. Eine Sperrdatei (`data/.lock`) verhindert, dass zwei Instanzen gleichzeitig auf die DB zugreifen. Gesperrt wird sie über das Betriebssystem. Es hebt die Sperre mit dem Ende des Prozesses auf, auch nach einem Absturz. Ob die Datei da ist, sagt deshalb nichts aus.
 
 ### 2.8 Windows-Portabilitätstest automatisiert
-Process Monitor per Kommandozeile (Mitschnitt mit Prozessfilter → CSV → Auswertung) statt Snapshot-Vergleich + manueller Checkliste. Braucht Admin-Rechte.
+Process Monitor per Kommandozeile (Mitschnitt → CSV → Auswertung nur der eigenen Prozesse) statt Snapshot-Vergleich + manueller Checkliste. Braucht Admin-Rechte. Ablauf und Regeln: §6, Phase 3.
 
 ---
 
@@ -213,7 +213,7 @@ Sechs Schritte, jeder ein eigener Pull Request:
 | 1 | Projekt anlegen | `packages/core`, `app/`, `tools/`, Lints, ARB-Dateien, Prüfskript, Tests in der CI | erledigt |
 | 2 | Datenordner | Pfade, `--data-dir`, Umleitung im Runner, Instanzsperre, schlichter Fehlerbildschirm | erledigt |
 | 3 | Packen | zip und tar.gz, Selbsttest-Modus, Prüfung der Artefakte auf lokale Pfade | erledigt |
-| 4 | Portabilitätstests | Linux mit `bwrap` und `strace`, Windows mit Process Monitor, lokal und in der CI | offen |
+| 4 | Portabilitätstests | Linux mit `bwrap` und `strace`, Windows mit Process Monitor, lokal und in der CI | erledigt |
 | 5 | Datenbank im Kern | Schema, Migrationen, Kommandos, öffnen mit und ohne Schlüssel, Einhüllen | offen |
 | 6 | Erster Durchstich | einen Eintrag anlegen und anzeigen, im gepackten Stand. Dazu die Schrift und die Tests mit der Pseudo-Sprache | offen |
 
@@ -221,6 +221,14 @@ Sechs Schritte, jeder ein eigener Pull Request:
 - **Lokale Pfade:** Alle Dateien werden nach Pfaden des Rechners durchsucht, der gebaut hat. Persönliche Daten kennt der Rechner der CI nicht, und aus dem Repo halten sie die Hooks fern.
 - **VC++-Laufzeit:** Sie fehlt auf manchen Windows-Rechnern und steckt deshalb in der `.exe`. Braucht eine Datei sie trotzdem, muss sie im Paket liegen.
 - **Start:** normal, mit eigenem, ungültigem und nicht beschreibbarem Datenordner, mit einem Ordner voller Daten, als zweite App und nach einem Absturz. Damit ist auch der Runner getestet. Bis auf den laufenden ersten Start benutzt das den Selbsttest (SPEC.md §12.1).
+
+**Portabilitätstest** (`dart run tools/bin/portability.dart`): entpackt das Archiv aus `dist/` und spielt alle Startfälle von oben noch einmal durch, diesmal unter Beobachtung. Die App darf nur ihren Datenordner ändern, auch nicht `app-windows/` oder `app-linux/`, und das Netz nicht benutzen.
+- **Linux:** `strace` zeichnet jeden Zugriff auf. In einem zweiten Durchgang macht `bwrap` alles außer den Datenordnern schreibgeschützt, und die App muss trotzdem laufen.
+- **Windows:** Process Monitor zeichnet auf. Nur er läuft mit Admin-Rechten. Der Mitschnitt enthält auch andere Programme und wird sofort nach der Auswertung gelöscht.
+- **Gescheiterte Versuche zählen mit**, denn auf einem anderen Rechner könnten sie gelingen. Ebenso das Öffnen zum Schreiben, weil Windows Änderungen über den Arbeitsspeicher nicht einzeln meldet.
+- **Ausnahmen** gibt es nur für die drei Stellen unter Windows, die in SECURITY-CONCEPT.md §5.3 stehen. Der Test nennt sie in jedem Ergebnis. Die Liste in `tools/lib/changes.dart` wird nur nach Freigabe erweitert.
+- **Gegenprobe:** In jedem Lauf ändert ein Hilfsprogramm absichtlich etwas Verbotenes. Fehlt das in der Aufzeichnung, ist der Test rot.
+- **Process Monitor in der CI** kommt bei jedem Lauf frisch von Microsoft, weil es dort nur die neueste Version gibt und sie nicht weitergegeben werden darf. Gestartet wird er nur mit gültiger Signatur von Microsoft. Ist der Download gestört, ist die CI rot.
 
 **Einen Stand vor dem Merge ausprobieren:** Die CI hängt das Archiv für 3 Tage an den Lauf des Pull Requests. Das Repo ist öffentlich, angemeldete GitHub-Nutzer können es laden. Deshalb geschieht das erst nach der Prüfung auf lokale Pfade.
 
@@ -299,6 +307,7 @@ Ideen nach 1.0, noch nicht entschieden:
 |---|---|---|
 | SQLCipher unter Linux nur als Systembibliothek | App startet auf fremden Rechnern nicht | **Im Spike ausgeräumt:** Bibliothek wird mitgeliefert, Rückfallebene nicht nötig |
 | glibc-Version des Linux-Builds | läuft nicht auf älteren Distros | Release-Build auf Ubuntu 22.04 in der CI |
+| GitHub schaltet Ubuntu 22.04 in der CI am 17.04.2027 ab, mit Ausfällen ab dem 23.03.2027 ([Ankündigung](https://github.com/actions/runner-images/issues/14254)) | CI unter Linux rot, kein Merge möglich | eigener Pull Request bis Mitte März 2027, voraussichtlich Ubuntu 22.04 als Container auf einem neueren System. `bwrap` und `strace` brauchen dort vermutlich zusätzliche Rechte |
 | Grafiktreiber schreibt Caches nach `%LOCALAPPDATA%` | Regel „nur im App-Ordner schreiben“ nicht voll erreichbar | Im Spike bestätigt (AMD), dazu ein Registry-Eintrag mit dem Pfad der `.exe`. Als Grenze dokumentiert (SECURITY-CONCEPT.md §5.3) |
 | Argon2id in reinem Dart zu langsam | Entsperren dauert mehrere Sekunden | Im Spike bestätigt (über 2 s bei 256 MiB). Deshalb natives `sodium` in eigenem Isolate |
 | Virenscanner hält das Update für schädlich, weil ein unsigniertes Programm sich selbst ersetzt | Update scheitert, Fehlalarm | mit Defender testen; Tausch von Hand bleibt möglich und wird dann erklärt |

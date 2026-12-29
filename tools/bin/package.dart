@@ -12,32 +12,27 @@ import 'package:movietracker_tools/package_content.dart';
 import 'package:movietracker_tools/project.dart';
 import 'package:movietracker_tools/start_checks.dart';
 
-final _platform = Platform.isWindows ? 'windows' : 'linux';
-
 Future<void> main() async {
-  final name = 'MovieTracker-${_version()}-$_platform-x64';
-  final archiveName = Platform.isWindows ? '$name.zip' : '$name.tar.gz';
-  final result = File.fromUri(root.resolve('dist/$archiveName'));
-  if (result.existsSync()) result.deleteSync();
+  if (packedApp.existsSync()) packedApp.deleteSync();
 
   // Flutter leaves files of earlier builds in its output.
-  final bundle = _emptyFolder(
+  final bundle = emptyFolder(
     Platform.isWindows
         ? 'app/build/windows/x64/runner/Release/'
         : 'app/build/linux/x64/release/bundle/',
   );
   final build = await Process.start(
     flutter,
-    ['build', _platform, '--release'],
+    ['build', platform, '--release'],
     workingDirectory: root.resolve('app').toFilePath(),
     mode: ProcessStartMode.inheritStdio,
     runInShell: Platform.isWindows,
   );
   if (await build.exitCode != 0) exit(1);
 
-  final work = _emptyFolder('app/build/package/');
+  final work = emptyFolder('app/build/package/');
   final app = Directory.fromUri(
-    work.uri.resolve('content/MovieTracker/app-$_platform/'),
+    work.uri.resolve('content/MovieTracker/app-$platform/'),
   )..createSync(recursive: true);
   _copy(bundle, app);
   // Inside of the app folder, so that an update replaces it as well.
@@ -54,9 +49,10 @@ Future<void> main() async {
   }
   stdout.writeln('ok     content');
 
+  final archiveName = packedApp.uri.pathSegments.last;
   final archive = File.fromUri(work.uri.resolve(archiveName));
   pack(app.parent.parent, 'MovieTracker', archive);
-  final unpacked = Directory.fromUri(work.uri.resolve('Für Größe & 100 % 映画/'))
+  final unpacked = Directory.fromUri(work.uri.resolve('$difficultName/'))
     ..createSync();
   unpack(archive, unpacked);
   try {
@@ -65,25 +61,10 @@ Future<void> main() async {
     exit(1);
   }
 
-  result.parent.createSync();
-  archive.renameSync(result.path);
-  final megabytes = (result.lengthSync() / 1e6).toStringAsFixed(1);
+  packedApp.parent.createSync();
+  archive.renameSync(packedApp.path);
+  final megabytes = (packedApp.lengthSync() / 1e6).toStringAsFixed(1);
   stdout.writeln('Packed: dist/$archiveName ($megabytes MB)');
-}
-
-String _version() => RegExp(r'^version: (\S+)$', multiLine: true).firstMatch(
-  File.fromUri(root.resolve('app/pubspec.yaml')).readAsStringSync(),
-)![1]!;
-
-Directory _emptyFolder(String path) {
-  final folder = Directory.fromUri(root.resolve(path));
-  try {
-    if (folder.existsSync()) folder.deleteSync(recursive: true);
-  } on FileSystemException catch (error) {
-    stdout.writeln('Is the app still running? $error');
-    exit(1);
-  }
-  return folder..createSync(recursive: true);
 }
 
 void _copy(Directory source, Directory target) {

@@ -51,6 +51,7 @@ void main() {
           r'C:\b\s\w\ir\x\w\flutter_windows.dll.pdb',
           r'C:\fakepath',
           r'D:\a\sqlite3.dart\sqlite3.dart\openssl-src\crypto\init.c',
+          r'C:\Users\RUNNER~1\AppData\Local\Temp\compile-openssl1a\init.c',
         ]) {
           expect(findLocalPaths(utf8.encode(text)), isEmpty, reason: text);
         }

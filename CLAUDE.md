@@ -24,6 +24,7 @@ Im Projektordner, unter Windows und Linux gleich:
 | unter Windows die aktuelle App bauen und öffnen, auch per Doppelklick. Daten bleiben in `.test-artifacts/dev-data/` | `tools\start.cmd` |
 | App bauen | in `app/`: `flutter build windows` oder `linux` |
 | App bauen, prüfen und nach `dist/` packen. Öffnet kurz einige Fenster | `dart run tools/bin/package.dart` |
+| Portabilitätstest mit der gepackten App. Öffnet kurz einige Fenster, fragt unter Windows einmal nach Admin-Rechten | `dart run tools/bin/portability.dart` |
 | unter Windows einen Befehl in WSL ausführen, auf einer Kopie | `wsl -d Ubuntu-22.04 -- bash -l tools/wsl.sh <Befehl>` |
 
 Was `rules` prüft, steht in `docs/PLAN.md` §6 (Phase 3). Die Liste der erlaubten Pakete in `tools/lib/rules.dart` wird nur nach Freigabe erweitert.
@@ -82,7 +83,7 @@ Ein Schritt = ein Branch = ein Pull Request.
 8. **Ehrlich melden**, was geprüft wurde, was nicht und was fehlgeschlagen ist.
 
 ### Wann ein Pull Request fertig ist
-- Die CI ist grün. Sobald es sie gibt (Phase 3, Schritt 4), gehören die Portabilitätstests dazu, lokal laufen sie nach größeren Schritten und vor jedem Release.
+- Die CI ist grün, einschließlich der Portabilitätstests. Lokal laufen sie auf beiden Systemen nach größeren Schritten und vor jedem Release.
 - Neues Verhalten hat Tests, auch jede Umstellung des Datenbankformats. Reine Doku braucht keine.
 - Die Dokumente sind nachgezogen (Punkt 7).
 - Der Text nennt, was geprüft wurde und was nicht.

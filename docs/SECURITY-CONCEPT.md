@@ -82,7 +82,7 @@ Beim ersten Start fragt die App, ob die Daten mit einem Passwort geschützt werd
 | Logs | Standardmäßig aus; nur feste Event-Codes ohne Inhalte; liegen in der DB |
 | Kein Netzwerk ohne ausdrückliche Aktion | Keine Telemetrie, keine Crash-Reports, keine Abfragen im Hintergrund. Einzige Online-Funktion in 1.0 ist das Update (§4.10): Suche und Download jeweils erst nach Zustimmung. Spätere Online-Funktionen (z. B. Metadaten, PLAN §3.4) ebenfalls nur auf ausdrückliche Aktion |
 | Neutraler Fenstertitel | Nie den geöffneten Titel anzeigen |
-| Nachweis | Portabilitätstests (Linux: `bwrap` + `strace`, Windows: Process Monitor) in CI und vor jedem Release |
+| Nachweis | Portabilitätstests (Linux: `bwrap` + `strace`, Windows: Process Monitor) in CI und vor jedem Release. Ausgenommen sind nur die Grafiktreiber von AMD und `bam` aus §5.3 |
 
 ### 4.3 Zwischenablage
 
@@ -198,7 +198,7 @@ Ablauf aus Sicht des Nutzers: [SPEC.md](../SPEC.md) §12.2.
 ### 5.3 Spuren auf fremden Rechnern
 | Risiko | Erklärung | Umgang |
 |---|---|---|
-| Prefetch, UserAssist, Jump Lists, Shell-History, `bam`, Programminventar | Zeigen, dass MovieTracker gestartet wurde (kein Inhalt) | akzeptiert (App-Name unkritisch) |
+| Prefetch, UserAssist, Jump Lists, Shell-History, `bam`, `MuiCache`, Programminventar | Zeigen, dass MovieTracker gestartet wurde (kein Inhalt) | akzeptiert (App-Name unkritisch) |
 | Grafiktreiber-Caches | Windows: AMD-Treiber legt einen Shader-Cache in `%LOCALAPPDATA%\AMD\DxCache` ab (kein Inhalt), nicht umleitbar. NVIDIA und Intel ungeprüft. Linux: umleitbar | dokumentieren |
 | Grafiktreiber-Einträge in der Registry | AMD-Treiber speichert bei jedem Start den vollen Pfad der `.exe` unter `HKCU\Software\AMD\HKIDs` (kein Inhalt), nicht umleitbar | dokumentieren |
 | Fremde Zwischenablage-Manager | Halten sich nicht zwingend an die Hinweise (§4.3), v. a. unter Linux | automatisches Leeren; dokumentieren |
@@ -228,7 +228,7 @@ Ablauf aus Sicht des Nutzers: [SPEC.md](../SPEC.md) §12.2.
 ---
 
 ## 6. Nachweise (Tests)
-- **Portabilitätstests** Linux/Windows: kein Schreibzugriff außerhalb des App-Ordners
+- **Portabilitätstests** Linux/Windows: keine Änderung außerhalb des Datenordners und kein Netzzugriff, auch kein gescheiterter Versuch. Eine Gegenprobe zeigt in jedem Lauf, dass Verstöße auffallen
 - **Paket-Prüfung**: keine Pfade des Rechners, der gebaut hat, in der fertigen App. Sie startet aus dem gepackten Archiv, und der Selbsttest lehnt Ordner mit Daten ab
 - **Klartext-Test**: Canary-Strings → Verschlüsselung an → keine Canaries in `data/`, auch nicht in Sicherungen
 - **Entfernen-Test**: Eintrag endgültig entfernen → seine Inhalte stehen auch in der unverschlüsselten Datenbankdatei nicht mehr

@@ -9,3 +9,10 @@ workspace:
   - packages/core
   - app
   - tools
+
+# Prebuilt SQLCipher instead of plain SQLite. Has to stand here, because the
+# build only reads the pubspec.yaml of the workspace.
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlcipher4

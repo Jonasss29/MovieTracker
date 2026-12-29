@@ -6,7 +6,14 @@ library;
 /// Direct dependencies approved one by one. Only the owner extends this list.
 const allowedPackages = <String, Set<String>>{
   'pubspec.yaml': {},
-  'packages/core/pubspec.yaml': {'flutter_lints', 'test'},
+  'packages/core/pubspec.yaml': {
+    'build_runner',
+    'drift',
+    'drift_dev',
+    'flutter_lints',
+    'sqlite3',
+    'test',
+  },
   'app/pubspec.yaml': {
     'flutter',
     'flutter_lints',

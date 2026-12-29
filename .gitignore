@@ -20,6 +20,9 @@ build/
 **/windows/flutter/ephemeral/
 coverage/
 
+# Generated from the ARB files by `flutter gen-l10n`
+/app/lib/l10n/generated/
+
 # Packaging output
 /dist/
 

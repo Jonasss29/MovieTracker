@@ -1,0 +1,27 @@
+name: movietracker
+description: Portable tracker for movies and series.
+publish_to: none
+version: 0.0.0
+resolution: workspace
+
+environment:
+  sdk: ^3.13.7
+  # Has to match FLUTTER_VERSION in .github/workflows/ci.yml.
+  flutter: 3.47.8
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: 0.20.3
+  movietracker_core:
+    path: ../packages/core
+
+dev_dependencies:
+  flutter_lints: 6.0.0
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  generate: true

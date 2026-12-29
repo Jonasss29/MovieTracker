@@ -1,0 +1,11 @@
+name: movietracker_workspace
+publish_to: none
+
+environment:
+  sdk: ^3.13.7
+
+# One shared pubspec.lock for all parts.
+workspace:
+  - packages/core
+  - app
+  - tools

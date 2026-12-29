@@ -10,7 +10,21 @@ Portabler Tracker für Filme und Serien (Flutter, Windows und Linux).
 | Entscheidungen, Phasen, offene Punkte | `docs/PLAN.md` |
 
 Projektdokumente und Pull Requests auf Deutsch, Bezeichner englisch im Code-Format. Code, Kommentare, Commits: Englisch.
-Die Befehle zum Bauen und Testen kommen in Phase 3 dazu, sobald es das Projekt gibt.
+
+## Befehle
+Im Projektordner, unter Windows und Linux gleich:
+
+| Zweck | Befehl |
+|---|---|
+| Pakete holen, nach dem Klonen und nach Änderungen an einer `pubspec.yaml` | `flutter pub get` |
+| **Alle Prüfungen**, dieselben wie in der CI | `dart run tools/bin/check.dart` |
+| nur einzelne: `rules`, `format`, `analyze`, `core`, `tools`, `app` | `dart run tools/bin/check.dart rules app` |
+| Code formatieren | `dart format app packages tools` |
+| App starten | in `app/`: `flutter run -d windows` oder `-d linux` |
+| App bauen | in `app/`: `flutter build windows` oder `linux` |
+| unter Windows einen Befehl in WSL ausführen, auf einer Kopie | `wsl -- bash -l tools/wsl.sh <Befehl>` |
+
+Was `rules` prüft, steht in `docs/PLAN.md` §6 (Phase 3). Die Liste der erlaubten Pakete in `tools/lib/rules.dart` wird nur nach Freigabe erweitert.
 
 ## Harte Regeln
 Nicht verhandelbar. Abweichen nur, wenn der Nutzer es ausdrücklich entscheidet. Die Gründe stehen in den genannten Abschnitten.
@@ -42,13 +56,13 @@ Nicht verhandelbar. Abweichen nur, wenn der Nutzer es ausdrücklich entscheidet.
 4. **Keine Texte im Code**, nur über ARB-Dateien. **Keine Farben und anderen Werte des Designs direkt im Widget**, nur über Design-Tokens (PLAN §3.5).
 
 ## Projektstruktur
-Entsteht in Phase 3 (PLAN §2.3).
+Begründung: PLAN §2.3. Alle Teile teilen sich eine `pubspec.lock` und eine `analysis_options.yaml` im Projektordner.
 
 | Ordner | Inhalt |
 |---|---|
 | `packages/core/` | reines Dart: Fachlogik, Datenbank, Kommandos, Import und Export, Verschlüsselung |
 | `app/` | Oberfläche in Flutter, nativer Startcode (Runner) für Windows und Linux |
-| `tools/` | Skripte: Packen, Portabilitätstests, Prüfung der Regeln |
+| `tools/` | Skripte: Prüfung der Regeln, Packen, Portabilitätstests |
 | `docs/` | Plan, Sicherheitskonzept, Design |
 
 In der fertigen App liegt `data/` **neben** `app-windows/` und `app-linux/`. Nicht verwechseln: Flutter legt in jedem Build einen eigenen Ordner `data/` an.
@@ -66,7 +80,7 @@ Ein Schritt = ein Branch = ein Pull Request.
 8. **Ehrlich melden**, was geprüft wurde, was nicht und was fehlgeschlagen ist.
 
 ### Wann ein Pull Request fertig ist
-- Die CI ist grün. Ab Phase 3 gehören die Portabilitätstests dazu, lokal laufen sie nach größeren Schritten und vor jedem Release.
+- Die CI ist grün. Sobald es sie gibt (Phase 3, Schritt 4), gehören die Portabilitätstests dazu, lokal laufen sie nach größeren Schritten und vor jedem Release.
 - Neues Verhalten hat Tests, auch jede Umstellung des Datenbankformats. Reine Doku braucht keine.
 - Die Dokumente sind nachgezogen (Punkt 7).
 - Der Text nennt, was geprüft wurde und was nicht.

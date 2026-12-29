@@ -1,6 +1,6 @@
 # MovieTracker – Umsetzungsplan
 
-> Stand: 2026-12-29 · Status: **Phase 2 abgeschlossen**. Design ([design/DESIGN.md](design/DESIGN.md)), Verhalten ([SPEC.md](../SPEC.md)) und Regeln ([CLAUDE.md](../CLAUDE.md)) stehen. Als Nächstes folgt Phase 3 (Grundgerüst). Davor fehlt noch die Messung auf dem zweiten Gerät aus Phase 1 (bisherige Ergebnisse: [SPIKE-REPORT.md](SPIKE-REPORT.md))
+> Stand: 2026-12-29 · Status: **Phase 3 läuft** (Grundgerüst), Schritt 1 von 6 ist erledigt (§6). Aus Phase 1 fehlt noch die Messung auf dem zweiten Gerät. Sie wird spätestens vor Phase 6 nachgeholt, möglichst schon vor Schritt 5 (bisherige Ergebnisse: [SPIKE-REPORT.md](SPIKE-REPORT.md))
 > Grundlage: das ursprüngliche Projekt-Briefing (nur lokal, nicht Teil des Repos; Verweise wie „Briefing §6“ beziehen sich darauf). Dieser Plan hält fest, was in der Planungsphase zusätzlich entschieden wurde und in welcher Reihenfolge gebaut wird. Wo er vom Briefing abweicht, steht die Begründung dabei.
 > Sprache der Projektdokumente: Deutsch, Bezeichner englisch im Code-Format. Code, Kommentare, Commits: Englisch.
 
@@ -176,7 +176,7 @@ Nach jeder Phase und innerhalb der Phasen 3–7 nach jedem größeren Schritt: a
 - Git für dieses Repo: `user.name` = GitHub-Benutzername, `user.email` = GitHub-noreply-Adresse; auf GitHub „Keep my email address private“ und „Block command line pushes that expose my email“ aktivieren
 - **Lokale Hooks** `pre-commit` + `commit-msg` (liegen in `.git/hooks`, werden nicht versioniert, Muster in `.git/hooks/privacy-patterns`): brechen den Commit ab, wenn der volle Name oder die echte E-Mail-Adresse in Dateinamen, geänderten Inhalten (auch binär), Autor/Committer oder der Commit-Message vorkommt
 - Veröffentlichung vorbereiten: `LICENSE.md`, zweisprachige `README.md`, Dokumente geprüft. Dann schaltet der Nutzer das Repo selbst auf öffentlich; danach Branch-Schutz für `main`, nur „Rebase and merge“, Secret Scanning, Issues aus
-- Release-Builds entstehen nur in der CI, nicht lokal (Flutter/Dart können Build-Pfade in Binaries einbetten, z. B. in Stacktraces oder Debug-Infos). Ausnahme: lokale Builds zum Messen, sie werden nie weitergegeben. Prüfung der Artefakte s. Phase 3
+- Release-Builds entstehen nur in der CI, nicht lokal (Flutter/Dart können Build-Pfade in Binaries einbetten, z. B. in Stacktraces oder Debug-Infos). Ausnahme: lokale Builds zum Messen und Ausprobieren, sie werden nie weitergegeben. Prüfung der Artefakte s. Phase 3
 
 **Abnahme:** `flutter doctor` grün für Windows (Host) und Linux (WSL); CI läuft auf einem leeren Projekt durch.
 
@@ -195,7 +195,7 @@ Drei Pull Requests in dieser Reihenfolge. Das Design kommt zuerst, weil Screens 
 
 1. **Design:** klickbare Mockups nach §3, jeweils gegen die Prüffälle aus §3.1. Eine Entscheidung je Runde: Hauptfenster → Trennung Filme/Serien → Eintrag (Detail, Bearbeiten, Schnellerfassung) → Erscheinungstermine → Optik → Gegenprobe in Flutter als Wegwerf-App auf dem Branch `spike/phase-2-design` (wird nie gemergt). **Erledigt**, Ergebnis in [design/DESIGN.md](design/DESIGN.md)
 2. **`SPEC.md`:** Datenmodell, Screens, Abläufe, Settings, Fehlerverhalten. **Erledigt**, Ergebnis in [SPEC.md](../SPEC.md)
-3. **`CLAUDE.md`:** harte Regeln, Projektstruktur, wann ein Pull Request fertig ist. Die Befehle folgen in Phase 3, sobald es das Projekt gibt. **Erledigt**, Ergebnis in [CLAUDE.md](../CLAUDE.md)
+3. **`CLAUDE.md`:** harte Regeln, Projektstruktur, wann ein Pull Request fertig ist. **Erledigt**, Ergebnis in [CLAUDE.md](../CLAUDE.md)
 
 Einstellungen, Einrichtungsassistent, Sperrbildschirm und Import/Export werden in Phase 2 nur in der SPEC beschrieben. Ihre Mockups entstehen im gewählten Stil vor Phase 5 bzw. 6.
 
@@ -206,6 +206,19 @@ Mockups sind HTML-Dateien und bleiben lokal. Nur das gewählte Design liegt in `
 ### Phase 3 – Grundgerüst
 Monorepo (`core`, `app`, `tools`), Lints, l10n, Datenordner, Runner-Umleitung, Instanzsperre, Schreib-Kommandos, DB öffnen mit/ohne Schlüssel + Einhüllen, Migrationen, Selbsttest-Modus, **Packaging-Skripte**, Portabilitätstests (lokal + CI), Prüfung der gepackten Artefakte auf eingebettete lokale Pfade und persönliche Daten. Dazu die Befehle zum Bauen und Testen in `CLAUDE.md`.
 
+Sechs Schritte, jeder ein eigener Pull Request:
+
+| | Schritt | Inhalt | Stand |
+|---|---|---|---|
+| 1 | Projekt anlegen | `packages/core`, `app/`, `tools/`, Lints, ARB-Dateien, Prüfskript, Tests in der CI | erledigt |
+| 2 | Datenordner | Pfade, `--data-dir`, Umleitung im Runner, Instanzsperre | offen |
+| 3 | Packen | zip und tar.gz, Selbsttest-Modus, Prüfung der Artefakte auf lokale Pfade | offen |
+| 4 | Portabilitätstests | Linux mit `bwrap` und `strace`, Windows mit Process Monitor, lokal und in der CI | offen |
+| 5 | Datenbank im Kern | Schema, Migrationen, Kommandos, öffnen mit und ohne Schlüssel, Einhüllen | offen |
+| 6 | Erster Durchstich | einen Eintrag anlegen und anzeigen, im gepackten Stand. Dazu die Schrift und die Tests mit der Pseudo-Sprache | offen |
+
+**Einen Stand vor dem Merge ausprobieren:** Ab Schritt 3 hängt die CI das gepackte Ergebnis für kurze Zeit an den Lauf des Pull Requests. Vorher nicht: Das Repo ist öffentlich, angemeldete GitHub-Nutzer können es laden. Deshalb muss zuerst die Prüfung auf lokale Pfade laufen.
+
 **Regeln, die Werkzeuge prüfen.** Jeder Verstoß macht die CI rot:
 
 | Regel | Geprüft durch |
@@ -213,14 +226,14 @@ Monorepo (`core`, `app`, `tools`), Lints, l10n, Datenordner, Runner-Umleitung, I
 | kein `print` | Lint `avoid_print` |
 | Oberfläche schreibt nur über die Kommandos | `packages/core` gibt die Datenbank nicht nach außen, Lint `implementation_imports` verbietet den Umweg |
 | Kern ohne Flutter | `packages/core` hängt nicht von Flutter ab, seine Tests laufen mit `dart test` |
-| nur freigegebene Pakete | Prüfskript: Liste der erlaubten direkten Pakete |
+| nur freigegebene Pakete | Prüfskript: Liste der erlaubten direkten Pakete. Alle Pakete kommen von pub.dev oder aus Flutter, Ersetzen (`dependency_overrides`) ist verboten |
 | kein `path_provider`, kein `shared_preferences` | Prüfskript über `pubspec.lock`, damit auch indirekt nicht |
-| kein `debugPrint` | Prüfskript |
+| auch sonst keine Ausgabe auf der Konsole, z. B. `debugPrint` oder `stdout` | Prüfskript |
 | keine Texte im Code | Prüfskript, dazu Tests mit der Pseudo-Sprache (§3.5) |
 | keine Farben direkt im Widget | Prüfskript |
 | Zwischenablage und Netz nur an je einer Stelle | Prüfskript |
 
-Das Prüfskript liegt in `tools/` und braucht kein zusätzliches Paket. Es sucht nach Mustern im Code und findet deshalb nicht jeden Umweg.
+Die Lints, die eine dieser Regeln sichern, lassen sich im Code nicht abschalten, auch das prüft das Skript. Es liegt in `tools/` und braucht kein zusätzliches Paket. Es sucht nach Mustern im Code und findet deshalb nicht jeden Umweg.
 
 **Abnahme:** gepacktes zip/tar.gz kann einen Eintrag anlegen und anzeigen; beide Portabilitätstests grün; Artefakte frei von lokalen Pfaden.
 
@@ -289,11 +302,10 @@ Ideen nach 1.0, noch nicht entschieden:
 
 ## 8. Noch offen (wird in späteren Phasen geklärt)
 
-- Weitere Pakete → jedes einzeln zur Freigabe (`CLAUDE.md`, Harte Regeln). Freigegeben sind `sqlite3`, `drift` und `sodium` (SPIKE-REPORT.md §6). Als Nächstes stehen `drift_dev` und `build_runner` an, voraussichtlich auch `flutter_lints`, `intl` und `test` (Phase 3)
-- Argon2id-Parameter → nach der Messung auf dem zweiten Gerät
+- Weitere Pakete → jedes einzeln zur Freigabe (`CLAUDE.md`, Harte Regeln). Freigegeben sind `sqlite3`, `drift` und `sodium` (SPIKE-REPORT.md §6), dazu `intl` für die App sowie `flutter_lints` und `test` nur für die Entwicklung. `test` bleibt bei 1.31.1, neuere Versionen passen nicht zu Flutter 3.47.8. Als Nächstes stehen `drift_dev` und `build_runner` an (Phase 3, Schritt 5)
+- Argon2id-Parameter → nach der Messung auf dem zweiten Gerät, spätestens vor Phase 6. Bis dahin gelten die vorläufigen Werte. Sie stehen je Datenbank in `bootstrap.json`, eine spätere Änderung betrifft also nur neue Schlüssel
 - Anzeige der Bewertung (0,1er / 0,5er / Sterne) → nach ersten Erfahrungen mit der App
 - Ob wenige Bildvergleiche (6–8 Bilder, nur auf einem System in der CI) vor ungewollten Änderungen am Aussehen warnen → Phase 4
-- Wie ein Stand vor dem Merge getestet wird, wenn Release-Builds nur in der CI entstehen → bis Phase 3
 - Ab welcher Version Updates keine Daten mehr verlieren dürfen, und ob Datenbanken veröffentlichter Versionen als Testdaten aufgehoben werden → vor der ersten 0.x-Version
 - Update: Signaturprüfung mit `sodium`, SHA-256 und Entpacken mit den Mitteln von Dart ausprobieren. Klappt das nicht ohne neues Paket, einzeln zur Freigabe → vor Phase 7
 - Laufzeit aller Tests: erst messen, dann über Abkürzungen entscheiden. Bis dahin gilt §6

@@ -11,12 +11,13 @@ G_DECLARE_FINAL_TYPE(MyApplication,
 
 /**
  * my_application_new:
- * @data_dir: the data folder, the only argument for the Dart side.
+ * @data_dir: the data folder, handed to the Dart side.
+ * @self_test: whether the Dart side also gets the option --self-test.
  *
  * Creates a new Flutter-based application.
  *
  * Returns: a new #MyApplication.
  */
-MyApplication* my_application_new(const gchar* data_dir);
+MyApplication* my_application_new(const gchar* data_dir, gboolean self_test);
 
 #endif  // FLUTTER_MY_APPLICATION_H_

@@ -98,6 +98,16 @@ void main() {
     );
   });
 
+  test('knows whether there is any data', () {
+    expect(DataFolder.holdsData(data), isFalse);
+
+    DataFolder.open(data).close();
+    expect(DataFolder.holdsData(data), isFalse);
+
+    File(inData('movietracker.db')).createSync();
+    expect(DataFolder.holdsData(data), isTrue);
+  });
+
   test('reports an invalid path', () {
     data = '';
 

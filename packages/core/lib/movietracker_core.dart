@@ -3,7 +3,12 @@ library;
 
 export 'src/data_folder.dart';
 export 'src/dates.dart';
+export 'src/item_input.dart';
+export 'src/item_rules.dart'
+    show InvalidField, InvalidItemException, InvalidReason, ItemField;
 export 'src/media_item.dart';
+export 'src/media_library.dart';
 export 'src/media_status.dart';
 export 'src/media_type.dart';
+export 'src/storage_exception.dart' show StorageException, StorageProblem;
 export 'src/viewing.dart';

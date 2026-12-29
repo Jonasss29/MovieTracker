@@ -1,0 +1,11 @@
+targets:
+  $default:
+    builders:
+      drift_dev:
+        options:
+          # A second API for queries that nobody uses here.
+          generate_manager: false
+      source_gen:combining_builder:
+        options:
+          build_extensions:
+            "^lib/src/database/{{}}.dart": "lib/src/database/generated/{{}}.g.dart"

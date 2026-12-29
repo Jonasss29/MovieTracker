@@ -13,6 +13,7 @@ typedef _Result = ({bool passed, String output});
 const _sources = ['app', 'packages', 'tools'];
 
 final _checks = <String, Future<_Result> Function()>{
+  'generated': _checkGenerated,
   'rules': _checkRules,
   'format': () => _run(dart, [
     'format',
@@ -34,18 +35,21 @@ Future<void> main(List<String> names) async {
     exit(64);
   }
 
-  // Everything else reads the generated texts, so this cannot run alongside.
-  final texts = await _run(flutter, ['gen-l10n'], 'app');
+  final chosen = names.isEmpty ? _checks.keys.toSet() : names.toSet();
+  Future<bool> report(String name) => _report(name, _checks[name]!);
+
+  // Everything else reads the generated files, so this cannot run alongside.
+  final (texts, generated) = await (
+    _run(flutter, ['gen-l10n'], 'app'),
+    chosen.remove('generated') ? report('generated') : Future.value(true),
+  ).wait;
   if (!texts.passed) {
     stdout.writeln('FAILED gen-l10n\n${texts.output}');
     exit(1);
   }
 
-  final results = await Future.wait([
-    for (final name in names.isEmpty ? _checks.keys : names.toSet())
-      _report(name, _checks[name]!),
-  ]);
-  if (results.contains(false)) exit(1);
+  final results = await Future.wait(chosen.map(report));
+  if (!generated || results.contains(false)) exit(1);
 }
 
 Future<bool> _report(String name, Future<_Result> Function() check) async {
@@ -75,6 +79,27 @@ Future<_Result> _run(
   return (
     passed: result.exitCode == 0,
     output: '${result.stdout}${result.stderr}',
+  );
+}
+
+/// Generates the code for the database again. It is part of the repository,
+/// because the first run takes half a minute.
+Future<_Result> _checkGenerated() async {
+  final file = File.fromUri(
+    root.resolve('packages/core/lib/src/database/generated/database.g.dart'),
+  );
+  final before = file.existsSync() ? file.readAsStringSync() : '';
+  // Compiling the generator ahead of time would take longer than it saves.
+  final result = await _run(dart, [
+    'run',
+    'build_runner',
+    'build',
+    '--force-jit',
+  ], 'packages/core');
+  if (!result.passed || file.readAsStringSync() == before) return result;
+  return (
+    passed: false,
+    output: 'database.g.dart was out of date. It is updated now, commit it.',
   );
 }
 

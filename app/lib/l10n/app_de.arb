@@ -1,0 +1,7 @@
+{
+  "@@locale": "de",
+  "underConstruction": "Hier entsteht MovieTracker.",
+  "@underConstruction": {
+    "description": "Placeholder of the empty window until the first real screen exists."
+  }
+}

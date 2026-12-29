@@ -9,3 +9,6 @@
 *.otf binary
 *.woff2 binary
 *.db binary
+
+# Collapsed in pull requests
+packages/core/lib/src/database/generated/** linguist-generated

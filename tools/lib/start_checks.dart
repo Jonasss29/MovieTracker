@@ -16,21 +16,43 @@ const _timeLimit = Duration(seconds: 60);
 
 class StartCheckFailed implements Exception {}
 
+/// The app in [root], the unpacked folder `MovieTracker`.
+String executableIn(Directory root) => _join(
+  root.path,
+  Platform.isWindows
+      ? r'app-windows\MovieTracker.exe'
+      : 'app-linux/MovieTracker',
+);
+
+/// The data folders of [checkStarts]. The app may change nothing else.
+({String normal, String own, String used, String file}) dataFolders(
+  Directory root,
+) => (
+  normal: _join(root.path, 'data'),
+  own: _join(root.parent.path, 'Daten & Größe 100 % 映画'),
+  used: _join(root.parent.path, 'used'),
+  file: _join(root.parent.path, 'file'),
+);
+
 /// Checks the app in [root], the unpacked folder `MovieTracker`. It must not
 /// have been started before. Throws [StartCheckFailed] at the first problem,
 /// because the others would only wait for their time limit.
-Future<void> checkStarts(Directory root) async {
-  final executable = _join(
-    root.path,
-    Platform.isWindows
-        ? r'app-windows\MovieTracker.exe'
-        : 'app-linux/MovieTracker',
-  );
-  final defaultData = Directory(_join(root.path, 'data'));
+///
+/// [launcher] is a command that starts the app, for example to watch it, and
+/// [label] tells apart checks that run at the same time.
+Future<void> checkStarts(
+  Directory root, {
+  List<String> launcher = const [],
+  String label = '',
+}) async {
+  final command = [...launcher, executableIn(root)];
+  final folders = dataFolders(root);
   final temp = root.parent;
 
   void report(String name, String? problem) {
-    stdout.writeln(problem == null ? 'ok     $name' : 'FAILED $name: $problem');
+    stdout.writeln(
+      problem == null ? 'ok     $label$name' : 'FAILED $label$name: $problem',
+    );
     if (problem != null) throw StartCheckFailed();
   }
 
@@ -39,7 +61,8 @@ Future<void> checkStarts(Directory root) async {
     int expected, [
     List<String> options = const [],
   ]) async {
-    final process = await Process.start(executable, [
+    final process = await Process.start(command.first, [
+      ...command.skip(1),
       '--self-test',
       ...options,
     ], workingDirectory: temp.path);
@@ -66,44 +89,43 @@ Future<void> checkStarts(Directory root) async {
   await selfTest('relative path', _invalidPath, ['--data-dir', 'data']);
   await selfTest('missing path', _invalidPath, ['--data-dir']);
 
-  final file = File(_join(temp.path, 'file'))..createSync();
+  File(folders.file).createSync();
   await selfTest('folder not writable', _notWritable, [
     '--data-dir',
-    file.path,
+    folders.file,
   ]);
 
-  final used = Directory(_join(temp.path, 'used'))..createSync();
-  File(_join(used.path, 'movietracker.db')).createSync();
-  await selfTest('folder with data', _holdsData, ['--data-dir', used.path]);
+  Directory(folders.used).createSync();
+  File(_join(folders.used, 'movietracker.db')).createSync();
+  await selfTest('folder with data', _holdsData, ['--data-dir', folders.used]);
   report(
     'folder with data stays as it was',
-    File(_join(used.path, '.lock')).existsSync() ? 'it was opened' : null,
+    File(_join(folders.used, '.lock')).existsSync() ? 'it was opened' : null,
   );
 
-  final custom = Directory(_join(temp.path, 'Daten & Größe 100 % 映画'));
-  await selfTest('own data folder', _passed, ['--data-dir', custom.path]);
+  await selfTest('own data folder', _passed, ['--data-dir', folders.own]);
   report(
     'data only in the own folder',
-    !File(_join(custom.path, '.lock')).existsSync()
-        ? 'nothing in ${custom.path}'
+    !File(_join(folders.own, '.lock')).existsSync()
+        ? 'nothing in ${folders.own}'
         // Temporary files may be there, they come from the invalid paths above.
-        : File(_join(defaultData.path, '.lock')).existsSync()
-        ? '${defaultData.path} was opened'
+        : File(_join(folders.normal, '.lock')).existsSync()
+        ? '${folders.normal} was opened'
         : null,
   );
 
   await selfTest('normal start', _passed);
   report(
     'data next to the app',
-    File(_join(defaultData.path, '.lock')).existsSync()
+    File(_join(folders.normal, '.lock')).existsSync()
         ? null
-        : 'nothing in ${defaultData.path}',
+        : 'nothing in ${folders.normal}',
   );
 
   // The app clears old temporary files as soon as it holds the lock.
-  final leftover = Directory(_join(defaultData.path, 'runtime', 'leftover'))
+  final leftover = Directory(_join(folders.normal, 'runtime', 'leftover'))
     ..createSync();
-  final running = await Process.start(executable, const []);
+  final running = await Process.start(command.first, command.skip(1).toList());
   running.stdout.drain<void>().ignore();
   running.stderr.drain<void>().ignore();
   try {

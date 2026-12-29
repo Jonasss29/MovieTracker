@@ -3,5 +3,37 @@
   "underConstruction": "Hier entsteht MovieTracker.",
   "@underConstruction": {
     "description": "Placeholder of the empty window until the first real screen exists."
+  },
+  "retry": "Erneut versuchen",
+  "@retry": {
+    "description": "Button that repeats what just failed."
+  },
+  "quit": "Beenden",
+  "@quit": {
+    "description": "Button that closes the app."
+  },
+  "dataFolderNotWritable": "MovieTracker kann in seinem Datenordner nicht speichern.",
+  "@dataFolderNotWritable": {
+    "description": "Title of the error at start when the data folder cannot be created or written. The path follows below."
+  },
+  "dataFolderNotWritableHelp": "An vorhandenen Daten wurde nichts geändert. Den Schreibschutz aufheben oder MovieTracker in einen Ordner verschieben, in dem Schreiben erlaubt ist.",
+  "@dataFolderNotWritableHelp": {
+    "description": "What it means for the data and what helps, below the path."
+  },
+  "dataFolderInUse": "MovieTracker ist schon geöffnet.",
+  "@dataFolderInUse": {
+    "description": "Title of the error at start when another running app uses the same data folder."
+  },
+  "dataFolderInUseHelp": "Die Daten sind in Ordnung. Im anderen Fenster weiterarbeiten oder es zuerst schließen.",
+  "@dataFolderInUseHelp": {
+    "description": "What it means for the data and what helps."
+  },
+  "dataFolderInvalid": "Der angegebene Datenordner ist ungültig.",
+  "@dataFolderInvalid": {
+    "description": "Title of the error at start when the option --data-dir is used wrongly."
+  },
+  "dataFolderInvalidHelp": "Es wurden keine Daten geöffnet oder geändert. Hinter --data-dir muss ein vollständiger Pfad stehen.",
+  "@dataFolderInvalidHelp": {
+    "description": "What it means for the data and what helps. --data-dir is a command line option and stays as it is."
   }
 }

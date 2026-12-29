@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:movietracker_core/src/paths.dart';
+
 /// Why the data folder cannot be used (SPEC.md §13.1).
 enum DataFolderProblem {
   /// `--data-dir` is not followed by a full path.
@@ -42,7 +44,7 @@ class DataFolder {
     }
     try {
       Directory(path).createSync(recursive: true);
-      final lock = File(_join(path, '.lock')).openSync(mode: FileMode.append);
+      final lock = File(join(path, '.lock')).openSync(mode: FileMode.append);
       try {
         _acquire(lock, path);
         _checkWritable(path);
@@ -65,7 +67,7 @@ class DataFolder {
     return folder.existsSync() &&
         folder
             .listSync(followLinks: false)
-            .map((entry) => entry.path.split(Platform.pathSeparator).last)
+            .map((entry) => nameOf(entry.path))
             .any((name) => !const {'.lock', 'runtime'}.contains(name));
   }
 
@@ -88,7 +90,7 @@ class DataFolder {
 
   /// SQLite has to create files next to the database, which can be forbidden
   /// even if `.lock` may be written.
-  static void _checkWritable(String path) => File(_join(path, '.write-test'))
+  static void _checkWritable(String path) => File(join(path, '.write-test'))
     ..createSync()
     ..deleteSync();
 
@@ -96,10 +98,10 @@ class DataFolder {
   /// engine may already use it when the lock is taken. The runner creates it,
   /// see `data_dir.cpp` and `data_dir.cc`.
   static void _clearRuntime(String path) {
-    final runtime = Directory(_join(path, 'runtime'));
-    Directory(_join(runtime.path, '$pid')).createSync(recursive: true);
+    final runtime = Directory(join(path, 'runtime'));
+    Directory(join(runtime.path, '$pid')).createSync(recursive: true);
     for (final entry in runtime.listSync(followLinks: false)) {
-      if (entry.path.split(Platform.pathSeparator).last == '$pid') continue;
+      if (nameOf(entry.path) == '$pid') continue;
       try {
         entry.deleteSync(recursive: true);
       } on FileSystemException {
@@ -108,7 +110,4 @@ class DataFolder {
       }
     }
   }
-
-  static String _join(String folder, String name) =>
-      '$folder${Platform.pathSeparator}$name';
 }

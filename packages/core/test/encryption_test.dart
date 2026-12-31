@@ -364,6 +364,8 @@ void main() {
 
     expect(await fixture.item(item.id), item);
     expect(await MediaLibrary.stateOf(fixture.folder), LibraryState.open);
+    // No readable backup was made before.
+    expect(readableFiles(fixture), [databaseName]);
     expect(File(fixture.path('$databaseName.new')).existsSync(), isFalse);
     await fixture.library.encrypt(protection);
     expect(await fixture.item(item.id), item);

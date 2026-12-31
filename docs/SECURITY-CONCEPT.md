@@ -1,6 +1,6 @@
 # MovieTracker – Sicherheitskonzept
 
-> Stand: 2026-12-29 · Status: **Planung**. Die technischen Details wurden in Phase 1 geprüft, Messwerte und Lücken stehen in [SPIKE-REPORT.md](SPIKE-REPORT.md).
+> Stand: 2026-12-31 · Status: **Planung**, §4.1 ist im Kern umgesetzt (ohne Oberfläche). Die technischen Details wurden in Phase 1 geprüft, Messwerte und Lücken stehen in [SPIKE-REPORT.md](SPIKE-REPORT.md).
 > Ergänzt die harten Regeln in [CLAUDE.md](../CLAUDE.md) und den [Plan](PLAN.md). Abläufe und Einstellungen aus Sicht des Nutzers: [SPEC.md](../SPEC.md) §9 bis §11.
 
 ---
@@ -62,12 +62,13 @@ Beim ersten Start fragt die App, ob die Daten mit einem Passwort geschützt werd
 | Datenschlüssel (DEK) | 256 Bit zufällig (Kryptografie-Zufallsgenerator), wird SQLCipher direkt als Rohschlüssel übergeben (`PRAGMA key = "x'…'"`), damit entfällt SQLCipher's eigenes PBKDF2 |
 | Passwort → Schlüssel (KEK) | Argon2id mit Salt; Ziel: Ableiten dauert ca. 0,5–1 s und läuft auch auf 8-GB-Rechnern. 256 MiB, 6 Durchgänge, 1 Thread (auf zwei Geräten gemessen: 0,56–0,76 s). Die Werte stehen je Datenbank in `bootstrap.json`, eine spätere Änderung betrifft also nur neue Schlüssel |
 | Einhüllen | DEK wird mit KEK per authentifizierter Verschlüsselung (XChaCha20-Poly1305) verschlüsselt; die KDF-Parameter sind als Zusatzdaten gebunden |
-| Wiederherstellungsschlüssel | 256 Bit zufällig, angezeigt als gruppierte Zeichenkette zum Aufschreiben; hüllt denselben DEK ein zweites Mal ein |
-| `bootstrap.json` | nur: `encrypted`, KDF-Parameter, Salt, die beiden eingehüllten DEKs. Keine Inhalte, keine Zählungen, keine Einstellungen |
+| Wiederherstellungsschlüssel | 128 Bit zufällig, hüllt denselben DEK ein zweites Mal ein. Angezeigt als 28 Zeichen in Vierergruppen, ohne I, L, O und U. 12 Bit davon sind eine Prüfsumme: Ein falsches oder zwei vertauschte Zeichen fallen immer auf. 128 Bit lassen sich nicht durchprobieren, auch nicht mit Quantencomputern, und schreiben sich mit weniger Fehlern ab als 256 (56 Zeichen) |
+| `bootstrap.json` | nur: Formatnummer, `encrypted`, Kennung der Datenbank, KDF-Parameter, Salt, die beiden eingehüllten DEKs, Prüfsumme. Keine Inhalte, keine Zählungen, keine Einstellungen. Die Prüfsumme unterscheidet eine beschädigte Datei von einem falschen Passwort. Gegen absichtliche Änderungen hilft sie nicht, dann passen aber die Schlüssel nicht mehr |
 | Passwort ändern | DEK neu einhüllen (Millisekunden); DB bleibt unverändert. Sicherungen mit demselben DEK bekommen die neue `bootstrap.json`, sonst wären sie weiter mit dem alten Passwort lesbar. Grenze: §5.1 |
 | Alles neu verschlüsseln | Neuer DEK, neues Salt und neuer Wiederherstellungsschlüssel: `sqlcipher_export` in neue Datei → prüfen → Tausch. Alte Sicherungen werden nach Rückfrage gelöscht |
 | Automatische Sicherungen | Jede liegt in einem eigenen Ordner zusammen mit ihrer `bootstrap.json`, ohne die sie nicht zu öffnen wäre |
-| Abbruch mitten in einer Umstellung | `movietracker.db` und `bootstrap.json` müssen zusammenpassen. Nach einem Abbruch an beliebiger Stelle lässt sich entweder der alte oder der neue Stand vollständig öffnen |
+| Abbruch mitten in einer Umstellung | `movietracker.db` und `bootstrap.json` müssen zusammenpassen. Erkannt wird das an den ersten 16 Byte der Datenbank: Verschlüsselt sind sie zufällig, bleiben immer gleich und wechseln nur beim Neuverschlüsseln. Beide neuen Dateien liegen fertig daneben, bevor die erste getauscht wird. Beim Start beendet oder verwirft die App den Tausch, ohne Passwort. So lässt sich nach einem Abbruch an beliebiger Stelle entweder der alte oder der neue Stand vollständig öffnen |
+| Aufräumen nach einer Umstellung | Sicherungen, die wegfallen sollen, löscht die App erst, wenn das neue Passwort die Daten wirklich geöffnet hat. Ein Merker in der Datenbank sorgt dafür, dass sie es nach einem Abbruch nachholt |
 | Aktivieren nachträglich | `sqlcipher_export` in neue Datei → atomarer Tausch → Klartextdatei löschen |
 | Passwortqualität und Durchprobieren | s. §4.8 |
 | Schlüssel im Arbeitsspeicher | s. §4.9 |
@@ -153,7 +154,7 @@ Im entsperrten Zustand müssen Inhalte und Datenschlüssel im Arbeitsspeicher li
 
 | Maßnahme | Technik |
 |---|---|
-| SQLCipher-Speicherschutz | `PRAGMA cipher_memory_security = ON`: SQLCipher überschreibt freigegebenen Speicher und sperrt seine Speicherseiten gegen Auslagerung (`mlock` / `VirtualLock`). Kein spürbarer Leistungsverlust. Windows: Der Runner muss vorher mit `SetProcessWorkingSetSizeEx` das Kontingent anheben, sonst scheitert ein Teil der Sperren unbemerkt |
+| SQLCipher-Speicherschutz | Seine Meldungen auf der Konsole sind abgeschaltet. `PRAGMA cipher_memory_security = ON`: SQLCipher überschreibt freigegebenen Speicher und sperrt seine Speicherseiten gegen Auslagerung (`mlock` / `VirtualLock`). Kein spürbarer Leistungsverlust. Windows: Der Runner muss vorher mit `SetProcessWorkingSetSizeEx` das Kontingent anheben, sonst scheitert ein Teil der Sperren unbemerkt |
 | Schlüssel außerhalb des Dart-Speichers | DEK und KEK in nativem Speicher (per FFI) statt als Dart-Objekte; gegen Auslagerung gesperrt, nach Gebrauch überschrieben. Übergabe an SQLCipher als `PRAGMA key` aus nativem Speicher über `sqlite3_exec`, nicht als Dart-String |
 | Passwort kurzlebig | Das Eingabefeld hält das Passwort zwangsläufig als Dart-String; nach dem Ableiten wird das Feld sofort geleert und nicht weiter referenziert |
 | Sperren vor Ruhezustand / Bildschirmsperre | Windows: `WM_POWERBROADCAST` (`PBT_APMSUSPEND`), `WTS_SESSION_LOCK`. Beim klassischen Standby und im Ruhezustand kommen beide rechtzeitig (gemessen). Auf Geräten mit „Modern Standby“ kommt davon vor dem Schlafen nichts an, nur „Bildschirm aus“ (`GUID_CONSOLE_DISPLAY_STATE`). Deshalb sperrt die App auch darauf (SPIKE-REPORT.md §5.3). Linux: logind-Signale `PrepareForSleep` (ungeprüft) / `Lock`. App sperrt nur, wenn in den Einstellungen aktiviert, anfangs aus (§4.4) |
@@ -234,7 +235,7 @@ Ablauf aus Sicht des Nutzers: [SPEC.md](../SPEC.md) §12.2.
 - **Entfernen-Test**: Eintrag endgültig entfernen → seine Inhalte stehen auch in der unverschlüsselten Datenbankdatei nicht mehr
 - **Log-Test**: Canaries tauchen in keinem Log auf
 - **Roundtrip-Tests**: Verschlüsselung an/aus/an, Passwort ändern, alles neu verschlüsseln, Wiederherstellungsschlüssel, Sicherung einsetzen, Export/Import
-- **Abbruch-Test**: Umstellung an jeder Stelle abbrechen → alter oder neuer Stand lässt sich öffnen
+- **Abbruch-Test**: Umstellung an jeder Stelle abbrechen → alter oder neuer Stand lässt sich öffnen. Geprüft wird eine Kopie des Ordners vor jedem Dateischritt, dazu halb geschriebene Dateien, vertauschte Schritte und ein Fehler in jedem Schritt. Einen echten Stromausfall ersetzt das nicht
 - **Zwischenablage-Test** (Windows): kopierter Link und kopierter Text aus einem Feld erscheinen nicht im Zwischenablage-Verlauf
 - **Manipulations-Test**: veränderte Seite in `movietracker.db` bzw. veränderte `bootstrap.json` → sauberer Fehler, kein Datenverlust
 - **Update-Test**: falsche Signatur, veränderte Datei, falsche Plattform, ältere Version, Abbruch an jeder Stelle → alte Version läuft, `data/` ist unverändert. Ohne Zustimmung kein Netzwerkzugriff

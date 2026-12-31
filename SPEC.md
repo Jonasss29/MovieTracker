@@ -447,7 +447,7 @@ Verfahren und Dateien: [SECURITY-CONCEPT.md](docs/SECURITY-CONCEPT.md) §4.1, §
 1. Die Frage „Daten mit Passwort schützen?“ erscheint **ohne Vorauswahl**, mit kurzem Text zu Nutzen und Risiko: Ohne Schutz kann jeder die Daten lesen, der an die Dateien kommt. Mit Schutz sind sie verloren, wenn Passwort und Wiederherstellungsschlüssel weg sind. Wird der Schutz erst später eingeschaltet, können auf SSDs und USB-Sticks lesbare Reste bleiben.
 2. **Nein:** Die App startet.
 3. **Ja:** Passwort zweimal eingeben, mit Anzeige der Stärke und dem Angebot, eine Passphrase zu erzeugen. Jedes Passwort außer einem leeren ist erlaubt.
-4. Die App zeigt den **Wiederherstellungsschlüssel**. Weiter geht es erst nach „Ich habe ihn aufgeschrieben“.
+4. Die App zeigt den **Wiederherstellungsschlüssel**: 28 Zeichen in Vierergruppen. Weiter geht es erst nach „Ich habe ihn aufgeschrieben“.
 5. Die beiden Schalter zum Sperren (§9.2) stehen einmal direkt da, beide aus. Kurzer Hinweis: Bleiben sie aus, geht der Rechner mit offenen Daten schlafen.
 
 Die Datenbank wird erst nach der Antwort angelegt. Bei „Ja“ gibt es sie deshalb nie unverschlüsselt. Bricht jemand vorher ab, beginnt der nächste Start wieder von vorn.
@@ -470,7 +470,7 @@ Die Datenbank wird erst nach der Antwort angelegt. Bei „Ja“ gibt es sie desh
 - Eingaben sind verdeckt und lassen sich kurz sichtbar machen.
 - Während das Passwort geprüft wird (etwa eine Sekunde), bleibt das Fenster bedienbar und zeigt, dass es arbeitet.
 - **Falsches Passwort:** „Das Passwort stimmt nicht.“ Der Text bleibt markiert stehen. Keine Wartezeit, keine Höchstzahl an Versuchen.
-- **Wiederherstellungsschlüssel:** Leerzeichen, Trennzeichen sowie Groß- und Kleinschreibung sind egal. Danach muss sofort ein neues Passwort gesetzt werden.
+- **Wiederherstellungsschlüssel:** Leerzeichen, Trennzeichen sowie Groß- und Kleinschreibung sind egal, O gilt als 0, I und L gelten als 1. Bei einem Tippfehler sagt die App das, statt den Schlüssel falsch zu nennen. Danach muss sofort ein neues Passwort gesetzt werden.
 - **Was vor dem Entsperren unbekannt ist:** Fensterposition und Aufnahmeschutz stehen in der verschlüsselten Datenbank. Der Sperrbildschirm beginnt deshalb in Standardgröße und ohne Aufnahmeschutz, er zeigt ja nichts Schützenswertes. Nach dem Entsperren gilt zuerst der Aufnahmeschutz, dann die Fensterposition, und erst danach erscheinen Inhalte. Wird die App im Betrieb gesperrt, bleibt beides, wie es ist.
 - Nach dem Entsperren öffnet sich der Tab aus „Start mit“.
 
@@ -577,7 +577,7 @@ Diese Fehler zeigt ein eigener, einfacher Bildschirm. Die App ändert dabei nich
 | Datenbank stammt aus einer neueren Version, z. B. nach einem Update unter dem anderen System | nennt die Version, die sie zuletzt geschrieben hat. „Nach Updates suchen“ (§12.2), „Beenden“ |
 | Umstellen des Formats schlägt fehl | die Daten stehen wieder wie vorher. „Erneut versuchen“, „Beenden“ |
 | `bootstrap.json` fehlt, Datenbank unverschlüsselt | keine Meldung, die Datei wird neu angelegt |
-| `bootstrap.json` fehlt oder ist beschädigt, Datenbank verschlüsselt | ohne diese Datei lässt sich die Datenbank nicht öffnen. „Sicherung einsetzen“, „Erneut versuchen“, „Beenden“ |
+| `bootstrap.json` fehlt, ist beschädigt oder gehört zu einer anderen Datenbank, Datenbank verschlüsselt | ohne die passende Datei lässt sich die Datenbank nicht öffnen. „Sicherung einsetzen“, „Erneut versuchen“, „Beenden“ |
 | `bootstrap.json` da, Datenbank fehlt | „Sicherung einsetzen“, „Neu beginnen“ (mit Rückfrage), „Beenden“ |
 | zu wenig Arbeitsspeicher zum Entsperren | nennt die nötige Menge. „Erneut versuchen“ |
 

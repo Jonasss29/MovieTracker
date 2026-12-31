@@ -2,6 +2,7 @@
 library;
 
 export 'src/data_folder.dart';
+export 'src/database/open_database.dart' show LibraryState;
 export 'src/dates.dart';
 export 'src/encryption/bootstrap.dart' show Protection;
 export 'src/encryption/secret.dart';

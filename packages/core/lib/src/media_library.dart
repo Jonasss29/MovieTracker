@@ -1,8 +1,11 @@
 import 'package:drift/drift.dart';
 import 'package:movietracker_core/src/data_folder.dart';
+import 'package:movietracker_core/src/database/backup.dart';
 import 'package:movietracker_core/src/database/database.dart';
 import 'package:movietracker_core/src/database/open_database.dart';
 import 'package:movietracker_core/src/dates.dart';
+import 'package:movietracker_core/src/encryption/bootstrap.dart';
+import 'package:movietracker_core/src/encryption/secret.dart';
 import 'package:movietracker_core/src/item_input.dart';
 import 'package:movietracker_core/src/item_rules.dart';
 import 'package:movietracker_core/src/media_item.dart';
@@ -18,27 +21,49 @@ import 'package:movietracker_core/src/viewing.dart';
 /// [InvalidItemException] if a value is not allowed and a [StorageException] if
 /// it could not be saved.
 class MediaLibrary {
-  MediaLibrary._(this._database, this._now);
+  MediaLibrary._(this._database, this._folder, this._appVersion, this._now);
 
-  /// Opens the data in [folder] and creates them at the first start.
+  /// Whether [folder] has data, and whether [open] needs a secret for them.
+  ///
+  /// Throws a [StorageException] if the data cannot be used.
+  static Future<LibraryState> stateOf(DataFolder folder) =>
+      readState(folder.path);
+
+  /// Creates the data in [folder], which has to be empty. If there is a
+  /// [protection], they are never written without encryption.
+  static Future<void> create(DataFolder folder, {Protection? protection}) =>
+      createDatabase(folder.path, protection: protection);
+
+  /// Opens the data in [folder].
   ///
   /// [appVersion] is what an older app names if it cannot read the data
   /// anymore. Tests replace the clock with [now].
   ///
-  /// Throws a [StorageException] if the data cannot be used.
+  /// Throws a [WrongSecretException] if [secret] is missing or does not open the
+  /// data, and a [StorageException] if they cannot be used.
   static Future<MediaLibrary> open(
     DataFolder folder, {
     required String appVersion,
+    Secret? secret,
     DateTime Function() now = DateTime.now,
   }) async => MediaLibrary._(
-    await openDatabase(folder.path, appVersion: appVersion, now: now()),
+    await openDatabase(
+      folder.path,
+      appVersion: appVersion,
+      now: now(),
+      secret: secret,
+    ),
+    folder.path,
+    appVersion,
     now,
   );
 
   /// SPEC.md §7.
   static const _undoLimit = 200;
 
-  final AppDatabase _database;
+  AppDatabase _database;
+  final String _folder;
+  final String _appVersion;
   final DateTime Function() _now;
 
   /// The last changes, each as the steps that take it back. Only in memory.
@@ -50,12 +75,13 @@ class MediaLibrary {
   Future<void> close() => _inOrder(_database.close);
 
   /// Null if there is no such media item or if it has been deleted.
-  Future<MediaItem?> item(String id) => guardStorage(() => _find(id));
+  Future<MediaItem?> item(String id) =>
+      _inOrder(() => guardStorage(() => _find(id)));
 
   /// Every time the user has watched the media item, oldest first. The ones
   /// without a day come before all others.
   Future<List<Viewing>> viewings(String mediaId) =>
-      guardStorage(() => _viewings(mediaId));
+      _inOrder(() => guardStorage(() => _viewings(mediaId)));
 
   /// Returns the id of the new media item.
   Future<String> createItem(NewItem input) => _change((change) async {
@@ -122,12 +148,114 @@ class MediaLibrary {
       final now = _now();
       await _database.transaction(() async {
         for (final step in _history.last.reversed) {
-          await step(now);
+          await step(_database, now);
         }
       });
       _history.removeLast();
       return true;
     }),
+  );
+
+  /// Encrypts the data, which are not encrypted yet. Deletes the backups that
+  /// are not encrypted.
+  Future<void> encrypt(Protection protection) => _convert(
+    current: null,
+    next: protection,
+    withBackup: true,
+    cleanup: BackupCleanup.plain,
+  );
+
+  /// Encrypts the data again with a new key. Neither old copies nor old
+  /// passwords are of any use for them then.
+  ///
+  /// [deleteBackups] deletes the backups that still have an old key.
+  ///
+  /// Throws a [WrongSecretException] if [current] is wrong.
+  Future<void> encryptAgain(
+    Protection protection, {
+    required Secret current,
+    required bool deleteBackups,
+  }) => _convert(
+    current: current,
+    next: protection,
+    withBackup: false,
+    cleanup: deleteBackups ? BackupCleanup.others : null,
+  );
+
+  /// Saves the data without encryption.
+  ///
+  /// Throws a [WrongSecretException] if [current] is wrong.
+  Future<void> decrypt({required Secret current}) =>
+      _convert(current: current, next: null, withBackup: true);
+
+  /// Also changes the password of the backups with the same key. [current] can
+  /// be the recovery key if the user has forgotten the old password.
+  ///
+  /// Throws a [WrongSecretException] if [current] is wrong.
+  Future<void> changePassword(
+    Password password, {
+    required Secret current,
+    KdfCost cost = KdfCost.standard,
+  }) => _inOrder(
+    () => changeSecrets(
+      _folder,
+      current: current,
+      password: password,
+      cost: cost,
+    ),
+  );
+
+  /// The old recovery key does not open the data anymore, nor the backups with
+  /// the same key.
+  ///
+  /// Throws a [WrongSecretException] if [current] is wrong.
+  Future<void> changeRecoveryKey(
+    RecoveryKey recoveryKey, {
+    required Secret current,
+  }) => _inOrder(
+    () => changeSecrets(_folder, current: current, recoveryKey: recoveryKey),
+  );
+
+  /// Writes the data again. If that fails, the old ones stay open. If they
+  /// cannot be opened either, the library is closed.
+  Future<void> _convert({
+    required Secret? current,
+    required Protection? next,
+    required bool withBackup,
+    BackupCleanup? cleanup,
+  }) => _inOrder(() async {
+    final isEncrypted = await readState(_folder) == LibraryState.locked;
+    if (isEncrypted != (current != null)) {
+      throw StateError('The data are ${isEncrypted ? '' : 'not '}encrypted');
+    }
+    // While the database is still open, because the secret can be wrong.
+    final key = current == null ? null : await unlockDatabase(_folder, current);
+    await _database.close();
+    try {
+      await convertDatabase(
+        _folder,
+        key: key,
+        protection: next,
+        backupTime: withBackup ? _now() : null,
+        cleanup: cleanup,
+      );
+    } on Object {
+      try {
+        _database = await _reopen(current);
+      } on WrongSecretException {
+        // It has failed so late that the new data are in place.
+        _database = await _reopen(next?.password);
+      }
+      rethrow;
+    }
+    _database = await _reopen(next?.password);
+  });
+
+  Future<AppDatabase> _reopen(Secret? secret) => openDatabase(
+    _folder,
+    appVersion: _appVersion,
+    now: _now(),
+    secret: secret,
   );
 
   Future<MediaItem?> _find(String id) =>
@@ -170,7 +298,8 @@ class MediaLibrary {
   }
 }
 
-typedef _Step = Future<void> Function(DateTime now);
+/// The database can be another one than before, see [MediaLibrary._convert].
+typedef _Step = Future<void> Function(AppDatabase database, DateTime now);
 
 /// Saves the parts of one change and remembers how to take them back.
 class _Change {
@@ -185,7 +314,7 @@ class _Change {
   Future<void> saveItem(MediaItem item, {MediaItem? before}) async {
     await _database.saveItem(item.copyWith(updatedAt: now));
     steps.add(
-      (now) => _database.saveItem(
+      (database, now) => database.saveItem(
         (before ?? item.copyWith(deletedAt: () => now)).copyWith(
           updatedAt: now,
         ),
@@ -202,6 +331,6 @@ class _Change {
       updatedAt: now,
     );
     await _database.saveViewing(viewing);
-    steps.add((now) => _database.saveViewing(viewing.deleted(now)));
+    steps.add((database, now) => database.saveViewing(viewing.deleted(now)));
   }
 }

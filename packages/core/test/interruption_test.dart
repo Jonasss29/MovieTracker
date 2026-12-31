@@ -57,7 +57,13 @@ void main() {
   }) async {
     final key = keyOf(folder, current);
     try {
-      await writeConverted(folder, key, next, now, cleanup);
+      await writeConverted(
+        folder,
+        key,
+        next,
+        next == null ? now : null,
+        cleanup,
+      );
     } finally {
       key?.dispose();
     }

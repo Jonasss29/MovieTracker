@@ -494,7 +494,7 @@ Bei jeder Umstellung gilt: Bricht sie an irgendeiner Stelle ab (Absturz, Stromau
 
 ### 11.1 Automatische Sicherungen
 
-- Die App legt sie an: vor jeder Umstellung des Datenbankformats, vor dem Ein- und Ausschalten des Passwortschutzes und vor jedem Import.
+- Die App legt sie an: vor jeder Umstellung des Datenbankformats, vor dem Ausschalten des Passwortschutzes und vor jedem Import. Vor dem Einschalten nicht: Die Sicherung wäre lesbar und müsste sofort wieder gelöscht werden, auf SSDs und USB-Sticks blieben davon Reste. Die alte Datenbank bleibt ohnehin unberührt, bis die neue fertig und geprüft ist.
 - Jede Sicherung ist ein eigener Ordner unter `data/backups/` mit Datenbank **und** passender `bootstrap.json`. Ohne sie wäre eine verschlüsselte Sicherung nicht zu öffnen.
 - Es bleiben die drei neuesten. Eine ältere wird erst gelöscht, wenn die neue vollständig geschrieben und geprüft ist.
 - Zurückgeholt wird eine Sicherung über den Bildschirm für Fehler beim Start (§13.1).

@@ -157,13 +157,9 @@ class MediaLibrary {
   );
 
   /// Encrypts the data, which are not encrypted yet. Deletes the backups that
-  /// are not encrypted.
-  Future<void> encrypt(Protection protection) => _convert(
-    current: null,
-    next: protection,
-    withBackup: true,
-    cleanup: BackupCleanup.plain,
-  );
+  /// are not encrypted, and creates none, because it would be readable as well.
+  Future<void> encrypt(Protection protection) =>
+      _convert(current: null, next: protection, cleanup: BackupCleanup.plain);
 
   /// Encrypts the data again with a new key. Neither old copies nor old
   /// passwords are of any use for them then.
@@ -178,15 +174,15 @@ class MediaLibrary {
   }) => _convert(
     current: current,
     next: protection,
-    withBackup: false,
     cleanup: deleteBackups ? BackupCleanup.others : null,
   );
 
-  /// Saves the data without encryption.
+  /// Saves the data without encryption. Creates a backup before, which stays
+  /// encrypted.
   ///
   /// Throws a [WrongSecretException] if [current] is wrong.
   Future<void> decrypt({required Secret current}) =>
-      _convert(current: current, next: null, withBackup: true);
+      _convert(current: current, next: null);
 
   /// Also changes the password of the backups with the same key. [current] can
   /// be the recovery key if the user has forgotten the old password.
@@ -221,7 +217,6 @@ class MediaLibrary {
   Future<void> _convert({
     required Secret? current,
     required Protection? next,
-    required bool withBackup,
     BackupCleanup? cleanup,
   }) => _inOrder(() async {
     final isEncrypted = await readState(_folder) == LibraryState.locked;
@@ -236,7 +231,7 @@ class MediaLibrary {
         _folder,
         key: key,
         protection: next,
-        backupTime: withBackup ? _now() : null,
+        backupTime: next == null ? _now() : null,
         cleanup: cleanup,
       );
     } on Object {

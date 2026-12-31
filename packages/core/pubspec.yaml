@@ -9,6 +9,8 @@ environment:
 
 dependencies:
   drift: 2.36.0
+  # Newer versions need Dart 3.14.
+  sodium: 4.1.2+1
   sqlite3: 3.9.4
 
 dev_dependencies:

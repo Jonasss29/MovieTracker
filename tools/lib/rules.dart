@@ -11,6 +11,7 @@ const allowedPackages = <String, Set<String>>{
     'drift',
     'drift_dev',
     'flutter_lints',
+    'sodium',
     'sqlite3',
     'test',
   },

@@ -35,6 +35,11 @@ Future<void> main() async {
     work.uri.resolve('content/MovieTracker/app-$platform/'),
   )..createSync(recursive: true);
   _copy(bundle, app);
+  final sodium = File.fromUri(app.uri.resolve('libsodium.dll'));
+  if (sodium.existsSync()) {
+    final cleaned = withoutDebugPath(sodium.readAsBytesSync());
+    if (cleaned != null) sodium.writeAsBytesSync(cleaned);
+  }
   // Inside of the app folder, so that an update replaces it as well.
   File.fromUri(root.resolve('LICENSE.md'))
       .copySync(app.uri.resolve('LICENSE.txt').toFilePath());

@@ -3,6 +3,7 @@ library;
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:movietracker_tools/local_paths.dart';
 
@@ -33,6 +34,24 @@ List<String> checkContent(Directory app, {Iterable<String> known = const []}) {
           '$path needs $library, which is not in the package',
     ],
   ];
+}
+
+/// Shortens the path of the debug file in a library for Windows to its name.
+/// It names a folder of this computer, and nobody gets the debug file anyway.
+/// Returns null if there is none.
+///
+/// Only for files without a signature, which would not be valid anymore.
+Uint8List? withoutDebugPath(Uint8List library) {
+  // "RSDS", an id with 20 bytes, then the path up to a zero.
+  final match = RegExp(
+    r'RSDS[\x00-\xff]{20}([ -\xff]*[\\/])([ -\xff]+\.pdb)\x00',
+  ).firstMatch(latin1.decode(library));
+  if (match == null) return null;
+  final name = latin1.encode(match[2]!);
+  final start = match.end - 1 - match[1]!.length - name.length;
+  return Uint8List.fromList(library)
+    ..fillRange(start, match.end, 0)
+    ..setAll(start, name);
 }
 
 final _visualCppRuntime = RegExp(

@@ -99,6 +99,18 @@ install(DIRECTORY "${NATIVE_ASSETS_DIR}"
    DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
    COMPONENT Runtime)
 
+# libsodium.dll is built by its package, which always links the Visual C++
+# runtime dynamically. CMake finds the copy that may be handed on.
+set(CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS_SKIP TRUE)
+include(InstallRequiredSystemLibraries)
+set(VCRUNTIME_LIBRARY ${CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS})
+list(FILTER VCRUNTIME_LIBRARY INCLUDE REGEX "/vcruntime140\\.dll$")
+if(NOT VCRUNTIME_LIBRARY)
+  message(FATAL_ERROR "vcruntime140.dll is missing in Visual Studio")
+endif()
+install(FILES ${VCRUNTIME_LIBRARY} DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
+  COMPONENT Runtime)
+
 # Fully re-copy the assets directory on each build to avoid having stale files
 # from a previous install.
 set(FLUTTER_ASSET_DIR_NAME "flutter_assets")

@@ -1,7 +1,11 @@
 import 'dart:io';
 
 import 'package:movietracker_core/movietracker_core.dart';
+import 'package:movietracker_core/src/encryption/bootstrap.dart' show KdfCost;
 import 'package:test/test.dart';
+
+/// The least that Argon2id allows, so that tests do not wait for it.
+const cheap = KdfCost(memoryKiB: 8, passes: 1);
 
 /// A library in a temporary folder with a clock that only moves on request.
 class LibraryFixture {

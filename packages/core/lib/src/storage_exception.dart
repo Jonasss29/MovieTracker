@@ -9,6 +9,16 @@ enum StorageProblem {
   /// The database is not readable anymore.
   damaged,
 
+  /// There is a `bootstrap.json`, but no database.
+  databaseMissing,
+
+  /// The database is encrypted, but the `bootstrap.json` that is needed to
+  /// unlock it is missing, damaged or belongs to another database.
+  keysMissing,
+
+  /// Unlocking needs more memory than there is.
+  notEnoughMemory,
+
   /// A newer version of the app has changed the format.
   newerVersion,
 
@@ -25,7 +35,12 @@ enum StorageProblem {
 /// Never contains any content, unlike the errors of the database, which quote
 /// the statement and its values.
 class StorageException implements Exception {
-  const StorageException(this.problem, {this.code, this.writtenBy});
+  const StorageException(
+    this.problem, {
+    this.code,
+    this.writtenBy,
+    this.requiredMiB,
+  });
 
   /// Translates [error], or returns null if it has nothing to do with storage.
   static StorageException? from(Object error) => switch (error) {
@@ -61,6 +76,9 @@ class StorageException implements Exception {
   /// Version of the app that has written the database last. Only for
   /// [StorageProblem.newerVersion].
   final String? writtenBy;
+
+  /// Only for [StorageProblem.notEnoughMemory].
+  final int? requiredMiB;
 
   @override
   String toString() => 'StorageException(${problem.name}, $code)';

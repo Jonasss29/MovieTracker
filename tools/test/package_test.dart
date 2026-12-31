@@ -52,6 +52,7 @@ void main() {
           r'C:\fakepath',
           r'D:\a\sqlite3.dart\sqlite3.dart\openssl-src\crypto\init.c',
           r'C:\Users\RUNNER~1\AppData\Local\Temp\compile-openssl1a\init.c',
+          r'D:\a\_work\1\s\binaries\amd64ret\bin\vcruntime140.amd64.pdb',
         ]) {
           expect(findLocalPaths(utf8.encode(text)), isEmpty, reason: text);
         }
@@ -72,6 +73,23 @@ void main() {
       inApp('text.txt').writeAsStringSync('some text');
     });
     tearDown(() => temp.deleteSync(recursive: true));
+
+    test('loses the path of a debug file, but nothing else', () {
+      final before = [0x4d, 0x5a, 0xff, 0, ...ascii.encode('RSDS')];
+      final id = [for (var i = 0; i < 20; i++) i * 12];
+      final after = [0, 0xff, ...ascii.encode(r'C:\Windows')];
+      Uint8List library(List<int> path) =>
+          Uint8List.fromList([...before, ...id, ...path, 0, ...after]);
+      final path = latin1.encode('C:\\Users\\J\xf6rg\\a b\\libsodium.pdb');
+      final name = ascii.encode('libsodium.pdb');
+
+      expect(
+        withoutDebugPath(library(path)),
+        library([...name, ...Uint8List(path.length - name.length)]),
+      );
+      expect(withoutDebugPath(library(name)), isNull);
+      expect(withoutDebugPath(utf8.encode('no debug file')), isNull);
+    });
 
     test('names the file that contains a local path', () {
       expect(checkContent(app), isEmpty);

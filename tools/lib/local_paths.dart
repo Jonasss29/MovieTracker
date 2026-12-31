@@ -17,10 +17,12 @@ final _localPath = RegExp(
 
 /// Texts in the engine: a folder on Google's build server and the made-up path
 /// that browsers show for a chosen file. And two folders on the public build
-/// server of the package `sqlite3`, which delivers SQLCipher ready to use.
+/// server of the package `sqlite3`, which delivers SQLCipher ready to use. The
+/// last one is Microsoft's, in the signed Visual C++ runtime.
 final _harmless = RegExp(
   r'^(?:C:\\(?:b\\s\\w\\ir\\|fakep)|D:\\a\\sqlite3\.dart\\|'
-  r'C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\compile-openssl)',
+  r'C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\compile-openssl|'
+  r'D:\\a\\_work\\1\\s\\binaries\\amd64ret\\)',
 );
 
 final _utf16 = RegExp(r'(?:[ -~]\x00){6,}');

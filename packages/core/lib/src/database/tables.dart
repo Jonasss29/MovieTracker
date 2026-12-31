@@ -108,6 +108,9 @@ abstract final class SettingKey {
 
   /// Version of the app that has written last.
   static const writtenBy = 'written_by';
+
+  /// Which backups still have to be deleted, see `BackupCleanup`.
+  static const backupCleanup = 'backup_cleanup';
 }
 
 /// Moments are milliseconds since 1970 in UTC.

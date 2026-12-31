@@ -9,18 +9,19 @@ const cheap = KdfCost(memoryKiB: 8, passes: 1);
 
 /// A library in a temporary folder with a clock that only moves on request.
 class LibraryFixture {
-  LibraryFixture._(this._temp, this._folder);
+  LibraryFixture._(this._temp, this.folder);
 
-  static Future<LibraryFixture> create() async {
+  static Future<LibraryFixture> create({Protection? protection}) async {
     final temp = Directory.systemTemp.createTempSync('movietracker-test-');
     final fixture = LibraryFixture._(temp, DataFolder.open(temp.path));
     addTearDown(fixture._delete);
-    await fixture.reopen();
+    await MediaLibrary.create(fixture.folder, protection: protection);
+    await fixture.reopen(protection?.password);
     return fixture;
   }
 
   final Directory _temp;
-  final DataFolder _folder;
+  final DataFolder folder;
   MediaLibrary? _library;
 
   /// In the evening, so that a wrong time zone would change the day.
@@ -32,11 +33,12 @@ class LibraryFixture {
 
   String path(String name) => '${_temp.path}${Platform.pathSeparator}$name';
 
-  Future<void> reopen() async {
+  Future<void> reopen([Secret? secret]) async {
     await _library?.close();
     _library = await MediaLibrary.open(
-      _folder,
+      folder,
       appVersion: '0.1.0',
+      secret: secret,
       now: () => now,
     );
   }
@@ -88,7 +90,7 @@ class LibraryFixture {
 
   Future<void> _delete() async {
     await _library?.close();
-    _folder.close();
+    folder.close();
     _temp.deleteSync(recursive: true);
   }
 }

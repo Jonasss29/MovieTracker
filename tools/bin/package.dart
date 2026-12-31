@@ -21,6 +21,8 @@ Future<void> main() async {
         ? 'app/build/windows/x64/runner/Release/'
         : 'app/build/linux/x64/release/bundle/',
   );
+  // `flutter test` leaves a list with local paths there, which would be packed.
+  emptyFolder('app/build/native_assets/');
   final build = await Process.start(
     flutter,
     ['build', platform, '--release'],

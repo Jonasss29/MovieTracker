@@ -1,6 +1,6 @@
 # MovieTracker – Umsetzungsplan
 
-> Stand: 2026-12-30 · Status: **Phase 3 läuft** (Grundgerüst), Schritte 1 bis 4 von 6 sind erledigt, Schritt 5 ist zur Hälfte fertig (§6). Phase 1 ist mit der Messung auf dem zweiten Gerät ganz abgeschlossen ([SPIKE-REPORT.md](SPIKE-REPORT.md))
+> Stand: 2026-12-31 · Status: **Phase 3 läuft** (Grundgerüst), Schritte 1 bis 5 von 6 sind erledigt (§6). Phase 1 ist mit der Messung auf dem zweiten Gerät ganz abgeschlossen ([SPIKE-REPORT.md](SPIKE-REPORT.md))
 > Grundlage: das ursprüngliche Projekt-Briefing (nur lokal, nicht Teil des Repos; Verweise wie „Briefing §6“ beziehen sich darauf). Dieser Plan hält fest, was in der Planungsphase zusätzlich entschieden wurde und in welcher Reihenfolge gebaut wird. Wo er vom Briefing abweicht, steht die Begründung dabei.
 > Sprache der Projektdokumente: Deutsch, Bezeichner englisch im Code-Format. Code, Kommentare, Commits: Englisch.
 
@@ -68,7 +68,7 @@ Briefing §6 leitet den DB-Key direkt aus dem Passwort ab und will gleichzeitig 
 - Die DB wird mit einem **zufälligen Datenschlüssel** verschlüsselt.
 - Dieser liegt in `bootstrap.json` zweimal **eingehüllt** (verschlüsselt): einmal mit dem Argon2id-Schlüssel aus dem Passwort, einmal mit dem Wiederherstellungsschlüssel.
 - Passwort ändern = nur neu einhüllen (ohne `PRAGMA rekey` der ganzen DB). Weil der Datenschlüssel dabei gleich bleibt, öffnen eine alte `bootstrap.json` und das alte Passwort auch die aktuelle DB. Dafür gibt es „Alles neu verschlüsseln“ (SECURITY-CONCEPT.md §4.1).
-- `bootstrap.json` enthält damit: `encrypted`, KDF-Parameter, Salt, eingehüllte Schlüssel. Die Schema-Version entfällt dort (steht in der DB als `user_version`).
+- `bootstrap.json` enthält damit: `encrypted`, KDF-Parameter, Salt, eingehüllte Schlüssel, dazu eine eigene Formatnummer, eine Prüfsumme und die Kennung der Datenbank, zu der sie gehört. Die Schema-Version entfällt dort (steht in der DB als `user_version`).
 
 ### 2.5 Datenübernahme als lokaler Konverter statt App-Feature
 Daten aus einer früheren, privaten Version werden einmalig über einen lokalen Konverter ins **JSON-Exportformat** gebracht und über den normalen Backup-Import übernommen. Der Konverter ist nicht Teil dieses Repos.
@@ -215,12 +215,12 @@ Sechs Schritte, jeder ein eigener Pull Request:
 | 2 | Datenordner | Pfade, `--data-dir`, Umleitung im Runner, Instanzsperre, schlichter Fehlerbildschirm | erledigt |
 | 3 | Packen | zip und tar.gz, Selbsttest-Modus, Prüfung der Artefakte auf lokale Pfade | erledigt |
 | 4 | Portabilitätstests | Linux mit `bwrap` und `strace`, Windows mit Process Monitor, lokal und in der CI | erledigt |
-| 5 | Datenbank im Kern | Schema, Migrationen, Kommandos, öffnen mit und ohne Schlüssel, Einhüllen. Zwei Pull Requests: erst Datenbank und Kommandos, dann die Verschlüsselung | Datenbank und Kommandos erledigt, Verschlüsselung offen |
+| 5 | Datenbank im Kern | Schema, Migrationen, Kommandos, öffnen mit und ohne Schlüssel, Einhüllen. Zwei Pull Requests: erst Datenbank und Kommandos, dann die Verschlüsselung | erledigt |
 | 6 | Erster Durchstich | einen Eintrag anlegen und anzeigen, im gepackten Stand. Dazu die Schrift, die Tests mit der Pseudo-Sprache und die Umleitung für OpenSSL (§8) | offen |
 
 **Packen** (`dart run tools/bin/package.dart`): baut die App, prüft sie, packt sie mit dem `tar` des Systems und startet sie aus dem fertigen Archiv. Erst wenn alles stimmt, liegt es in `dist/`. Im Archiv steckt der Ordner `MovieTracker/` mit `app-windows/` bzw. `app-linux/`, die Lizenz liegt darin. Geprüft wird:
-- **Lokale Pfade:** Alle Dateien werden nach Pfaden des Rechners durchsucht, der gebaut hat. Persönliche Daten kennt der Rechner der CI nicht, und aus dem Repo halten sie die Hooks fern. Ausgenommen sind Pfade, die schon in den fertigen Bibliotheken von Flutter und SQLCipher stehen. Sie stammen von deren öffentlichen Build-Servern.
-- **VC++-Laufzeit:** Sie fehlt auf manchen Windows-Rechnern und steckt deshalb in der `.exe`. Braucht eine Datei sie trotzdem, muss sie im Paket liegen.
+- **Lokale Pfade:** Alle Dateien werden nach Pfaden des Rechners durchsucht, der gebaut hat. Persönliche Daten kennt der Rechner der CI nicht, und aus dem Repo halten sie die Hooks fern. Ausgenommen sind Pfade, die schon in den fertigen Bibliotheken von Flutter, SQLCipher und Microsoft stehen. Sie stammen von deren Build-Servern. `libsodium.dll` entsteht dagegen auf dem Rechner, der baut, und nennt dessen Ordner. Beim Packen wird dieser Pfad überschrieben.
+- **VC++-Laufzeit:** Sie fehlt auf manchen Windows-Rechnern und steckt deshalb in der `.exe`. Braucht eine Datei sie trotzdem, muss sie im Paket liegen. Das gilt für `vcruntime140.dll`, die `libsodium.dll` braucht.
 - **Start:** normal, mit eigenem, ungültigem und nicht beschreibbarem Datenordner, mit einem Ordner voller Daten, als zweite App und nach einem Absturz. Damit ist auch der Runner getestet. Bis auf den laufenden ersten Start benutzt das den Selbsttest (SPEC.md §12.1).
 
 **Portabilitätstest** (`dart run tools/bin/portability.dart`): entpackt das Archiv aus `dist/` und spielt alle Startfälle von oben noch einmal durch, diesmal unter Beobachtung. Die App darf nur ihren Datenordner ändern, auch nicht `app-windows/` oder `app-linux/`, und das Netz nicht benutzen.
@@ -236,6 +236,12 @@ Sechs Schritte, jeder ein eigener Pull Request:
 - **Anlegen und Umstellen** geschehen in einer Datei daneben. Sie ersetzt `movietracker.db` erst, wenn sie vollständig und geprüft ist. Bricht etwas ab, gilt die alte Datei. Vor dem Umstellen entsteht eine Sicherung.
 - **Fehler** kommen übersetzt aus dem Kern, denn SQLite zitiert in seinen Meldungen den Befehl samt Inhalten.
 - **Erzeugter Code:** `drift_dev` schreibt ihn, anders als die Texte aus den ARB-Dateien liegt er im Repo. Der erste Lauf dauert eine halbe bis anderthalb Minuten, und ohne ihn ließe sich nach dem Klonen nichts bauen.
+
+**Verschlüsselung im Kern** (`packages/core`, SECURITY-CONCEPT.md §4.1):
+- **Vor dem Öffnen** sagt `MediaLibrary.stateOf`, ob es Daten gibt und ob sie gesperrt sind. Die App legt sie erst danach mit `create` an, auf Wunsch gleich verschlüsselt.
+- **Umstellungen** (`encrypt`, `decrypt`, `encryptAgain`, `changePassword`, `changeRecoveryKey`) laufen mit geöffneter Bibliothek. Andere Kommandos warten so lange, Rückgängig funktioniert danach weiter. Scheitert eine Umstellung, bleiben die alten Daten offen.
+- **Argon2id, Entsperren und Umschreiben** laufen in eigenen Isolates, damit das Fenster bedienbar bleibt. Der Schlüssel wandert dabei nur im nativen Speicher weiter.
+- **Bauen:** `sodium` übersetzt libsodium beim ersten Bau und braucht dafür unter Linux einen C-Compiler und `make`.
 
 **Einen Stand vor dem Merge ausprobieren:** Die CI hängt das Archiv für 3 Tage an den Lauf des Pull Requests. Das Repo ist öffentlich, angemeldete GitHub-Nutzer können es laden. Deshalb geschieht das erst nach der Prüfung auf lokale Pfade.
 
@@ -275,7 +281,7 @@ JSON-Export/-Import, Einstellungen, endgültiges Entfernen, Datenübernahme aus 
 **Abnahme:** Roundtrip-Test grün.
 
 ### Phase 6 – Verschlüsselung & Logs
-Assistent, Ein/Aus, Passwort ändern, alles neu verschlüsseln, Wiederherstellungsschlüssel, Auto-Sperre als Einstellung (Inaktivität, Bildschirmsperre mit Ruhezustand), Argon2id + Passwortempfehlung, verschlüsselte Exporte, Aufnahmeschutz (Windows), Logger. Dazu im Startcode für Windows mehr sperrbarer Arbeitsspeicher und der Schutz vor Speicherauszügen (SECURITY-CONCEPT.md §4.9).
+Assistent, Ein/Aus, Passwort ändern, alles neu verschlüsseln, Wiederherstellungsschlüssel, Auto-Sperre als Einstellung (Inaktivität, Bildschirmsperre mit Ruhezustand), Argon2id + Passwortempfehlung, verschlüsselte Exporte, „Sicherung einsetzen“ zusammen mit dem Fehlerbildschirm beim Start (SPEC.md §13.1), Aufnahmeschutz (Windows), Logger. Dazu im Startcode für Windows mehr sperrbarer Arbeitsspeicher und der Schutz vor Speicherauszügen (SECURITY-CONCEPT.md §4.9).
 
 **Abnahme:** Klartext-, Log- und Roundtrip-Tests grün.
 

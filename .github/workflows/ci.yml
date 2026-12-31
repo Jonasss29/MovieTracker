@@ -87,8 +87,12 @@ jobs:
       - name: Get packages
         run: flutter pub get --enforce-lockfile
 
+      # The tests write a lot of small files. The runners have a second, faster
+      # drive for that, but the default folder for temporary files is not on it.
       - name: Check
-        run: dart run tools/bin/check.dart
+        run: |
+          if [ "$RUNNER_OS" = "Windows" ]; then export TMP="$RUNNER_TEMP" TEMP="$RUNNER_TEMP"; fi
+          dart run tools/bin/check.dart
 
       # Fails if the package contains local paths or the app does not start
       - name: Package

@@ -16,6 +16,7 @@ export 'src/item_rules.dart'
         TitleYear,
         allowedYears,
         findYear,
+        isLink,
         isYear,
         toTagName,
         validateNewItem;

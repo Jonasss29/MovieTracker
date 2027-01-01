@@ -347,7 +347,7 @@ List<InvalidField> validateItem(
   check(
     ItemField.link,
     (item) => item.link,
-    (link) => _isLink(link) ? atMost(link, _linkLength) : InvalidReason.noLink,
+    (link) => isLink(link) ? atMost(link, _linkLength) : InvalidReason.noLink,
   );
   check(
     ItemField.lastWatchedOn,
@@ -380,7 +380,8 @@ bool isYear(int value, Day today) {
   return value >= first && value <= last;
 }
 
-bool _isLink(String text) {
+/// Whether [text] is a link that can be saved, apart from its length.
+bool isLink(String text) {
   if (RegExp(r'[\x00-\x1f\x7f]').hasMatch(text)) return false;
   final uri = Uri.tryParse(text);
   return uri != null &&

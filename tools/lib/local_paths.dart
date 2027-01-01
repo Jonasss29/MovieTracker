@@ -19,11 +19,13 @@ final _localPath = RegExp(
 /// that browsers show for a chosen file. And two folders on the public build
 /// server of the package `sqlite3`, which delivers SQLCipher ready to use. The
 /// last one is in the signed Visual C++ runtime. Only Microsoft builds that
-/// file, in a folder that changes with the version.
+/// file, in a folder that changes with the version. Some bytes in the font
+/// Figtree only look like a path.
 final _harmless = RegExp(
   r'^(?:C:\\(?:b\\s\\w\\ir\\|fakep)|D:\\a\\sqlite3\.dart\\|'
   r'C:\\Users\\RUNNER~1\\AppData\\Local\\Temp\\compile-openssl|'
-  r'[A-Z]:\\[^:]*\\vcruntime140\.amd64\.pdb$)',
+  r'[A-Z]:\\[^:]*\\vcruntime140\.amd64\.pdb$|'
+  r'K:/A_e1`f;+$)',
 );
 
 final _utf16 = RegExp(r'(?:[ -~]\x00){6,}');

@@ -17,6 +17,7 @@ void main() {
       r'C:\Users\someone\vcruntime140.amd64.pdb.txt',
       r'C:\Users\someone\libsodium.pdb',
       r'd:\\a\\project\\main.dart',
+      r'K:/A_e1`f;/main.dart',
       'C:/dev/project/main.dart',
       'file:///C:/dev/project/main.dart',
       '/home/someone/project/main.dart',
@@ -56,6 +57,7 @@ void main() {
           r'C:\Users\RUNNER~1\AppData\Local\Temp\compile-openssl1a\init.c',
           r'D:\a\_work\1\s\bin\amd64\\vcruntime140.amd64.pdb',
           r'F:\1\s\bin\amd64\\vcruntime140.amd64.pdb',
+          r'K:/A_e1`f;;;',
         ]) {
           expect(findLocalPaths(utf8.encode(text)), isEmpty, reason: text);
         }

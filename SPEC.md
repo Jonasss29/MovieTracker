@@ -185,7 +185,7 @@ Aufbau, Fensterstufen und die Regeln für Tabs, Fokus und Klickflächen: [DESIGN
 | Beides · Filme · Serien | gilt für die Liste und alle Tabs samt ihren Zahlen. Bei „Filme“ entfällt der Tab „Wartet auf Folgen“. War er offen, kommt „Schaue ich“ |
 | Tag-Filter | alle Tags oder genau einer |
 | Nur Favoriten | an, aus |
-| Fenster teilen | Seitenleiste bleibt stehen und folgt der Auswahl. Die Wahl wird je Fensterstufe gespeichert |
+| Fenster teilen | Seitenleiste bleibt stehen und folgt der Auswahl. Die Wahl wird je Fensterstufe gespeichert. Ist das Fenster dafür zu schmal, fehlt der Knopf ([DESIGN.md](docs/design/DESIGN.md) §3) |
 | Neu | öffnet „Neuer Titel“ (§5) |
 | Menü | „Sperren“ (nur mit Passwortschutz), „Einstellungen“ |
 
@@ -220,7 +220,7 @@ Die Filter wirken zusammen und bleiben beim Tabwechsel bestehen. Beim Start und 
 
 ### 3.4 Zeile
 
-- Klick oder Enter öffnet den Eintrag.
+- Klick oder Enter öffnet den Eintrag. Nach Enter gelten die Tasten dort, nach einem Klick weiter in der Liste. Im schmalen Fenster gelten sie immer im Eintrag.
 - Position, Jahr und Termin lassen sich in der Zeile ändern. In „Alle“ auch der Status.
 - Knöpfe: „+1“ (Serien mit Stand bei „Schaue ich“, „Pausiert“ und „Wartet auf Folgen“), der nächste Schritt (§4.3) und „Link kopieren“, wenn es einen gibt.
 - Ein Link ist in der Liste nie zu lesen, auch nicht als Tooltip.
@@ -270,6 +270,8 @@ Von oben nach unten:
 7. seit wann der Status gilt
 
 „Termin“ und „Zuletzt“ erscheinen nur bei den Status, für die sie gelten (§2.2). Vom Link steht nur die Domain da, die ganze Adresse erst beim Ändern oder unter dem Zeiger.
+
+**Schließen:** das X, Esc, ein anderer Tab, ein Filter oder eine andere Sortierung. Ist das Fenster geteilt, bleibt der Eintrag dabei stehen: Nur das X schaltet „Fenster teilen“ aus, und Esc führt zurück in die Liste.
 
 **Tags:** tippen und auswählen. Enter nimmt den ersten Vorschlag oder legt den Tag neu an, wenn keiner passt.
 
@@ -339,7 +341,7 @@ Ein Fenster, das über „Neu“, Strg+N oder die Schnellsuche aufgeht. Ein Tite
 - Staffel und Folge beginnen bei 1. Gespeichert wird nur, was das Fenster beim gewählten Status zeigt. Wer den Status wieder zurückstellt, findet seine Eingaben noch vor.
 - Passt der Status nicht zum neuen Typ, gilt dasselbe wie beim Eintrag (§2.2).
 - Bei „Schaue ich“, „Pausiert“ und „Abgebrochen“ ist `last_watched_on` heute.
-- **Gibt es schon:** Bei gleichem Titel und gleichem oder fehlendem Jahr nennt das Fenster den vorhandenen Eintrag, mit „Öffnen“. Speichern bleibt möglich. Ein anderes Jahr ist ein anderer Titel.
+- **Gibt es schon:** Bei gleichem Titel und gleichem oder fehlendem Jahr nennt das Fenster den vorhandenen Eintrag, mit „Öffnen“. Das zeigt ihn auch dann, wenn er nicht im aktuellen Tab liegt, und die Eingaben lassen sich zurückholen wie nach „Abbrechen“. Speichern bleibt möglich. Ein anderes Jahr ist ein anderer Titel.
 - **Link:** „Einfügen“ neben dem Feld trägt den Link aus der Zwischenablage ein. Ist dort keiner, bleibt das Feld, wie es ist.
 - **Speichern:** Enter oder Knopf. Strg+Enter speichert und lässt das Fenster für den nächsten Titel offen, Typ und Status bleiben. Auch ein Tag (§4.1), der im Feld steht, aber noch nicht bestätigt ist, wird gespeichert.
 - **Danach** bleibt der Tab derselbe. Zeigt er den neuen Eintrag, ist dieser ausgewählt, und der Hinweis unten nennt immer, wo er liegt: „‚Salzgrenze‘ gespeichert unter ‚Merkliste‘“.
@@ -391,9 +393,9 @@ Strg+K öffnet sie von überall.
 | Strg+K | Schnellsuche |
 | Strg+N | Neuer Titel |
 | ↑ ↓ | Eintrag wählen. Eine offene Seitenleiste folgt |
-| Bild↑, Bild↓, Pos1, Ende | ebenso, aber eine Seite weiter oder bis zum Anfang oder Ende |
-| ← → | Tab wechseln |
-| Enter | Eintrag öffnen |
+| Bild↑, Bild↓, Pos1, Ende | ebenso, aber eine Seite weiter oder bis zum Anfang oder Ende. Im Eintrag blättern Bild↑ und Bild↓ durch diesen |
+| ← → | Tab wechseln, außer der Eintrag füllt das Fenster |
+| Enter | Eintrag öffnen und dorthin wechseln |
 | Strg+Enter | nächster Schritt (§4.3). In „Neuer Titel“: speichern und nächster |
 | Alt+↑, Alt+↓ | Folge vor, Folge zurück |
 | Ziffer | beginnt, die Position des gewählten Eintrags zu ändern. In „Demnächst“ und „Wartet auf Folgen“ den Termin |
@@ -401,10 +403,10 @@ Strg+K öffnet sie von überall.
 | Strg+V | Link beim gewählten Eintrag einfügen |
 | Entf | löschen, zur Bestätigung noch einmal |
 | Strg+Z | rückgängig |
-| Strg+1, 2, 3 | Beides, Filme, Serien |
+| Strg+1, 2, 3 | Beides, Filme, Serien, außer der Eintrag füllt das Fenster |
 | Strg+L | sperren (nur mit Passwortschutz) |
 | Strg+Komma | Einstellungen |
-| Esc | schließt das Oberste: Rückfrage, Menü, Leiste, Fenster, Feld, Eintrag, Suche |
+| Esc | schließt das Oberste: Rückfrage, Menü, Leiste, Fenster, Feld, Eintrag, Suche. Bei geteiltem Fenster bleibt der Eintrag stehen (§4.1) |
 
 Tasten für den gewählten Eintrag wirken nicht, solange ein Textfeld den Fokus hat. Eine Übersicht aller Tasten steht in den Einstellungen.
 

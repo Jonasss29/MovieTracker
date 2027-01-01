@@ -11,13 +11,15 @@
 | [SPEC.md](../../SPEC.md) | **verbindlich** für das Verhalten: Abläufe, Felder, Tasten, Fehlerfälle |
 | [prototype/index.html](prototype/index.html) | klickbarer Entwurf **zum Nachsehen**, nicht verbindlich. Er wird bei späteren Änderungen nicht nachgezogen |
 
-Ob zusätzlich wenige Bildvergleiche in der CI vor ungewollten Änderungen warnen, wird in Phase 4 entschieden.
+Ob zusätzlich wenige Bildvergleiche in der CI vor ungewollten Änderungen warnen, ist noch offen ([PLAN.md](../PLAN.md) §8).
 
 **Entwurf öffnen:** `prototype/index.html` im Browser. Die helle Leiste oben gehört nicht zur App, sie schaltet Design, Fensterbreite und Beispieldaten um. Alle Titel, Notizen und Links sind erfunden.
 
 **Hier weicht die App vom Entwurf ab:**
 - **Titelleiste:** Der Entwurf zeichnet eine eigene, die App nutzt die eingefärbte Leiste des Systems (§3).
-- **Schmales Fenster mit großer Schrift:** Titel dürfen über zwei Zeilen gehen. Der Entwurf kürzt sie.
+- **Schmales Fenster mit großer Schrift:** Ab 150 % dürfen Titel über zwei Zeilen gehen, und alle Zeilen sind dafür hoch genug. Der Entwurf kürzt die Titel.
+- **Gedämpfte Schrift** in der gewählten Zeile und in der Zeile unter dem Zeiger ist heller als im Entwurf, damit sie überall lesbar ist (`selectedDim`).
+- **„Wartet auf“** ist ausgeschrieben, „Staffel 4, Folge 6“ statt „S4 F6“.
 - **„Neuer Titel“** liegt in der App auf Strg+N. Im Entwurf ist es Strg+E, weil der Browser Strg+N belegt.
 - **Cover** sind im Entwurf nur Platzhalter. Für die App werden sie vor Phase 7 neu entworfen.
 
@@ -60,7 +62,9 @@ Ob zusätzlich wenige Bildvergleiche in der CI vor ungewollten Änderungen warne
 | schmal | darunter | darunter |
 
 - Bei größerer Textgröße gelten die Stufen für die Breite geteilt durch die Textgröße: Bei 200 % verhält sich ein Fenster mit 1200 wie eines mit 600.
-- Im schmalen Fenster steht der Titel allein in der ersten Zeile, Stand, Jahr und Notiz darunter.
+- Im schmalen Fenster steht der Titel allein in der ersten Zeile, Stand, Jahr und Notiz darunter. Tag-Filter, Favoriten und die Auswahlliste zum Sortieren stehen dort unter den Tabs.
+- Alle Zeilen einer Liste sind gleich hoch. So findet die App jede Stelle sofort, auch bei Tausenden Einträgen.
+- Wird das Fenster breiter oder schmaler, bleibt die oberste Zeile dieselbe.
 - Passen nicht alle Tabs nebeneinander, öffnet ein Pfeil die Liste aller Tabs. Im schmalen Fenster ist das immer so, im mittleren je nach Breite und Länge der Zahlen. Ein Punkt am Pfeil zeigt, dass etwas neu erschienen ist.
 - Unterhalb des breiten Fensters heißt der Tab „Wartet auf Folgen“ kurz „Wartet“. Im mittleren ist die Schrift der Tabs außerdem so klein wie die einer Notiz.
 - Im mittleren Fenster entfällt „Strg K“ im Suchfeld, damit „Suchen oder merken“ ganz lesbar bleibt.
@@ -111,6 +115,7 @@ Diese Maße sind in jedem Design gleich und stehen im Code dort, wo sie gebrauch
 | Tab | 38 | 42 |
 | Knopf im Eintrag | 30, breiter Knopf 34 | 40 |
 | „+1“ | 40 × 28 | 42 × 36 |
+| Tag-Filter, Auswahlliste zum Sortieren | 34 | 40 |
 | Symbolknopf (Symbol 18) | 32 | 40 |
 | Seitenleiste, Breite | 400 | ganzes Fenster |
 | Suchfeld, Breite im breiten Fenster | 370 | – |

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/drift.dart';
 import 'package:movietracker_core/src/data_folder.dart';
 import 'package:movietracker_core/src/database/backup.dart';
@@ -71,8 +73,34 @@ class MediaLibrary {
 
   Future<void> _lastCommand = Future.value();
 
+  /// Fires after every change. Streams of the database itself would end when
+  /// [_convert] replaces it.
+  final _changes = StreamController<void>.broadcast();
+
   /// Waits for running commands.
-  Future<void> close() => _inOrder(_database.close);
+  Future<void> close() => _inOrder(() async {
+    await _database.close();
+    await _changes.close();
+  });
+
+  /// All media items that have not been deleted, the newest first: once at the
+  /// beginning and again after every change, until the library is closed.
+  Stream<List<MediaItem>> watchItems() => Stream.multi((listener) {
+    Future<void> send() async {
+      try {
+        listener.add(await _inOrder(() => guardStorage(_items)));
+      } on StorageException catch (error, stackTrace) {
+        listener.addError(error, stackTrace);
+      }
+    }
+
+    final changes = _changes.stream.listen(
+      (_) => unawaited(send()),
+      onDone: listener.close,
+    );
+    listener.onCancel = changes.cancel;
+    unawaited(send());
+  });
 
   /// Null if there is no such media item or if it has been deleted.
   Future<MediaItem?> item(String id) =>
@@ -152,6 +180,7 @@ class MediaLibrary {
         }
       });
       _history.removeLast();
+      _changes.add(null);
       return true;
     }),
   );
@@ -253,6 +282,15 @@ class MediaLibrary {
     secret: secret,
   );
 
+  Future<List<MediaItem>> _items() =>
+      (_database.select(_database.mediaItems)
+            ..where((row) => row.deletedAt.isNull())
+            ..orderBy([
+              (row) => OrderingTerm.desc(row.createdAt),
+              (row) => OrderingTerm(expression: row.id),
+            ]))
+          .get();
+
   Future<MediaItem?> _find(String id) =>
       (_database.select(_database.mediaItems)
             ..where((row) => row.id.equals(id) & row.deletedAt.isNull()))
@@ -279,6 +317,7 @@ class MediaLibrary {
       if (change.steps.isNotEmpty) {
         _history.add(change.steps);
         if (_history.length > _undoLimit) _history.removeAt(0);
+        _changes.add(null);
       }
       return result;
     }),

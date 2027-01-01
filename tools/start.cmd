@@ -1,5 +1,6 @@
 @echo off
 rem Builds the app from scratch and starts it. Made for a double click.
+rem To use other data, name their folder in .test-artifacts: start.cmd sample-600
 setlocal
 cd /d "%~dp0..\app"
 
@@ -20,5 +21,7 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
+set "data=%~1"
+if not defined data set "data=dev-data"
 rem The default folder is inside of build and would be deleted every time.
-start "" "build\windows\x64\runner\Release\MovieTracker.exe" --data-dir "%CD%\..\.test-artifacts\dev-data"
+start "" "build\windows\x64\runner\Release\MovieTracker.exe" --data-dir "%CD%\..\.test-artifacts\%data%"

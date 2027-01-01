@@ -23,6 +23,7 @@ Im Projektordner, unter Windows und Linux gleich:
 | Code formatieren | `dart format app packages tools` |
 | App starten, Daten liegen dann in `app/build/` | in `app/`: `flutter run -d windows` oder `-d linux` |
 | unter Windows die aktuelle App bauen und öffnen, auch per Doppelklick. Daten bleiben in `.test-artifacts/dev-data/` | `tools\start.cmd` |
+| neuen Ordner `.test-artifacts/sample-600/` mit 600 erfundenen Titeln füllen, unter Windows danach damit starten | `dart run packages/core/tool/sample_data.dart 600`, `tools\start.cmd sample-600` |
 | App bauen | in `app/`: `flutter build windows` oder `linux` |
 | App bauen, prüfen und nach `dist/` packen. Öffnet kurz einige Fenster | `dart run tools/bin/package.dart` |
 | Portabilitätstest mit der gepackten App. Öffnet kurz einige Fenster, fragt unter Windows einmal nach Admin-Rechten | `dart run tools/bin/portability.dart` |

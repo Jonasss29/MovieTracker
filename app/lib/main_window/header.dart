@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:movietracker/design/glyph.dart';
 import 'package:movietracker/design/scaling.dart';
@@ -17,13 +19,19 @@ class Header extends StatelessWidget {
     required this.type,
     required this.onType,
     required this.onNew,
+    required this.filters,
     super.key,
   });
+
+  static const _gap = 14.0;
 
   final TableSize size;
   final MediaType? type;
   final ValueChanged<MediaType?> onType;
   final VoidCallback onNew;
+
+  /// Missing in a narrow window, where they are below the tabs.
+  final Widget? filters;
 
   @override
   Widget build(BuildContext context) {
@@ -37,6 +45,8 @@ class Header extends StatelessWidget {
     final actions = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (filters case final filters?)
+          Padding(padding: const EdgeInsets.only(right: 8), child: filters),
         PrimaryButton(
           label: texts.newTitle,
           tooltip: texts.newTitleHint,
@@ -56,19 +66,26 @@ class Header extends StatelessWidget {
               children: [actions, typeSwitch],
             )
           : Row(
-              spacing: 14,
+              spacing: _gap,
               children: [
                 Expanded(
-                  child: Row(
-                    spacing: 14,
-                    children: [
-                      // The switch never moves, because this has a fixed width
-                      // as long as there is room.
-                      Flexible(
-                        child: SizedBox(width: 370 * textScaleOf(context)),
-                      ),
-                      typeSwitch,
-                    ],
+                  child: LayoutBuilder(
+                    builder: (context, constraints) => Row(
+                      spacing: _gap,
+                      children: [
+                        // The switch never moves, because this has a fixed
+                        // width as long as there is room.
+                        Flexible(
+                          child: SizedBox(width: 370 * textScaleOf(context)),
+                        ),
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: math.max(0, constraints.maxWidth - _gap),
+                          ),
+                          child: typeSwitch,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 actions,

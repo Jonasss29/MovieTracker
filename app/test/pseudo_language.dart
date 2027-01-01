@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movietracker/l10n/generated/app_localizations.dart';
+import 'package:movietracker/main_window/item_column.dart';
 
 /// Strange and longer versions of all texts, for example `[Fîlm~~]`. They
 /// reveal texts that do not come from the ARB files and layouts that are too
@@ -72,7 +73,8 @@ class _PseudoTexts implements AppLocalizations {
 
 /// Fails if the window shows a text that is neither disguised nor [content],
 /// which is what the user has entered or what comes from the system. Numbers
-/// without letters need no translation.
+/// without letters need no translation. Several values in one line count one by
+/// one.
 void expectOnlyPseudoLanguage(
   WidgetTester tester, {
   Set<String> content = const {},
@@ -80,7 +82,7 @@ void expectOnlyPseudoLanguage(
   final texts = {
     for (final widget in tester.widgetList<RichText>(find.byType(RichText)))
       // Finds the symbols of Flutter as well, whose font is not packed.
-      widget.text.toPlainText(),
+      ...widget.text.toPlainText().split(valueSeparator),
     for (final widget in tester.widgetList<EditableText>(
       find.byType(EditableText),
     ))

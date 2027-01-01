@@ -1,15 +1,16 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:movietracker/design/design_tokens.dart';
-import 'package:movietracker/design/scaling.dart';
 import 'package:movietracker/design/glyph.dart';
 import 'package:movietracker/design/sky.dart';
 import 'package:movietracker/l10n/generated/app_localizations.dart';
 import 'package:movietracker/main_window/empty_view.dart';
 import 'package:movietracker/main_window/header.dart';
+import 'package:movietracker/main_window/item_list.dart';
+import 'package:movietracker/main_window/list_filters.dart';
 import 'package:movietracker/main_window/main_window_state.dart';
 import 'package:movietracker/main_window/media_tab.dart';
 import 'package:movietracker/main_window/provisional_new_title.dart';
@@ -32,19 +33,29 @@ class MainWindow extends StatefulWidget {
 
 class _MainWindowState extends State<MainWindow> {
   late final _state = MainWindowState(widget.library);
-  final _scroll = ScrollController();
+  final _scroll = _ListScrollController();
+  final _focus = FocusNode(skipTraversal: true);
+  final _listFocus = FocusNode();
+
+  /// Height of a row in the current window.
+  double _rowExtent = 1;
 
   @override
   void dispose() {
     _state.dispose();
     _scroll.dispose();
+    _focus.dispose();
+    _listFocus.dispose();
     super.dispose();
   }
 
   void _showTab(MediaTab tab) {
     if (tab == _state.tab) return _scrollTo(0);
-    _state.showTab(tab, currentOffset: _scroll.hasClients ? _scroll.offset : 0);
-    _scrollTo(_state.offset);
+    _state.showTab(
+      tab,
+      currentRow: _scroll.hasClients ? _scroll.offset / _rowExtent : 0,
+    );
+    _scrollTo(_state.topRow);
   }
 
   void _stepTab(int by) {
@@ -54,14 +65,60 @@ class _MainWindowState extends State<MainWindow> {
   }
 
   void _showType(MediaType? type) {
-    if (type == _state.type) return;
-    _state.showType(type);
+    if (type == _state.filter.type) return;
+    _showOnly(_state.filter.copyWith(type: () => type));
+  }
+
+  void _showOnly(ItemFilter filter) {
+    _state.showOnly(filter);
+    _scrollTo(0);
+  }
+
+  void _sortBy(ItemSort sort) {
+    _state.sortBy(sort);
     _scrollTo(0);
   }
 
   /// Before the next frame, so that the list never shows another place first.
-  void _scrollTo(double offset) {
-    if (_scroll.hasClients) _scroll.jumpTo(offset);
+  void _scrollTo(double row) {
+    _scroll.start = row * _rowExtent;
+    if (_scroll.hasClients) _scroll.jumpTo(_scroll.start);
+  }
+
+  void _select(String id) {
+    _takeFocus();
+    _state.select(id);
+  }
+
+  void _moveSelection(int by) {
+    _takeFocus();
+    _state.moveSelection(by);
+    _reveal();
+  }
+
+  /// Takes the focus away from a button. Otherwise the next key would press
+  /// that one and not mean the selected entry.
+  void _takeFocus() {
+    if (!_listFocus.hasFocus) _focus.requestFocus();
+  }
+
+  int get _rowsPerPage => !_scroll.hasClients
+      ? 1
+      : math.max(1, _scroll.position.viewportDimension ~/ _rowExtent - 1);
+
+  /// Scrolls just as far as needed to see the whole selected row.
+  void _reveal() {
+    final index = _state.selectedIndex;
+    if (index < 0 || !_scroll.hasClients) return;
+    final ScrollPosition(:pixels, :viewportDimension) = _scroll.position;
+    final top = index * _rowExtent;
+    final isLast = index == _state.visible.length - 1;
+    final end = top + _rowExtent + (isLast ? ItemList.bottomMargin : 0);
+    if (pixels > top || end - top > viewportDimension) {
+      _scroll.jumpTo(top);
+    } else if (pixels < end - viewportDimension) {
+      _scroll.jumpTo(end - viewportDimension);
+    }
   }
 
   void _openNewTitle() =>
@@ -87,11 +144,20 @@ class _MainWindowState extends State<MainWindow> {
                 _stepTab(-1),
             const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
                 _stepTab(1),
+            for (final (key, step) in [
+              (LogicalKeyboardKey.arrowUp, () => -1),
+              (LogicalKeyboardKey.arrowDown, () => 1),
+              (LogicalKeyboardKey.pageUp, () => -_rowsPerPage),
+              (LogicalKeyboardKey.pageDown, () => _rowsPerPage),
+              (LogicalKeyboardKey.home, () => -_state.visible.length),
+              (LogicalKeyboardKey.end, () => _state.visible.length),
+            ])
+              SingleActivator(key): () => _moveSelection(step()),
           },
           // Takes the keys as long as nothing else has the focus.
           child: Focus(
+            focusNode: _focus,
             autofocus: true,
-            skipTraversal: true,
             child: LayoutBuilder(
               builder: (context, constraints) => ListenableBuilder(
                 listenable: _state,
@@ -107,48 +173,81 @@ class _MainWindowState extends State<MainWindow> {
     );
   }
 
-  Widget _content(BuildContext context, TableSize size) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      // The Tab key finishes one area before it goes to the next one.
-      FocusTraversalGroup(
-        child: Header(
-          size: size,
-          type: _state.type,
-          onType: _showType,
-          onNew: _openNewTitle,
-        ),
-      ),
-      FocusTraversalGroup(
-        child: TabRow(
-          size: size,
-          tabs: _state.tabs,
-          selected: _state.tab,
-          countOf: _state.countOf,
-          onSelected: _showTab,
-          onStep: _stepTab,
-        ),
-      ),
-      const SizedBox(height: 8),
-      Expanded(
-        child: FocusTraversalGroup(
-          child: GestureDetector(
-            onHorizontalDragEnd: size == TableSize.narrow
-                ? (details) => _swipe(details.primaryVelocity ?? 0)
-                : null,
-            child: _list(context),
+  Widget _content(BuildContext context, TableSize size) {
+    final rowExtent = ItemList.rowExtent(context, size);
+    _scroll.stretch(rowExtent / _rowExtent);
+    _rowExtent = rowExtent;
+    final filters = ListFilters(
+      size: size,
+      filter: _state.filter,
+      tags: () => _state.tags,
+      onFilter: _showOnly,
+    );
+    final isNarrow = size == TableSize.narrow;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // The Tab key finishes one area before it goes to the next one.
+        FocusTraversalGroup(
+          child: Header(
+            size: size,
+            type: _state.filter.type,
+            onType: _showType,
+            onNew: _openNewTitle,
+            filters: isNarrow ? null : filters,
           ),
         ),
-      ),
-    ],
-  );
+        FocusTraversalGroup(
+          child: TabRow(
+            size: size,
+            tabs: _state.tabs,
+            selected: _state.tab,
+            countOf: _state.countOf,
+            onSelected: _showTab,
+            onStep: _stepTab,
+          ),
+        ),
+        const SizedBox(height: 8),
+        if (isNarrow)
+          FocusTraversalGroup(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+              child: Row(
+                spacing: 8,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Flexible(child: filters),
+                  Flexible(
+                    child: SortChoice(
+                      tab: _state.tab,
+                      sort: _state.sort,
+                      onSort: _sortBy,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        Expanded(
+          child: FocusTraversalGroup(
+            child: GestureDetector(
+              onHorizontalDragEnd: isNarrow
+                  ? (details) => _swipe(details.primaryVelocity ?? 0)
+                  : null,
+              child: _list(context, size),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 
   /// Ignores movements that are too slow to be meant as a swipe.
   void _swipe(double velocity) {
     if (velocity.abs() > 200) _stepTab(velocity < 0 ? 1 : -1);
   }
 
-  Widget _list(BuildContext context) {
+  Widget _list(BuildContext context, TableSize size) {
     final texts = AppLocalizations.of(context);
     if (_state.error case final error?) {
       return EmptyView(
@@ -170,52 +269,52 @@ class _MainWindowState extends State<MainWindow> {
         ),
       );
     }
-    final items = _state.visible;
-    if (items.isEmpty) {
+    if (_state.isFilteredOut) {
+      return EmptyView(
+        title: texts.noMatches,
+        text: texts.activeFilters(activeFilters(texts, _state.filter)),
+        action: PrimaryButton(
+          label: texts.clearFilters,
+          onPressed: () => _showOnly(const ItemFilter()),
+        ),
+      );
+    }
+    if (_state.visible.isEmpty) {
       return EmptyView(
         title: texts.tabEmpty,
         text: _state.tab.explanation(texts),
       );
     }
-    return ListView.builder(
-      controller: _scroll,
-      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-      itemCount: items.length,
-      itemBuilder: (context, index) => _ProvisionalRow(items[index]),
+    return ItemList(
+      entries: _state.visible,
+      selectedId: _state.selectedId,
+      size: size,
+      columns: _state.tab.columns(size),
+      sort: _state.sort,
+      today: _state.today,
+      scroll: _scroll,
+      focus: _listFocus,
+      // A second click on a column goes back to the order of the tab.
+      onSort: (sort) => _sortBy(sort == _state.sort ? _state.tab.sort : sort),
+      onSelected: _select,
     );
   }
 }
 
-/// The next step replaces it with the table (PLAN.md §6, phase 4).
-class _ProvisionalRow extends StatelessWidget {
-  const _ProvisionalRow(this.item);
+/// Lets a list that was gone, because another tab is empty, begin at [start].
+class _ListScrollController extends ScrollController {
+  _ListScrollController() : super(keepScrollOffset: false);
 
-  final MediaItem item;
+  double start = 0;
 
   @override
-  Widget build(BuildContext context) {
-    final tokens = DesignTokens.of(context);
-    return Container(
-      constraints: BoxConstraints(
-        minHeight: boxHeight(context, tokens.rowHeight),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      child: Row(
-        spacing: 14,
-        children: [
-          GlyphView(
-            item.type == MediaType.movie ? Glyph.movie : Glyph.series,
-            color: tokens.dim,
-          ),
-          Expanded(
-            child: Text(
-              item.title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
-      ),
-    );
+  double get initialScrollOffset => start;
+
+  /// Keeps the same rows in view when all of them change their height. To be
+  /// called before the list is laid out again.
+  void stretch(double factor) {
+    if (factor == 1) return;
+    start *= factor;
+    if (hasClients) position.correctPixels(position.pixels * factor);
   }
 }

@@ -196,11 +196,12 @@ Die Filter wirken zusammen und bleiben beim Tabwechsel bestehen. Beim Start und 
 
 ### 3.3 Sortierung
 
-- Sortieren per Klick auf den Spaltenkopf oder, wo es keinen gibt, über eine Auswahlliste: Titel, Jahr, Note, Zuletzt gesehen, Zuletzt geändert, Status seit, Termin.
+- Sortieren per Klick auf den Spaltenkopf, im schmalen Fenster über eine Auswahlliste: Titel, Jahr, Note, Zuletzt gesehen, Zuletzt geändert, Status seit, Termin.
 - Titel laufen von A bis Z, Umlaute wie der Grundbuchstabe. Termine: der nächste zuerst. Alles andere: das Neueste oder Höchste zuerst. Leere Werte stehen immer am Ende, bei Gleichstand entscheidet der Titel.
 - Ein Klick auf die aktive Spalte stellt die Sortierung des Tabs wieder her.
 - Auswahl, Sortierung und Position merkt sich jeder Tab bis zum Beenden oder Sperren.
 - **Neu geordnet** wird bei Tabwechsel, Schalter, Filter, Suche und Sortierung, nie durch eine Änderung an einem Eintrag. Ein neuer Eintrag steht bis dahin ganz oben.
+- Nach Schalter, Filter und Sortierung beginnt die Liste wieder oben, und der erste Eintrag ist gewählt.
 - Verlässt ein Eintrag den Tab, z. B. nach „Fertig gesehen“, geht die Auswahl zum nächsten. Bei offener Seitenleiste bleibt sie stehen, damit man weiterarbeiten kann.
 
 ### 3.4 Zeile
@@ -228,7 +229,7 @@ Die Filter wirken zusammen und bleiben beim Tabwechsel bestehen. Beim Start und 
 |---|---|
 | noch kein Eintrag | kurzer Satz und Knopf „Ersten Titel merken“ |
 | Tab leer | was hier stehen würde |
-| Filter oder Suche ohne Treffer | welcher Filter gerade wirkt, mit Knopf zum Aufheben |
+| Filter oder Suche ohne Treffer | alles, was gerade wirkt, auch „Filme“ oder „Serien“. Ein Knopf hebt alles zusammen auf |
 
 ---
 
@@ -372,6 +373,7 @@ Strg+K öffnet sie von überall.
 | Strg+K | Schnellsuche |
 | Strg+N | Neuer Titel |
 | ↑ ↓ | Eintrag wählen. Eine offene Seitenleiste folgt |
+| Bild↑, Bild↓, Pos1, Ende | ebenso, aber eine Seite weiter oder bis zum Anfang oder Ende |
 | ← → | Tab wechseln |
 | Enter | Eintrag öffnen |
 | Strg+Enter | nächster Schritt (§4.3). In „Neuer Titel“: speichern und nächster |

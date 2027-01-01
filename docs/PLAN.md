@@ -1,6 +1,6 @@
 # MovieTracker – Umsetzungsplan
 
-> Stand: 2027-01-01 · Status: **Phase 4 läuft** (Kernfunktionen, §6), Schritt 1 und der erste Teil von Schritt 2 sind erledigt. Phase 3 ist abgeschlossen. Phase 1 ist mit der Messung auf dem zweiten Gerät ganz abgeschlossen ([SPIKE-REPORT.md](SPIKE-REPORT.md))
+> Stand: 2027-01-01 · Status: **Phase 4 läuft** (Kernfunktionen, §6), die Schritte 1 und 2 sind erledigt. Phase 3 ist abgeschlossen. Phase 1 ist mit der Messung auf dem zweiten Gerät ganz abgeschlossen ([SPIKE-REPORT.md](SPIKE-REPORT.md))
 > Grundlage: das ursprüngliche Projekt-Briefing (nur lokal, nicht Teil des Repos; Verweise wie „Briefing §6“ beziehen sich darauf). Dieser Plan hält fest, was in der Planungsphase zusätzlich entschieden wurde und in welcher Reihenfolge gebaut wird. Wo er vom Briefing abweicht, steht die Begründung dabei.
 > Sprache der Projektdokumente: Deutsch, Bezeichner englisch im Code-Format. Code, Kommentare, Commits: Englisch.
 
@@ -280,7 +280,7 @@ Acht Schritte, jeder ein eigener Pull Request. Schritt 2 hat zwei, weil er sonst
 |---|---|---|---|
 | 1 | Kern | Kommandos für Stand, nächsten Schritt, Durchgänge und Tags, Termine auswerten, Eingaben verstehen | erledigt |
 | 2a | Fenster und Rahmen | Design-Tokens, Himmel, Titelleiste, Kopfzeile mit Schalter, Tabs, drei Fensterstufen, Fenstergröße und -position merken | erledigt |
-| 2b | Liste, nur lesend | Spalten, Sortierung, Filter nach Tag und Favoriten, Auswahl | offen |
+| 2b | Liste, nur lesend | Spalten, Sortierung, Filter nach Tag und Favoriten, Auswahl | erledigt |
 | 3 | Neuer Titel | Fenster mit allen Feldern, Hinweis unten mit „Rückgängig“ | offen |
 | 4 | Kopieren und Links öffnen | geschützte Zwischenablage und Browser, mit nativem Code für beide Systeme | offen |
 | 5 | Eintrag | Seitenleiste, Fenster teilen, Werte, Durchgänge, Tags | offen |
@@ -301,9 +301,16 @@ Acht Schritte, jeder ein eigener Pull Request. Schritt 2 hat zwei, weil er sonst
 - **Erscheinen:** Größe und Position liegen in der Datenbank. Deshalb wartet das erste Bild, bis sie offen ist, höchstens aber eine Sekunde. Danach erscheint das Fenster in der normalen Größe. Lässt sich die Größe nicht lesen oder speichern, startet und endet die App trotzdem.
 - **Runner:** Ein eigener Kanal `movietracker/window` je System (`window_channel`) setzt das Fenster, färbt die Titelleiste und liest unter Windows die Einstellung für weniger Bewegung. Der Selbsttest ändert die Größe und liest sie zurück.
 - **Himmel:** wird beim Start einmal in einem eigenen Isolate berechnet und dann nur gestreckt ([design/DESIGN.md](design/DESIGN.md) §7).
-- **Was noch nichts tut, fehlt:** Suchfeld, Filter, „Fenster teilen“, Menü und „Demnächst“ kommen mit ihrem Schritt. Ihr Platz in der Kopfzeile bleibt frei, damit dann nichts springt.
-- **Vorläufig** sind die schlichte Liste (bis 2b) und das kleine Fenster hinter „Neu“ (bis Schritt 3).
+- **Was noch nichts tut, fehlt:** Suchfeld, „Fenster teilen“, Menü und „Demnächst“ kommen mit ihrem Schritt. Ihr Platz in der Kopfzeile bleibt frei, damit dann nichts springt.
+- **Vorläufig** ist das kleine Fenster hinter „Neu“ (bis Schritt 3).
 - **Testdaten:** `packages/core/tool/sample_data.dart` füllt einen neuen Ordner unter `.test-artifacts/` mit erfundenen Titeln. Das Skript öffnet nie vorhandene Daten.
+
+**Liste** (`packages/core`, `app/`):
+- **Lesen:** Der Kern liefert alle Einträge mit ihren Tags auf einmal. Nach einer Änderung liest er nur den betroffenen Eintrag neu.
+- **Filtern und Sortieren** liegen im Kern und laufen in Dart, nicht in SQLite: SQLite kennt weder Umlaute noch Akzente, und die feste Reihenfolge während der Änderungen gibt es nur in der App.
+- **Stelle in der Liste:** wird in Zeilen gemerkt, nicht in Pixeln, weil die Zeilen je nach Fenster verschieden hoch sind.
+- **„Heute“ und „gestern“:** Die App vergleicht jede Minute das Datum. Ein Wecker auf Mitternacht ginge nach dem Ruhezustand nach.
+- **Kommt später:** Öffnen mit Klick oder Enter (Schritt 5), Ändern in der Zeile und die Knöpfe (Schritt 6), die Marke „neu“ und „in 3 Wochen“ (Schritt 8).
 
 **Links öffnen:** Der Browser darf die Umleitung aus dem Runner nicht erben. Sonst könnte er unter Linux ein leeres Profil in `data/runtime/` anlegen.
 

@@ -25,3 +25,11 @@ dev_dependencies:
 
 flutter:
   generate: true
+  assets:
+    # The license demands to be handed on together with the font.
+    - fonts/OFL.txt
+  fonts:
+    # Version 2.002 from Google Fonts with all weights in one file.
+    - family: Figtree
+      fonts:
+        - asset: fonts/Figtree.ttf

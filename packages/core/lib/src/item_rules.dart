@@ -23,6 +23,7 @@ enum ItemField {
   lastWatchedOn,
   releaseDate,
   completedOn,
+  tags,
 }
 
 enum InvalidReason {
@@ -60,6 +61,7 @@ const _titleLength = 300;
 const _noteLength = 500;
 const _detailsLength = 20000;
 const _linkLength = 4096;
+const _tagLength = 50;
 const _firstYear = 1880;
 const _yearsAhead = 10;
 const _lastPosition = 99 * 3600 + 59 * 60 + 59;
@@ -113,6 +115,7 @@ MediaItem buildItem(
     ...validateItem(item, today),
     if (isWatched && completedOn != null && completedOn.isAfter(today))
       (field: ItemField.completedOn, reason: InvalidReason.inFuture),
+    for (final name in input.tags) ?_tagProblem(_cleanTagName(name)),
   ]);
   return item.copyWith(
     lastWatchedOn: () => isWatched
@@ -212,6 +215,27 @@ TitleYear? findYear(String title, Day today) {
 
 String _cleanTitle(String title) =>
     title.trim().replaceAll(RegExp(r'\s+'), ' ');
+
+/// Tidies up the [name] of a tag (SPEC.md §2.4).
+///
+/// Throws an [InvalidItemException] if nothing is left or too much.
+String toTagName(String name) {
+  final cleaned = _cleanTagName(name);
+  _throwIfAny([?_tagProblem(cleaned)]);
+  return cleaned;
+}
+
+String _cleanTagName(String name) =>
+    _cleanTitle(name.replaceFirst(RegExp(r'^[\s#]+'), ''));
+
+InvalidField? _tagProblem(String name) {
+  if (name.isEmpty) {
+    return (field: ItemField.tags, reason: InvalidReason.missing);
+  }
+  return name.runes.length > _tagLength
+      ? (field: ItemField.tags, reason: InvalidReason.tooLong)
+      : null;
+}
 
 /// Fits [note] into one line.
 String? _cleanNote(String? note) =>

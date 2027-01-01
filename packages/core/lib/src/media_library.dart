@@ -13,6 +13,7 @@ import 'package:movietracker_core/src/item_rules.dart';
 import 'package:movietracker_core/src/media_item.dart';
 import 'package:movietracker_core/src/media_status.dart';
 import 'package:movietracker_core/src/storage_exception.dart';
+import 'package:movietracker_core/src/tag.dart';
 import 'package:movietracker_core/src/uuid.dart';
 import 'package:movietracker_core/src/viewing.dart';
 
@@ -115,6 +116,10 @@ class MediaLibrary {
   Future<List<Viewing>> viewings(String mediaId) =>
       _inOrder(() => guardStorage(() => _database.viewingsOf(mediaId)));
 
+  /// The first one added comes first.
+  Future<List<Tag>> tags(String mediaId) =>
+      _inOrder(() => guardStorage(() => _database.tagsOf(mediaId)));
+
   /// Returns the id of the new media item.
   Future<String> createItem(NewItem input) => _change((change) async {
     final item = buildItem(
@@ -126,6 +131,9 @@ class MediaLibrary {
     await change.saveItem(item);
     if (item.status == MediaStatus.watched) {
       await change.addViewing(item.id, input.completedOn);
+    }
+    for (final name in input.tags) {
+      await change.addTag(item.id, toTagName(name));
     }
     return item.id;
   });
@@ -241,6 +249,25 @@ class MediaLibrary {
     await change.saveViewing(viewing.deleted(change.now), before: viewing);
     await _saveAfterViewings(change, before);
   });
+
+  /// Creates the tag if there is none with this [name]. Returns false if the
+  /// media item already has it.
+  Future<bool> addTag(String mediaId, String name) => _change((change) async {
+    final item = await _get(mediaId);
+    if (!await change.addTag(mediaId, toTagName(name))) return false;
+    await change.saveItem(item, before: item);
+    return true;
+  });
+
+  /// Takes the tag from the media item. The tag itself stays. Returns false if
+  /// the media item does not have it.
+  Future<bool> removeTag(String mediaId, String tagId) =>
+      _change((change) async {
+        final item = await _get(mediaId);
+        if (!await change.removeTag(mediaId, tagId)) return false;
+        await change.saveItem(item, before: item);
+        return true;
+      });
 
   Future<void> deleteItem(String id) => _change((change) async {
     final before = await _get(id);

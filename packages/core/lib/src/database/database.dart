@@ -4,6 +4,7 @@ import 'package:movietracker_core/src/database/tables.dart';
 import 'package:movietracker_core/src/media_item.dart';
 import 'package:movietracker_core/src/media_status.dart';
 import 'package:movietracker_core/src/media_type.dart';
+import 'package:movietracker_core/src/tag.dart';
 import 'package:movietracker_core/src/viewing.dart';
 
 part 'generated/database.g.dart';
@@ -55,6 +56,50 @@ class AppDatabase extends _$AppDatabase {
       (select(viewings)
             ..where((row) => row.id.equals(id) & row.deletedAt.isNull()))
           .getSingleOrNull();
+
+  /// The tags of one media item, the first one added comes first.
+  Future<List<Tag>> tagsOf(String mediaId) {
+    final query =
+        select(tags)
+            .join([innerJoin(mediaTags, mediaTags.tagId.equalsExp(tags.id))])
+          ..where(mediaTags.mediaId.equals(mediaId))
+          ..where(mediaTags.deletedAt.isNull() & tags.deletedAt.isNull())
+          ..orderBy([
+            OrderingTerm(expression: mediaTags.createdAt),
+            OrderingTerm(expression: tags.name),
+          ]);
+    return query.map((row) => row.readTable(tags)).get();
+  }
+
+  /// The case does not matter.
+  Future<Tag?> findTagNamed(String name) async {
+    // SQLite only knows the case of the letters from A to Z.
+    final wanted = name.toLowerCase();
+    final all = await (select(
+      tags,
+    )..where((row) => row.deletedAt.isNull())).get();
+    return all.where((tag) => tag.name.toLowerCase() == wanted).firstOrNull;
+  }
+
+  /// Also finds what has been deleted, because there can only be one.
+  Future<MediaTagRow?> findMediaTag(String mediaId, String tagId) =>
+      (select(mediaTags)..where(
+            (row) => row.mediaId.equals(mediaId) & row.tagId.equals(tagId),
+          ))
+          .getSingleOrNull();
+
+  Future<void> saveTag(Tag tag) => into(tags).insertOnConflictUpdate(
+    TagsCompanion(
+      id: Value(tag.id),
+      name: Value(tag.name),
+      createdAt: Value(tag.createdAt),
+      updatedAt: Value(tag.updatedAt),
+      deletedAt: Value(tag.deletedAt),
+    ),
+  );
+
+  Future<void> saveMediaTag(MediaTagRow row) =>
+      into(mediaTags).insertOnConflictUpdate(row.toCompanion(false));
 
   Future<void> saveItem(MediaItem item) =>
       into(mediaItems).insertOnConflictUpdate(

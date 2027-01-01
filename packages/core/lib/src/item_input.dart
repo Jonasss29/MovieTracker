@@ -22,6 +22,7 @@ class NewItem {
     this.link,
     this.releaseDate,
     this.completedOn,
+    this.tags = const [],
   });
 
   final String title;
@@ -40,6 +41,9 @@ class NewItem {
 
   /// Only for [MediaStatus.watched]. Null if the day is not known.
   final Day? completedOn;
+
+  /// Names. The ones that do not exist yet are created.
+  final List<String> tags;
 }
 
 /// New values for single fields. What is left out stays as it is.

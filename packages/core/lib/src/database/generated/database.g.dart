@@ -1035,7 +1035,7 @@ class ViewingsCompanion extends UpdateCompanion<Viewing> {
   }
 }
 
-class $TagsTable extends Tags with TableInfo<$TagsTable, TagRow> {
+class $TagsTable extends Tags with TableInfo<$TagsTable, Tag> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -1100,7 +1100,7 @@ class $TagsTable extends Tags with TableInfo<$TagsTable, TagRow> {
   static const String $name = 'tags';
   @override
   VerificationContext validateIntegrity(
-    Insertable<TagRow> instance, {
+    Insertable<Tag> instance, {
     bool isInserting = false,
   }) {
     final context = VerificationContext();
@@ -1124,9 +1124,17 @@ class $TagsTable extends Tags with TableInfo<$TagsTable, TagRow> {
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  TagRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+  Tag map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return TagRow(
+    return Tag(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
       createdAt: $TagsTable.$convertercreatedAt.fromSql(
         attachedDatabase.typeMapping.read(
           DriftSqlType.int,
@@ -1145,14 +1153,6 @@ class $TagsTable extends Tags with TableInfo<$TagsTable, TagRow> {
           data['${effectivePrefix}deleted_at'],
         ),
       ),
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}id'],
-      )!,
-      name: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}name'],
-      )!,
     );
   }
 
@@ -1173,128 +1173,7 @@ class $TagsTable extends Tags with TableInfo<$TagsTable, TagRow> {
   bool get isStrict => true;
 }
 
-class TagRow extends DataClass implements Insertable<TagRow> {
-  final DateTime createdAt;
-  final DateTime updatedAt;
-  final DateTime? deletedAt;
-  final String id;
-  final String name;
-  const TagRow({
-    required this.createdAt,
-    required this.updatedAt,
-    this.deletedAt,
-    required this.id,
-    required this.name,
-  });
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    {
-      map['created_at'] = Variable<int>(
-        $TagsTable.$convertercreatedAt.toSql(createdAt),
-      );
-    }
-    {
-      map['updated_at'] = Variable<int>(
-        $TagsTable.$converterupdatedAt.toSql(updatedAt),
-      );
-    }
-    if (!nullToAbsent || deletedAt != null) {
-      map['deleted_at'] = Variable<int>(
-        $TagsTable.$converterdeletedAtn.toSql(deletedAt),
-      );
-    }
-    map['id'] = Variable<String>(id);
-    map['name'] = Variable<String>(name);
-    return map;
-  }
-
-  TagsCompanion toCompanion(bool nullToAbsent) {
-    return TagsCompanion(
-      createdAt: Value(createdAt),
-      updatedAt: Value(updatedAt),
-      deletedAt: deletedAt == null && nullToAbsent
-          ? const Value.absent()
-          : Value(deletedAt),
-      id: Value(id),
-      name: Value(name),
-    );
-  }
-
-  factory TagRow.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return TagRow(
-      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
-      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
-      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
-      id: serializer.fromJson<String>(json['id']),
-      name: serializer.fromJson<String>(json['name']),
-    );
-  }
-  @override
-  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'createdAt': serializer.toJson<DateTime>(createdAt),
-      'updatedAt': serializer.toJson<DateTime>(updatedAt),
-      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
-      'id': serializer.toJson<String>(id),
-      'name': serializer.toJson<String>(name),
-    };
-  }
-
-  TagRow copyWith({
-    DateTime? createdAt,
-    DateTime? updatedAt,
-    Value<DateTime?> deletedAt = const Value.absent(),
-    String? id,
-    String? name,
-  }) => TagRow(
-    createdAt: createdAt ?? this.createdAt,
-    updatedAt: updatedAt ?? this.updatedAt,
-    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
-    id: id ?? this.id,
-    name: name ?? this.name,
-  );
-  TagRow copyWithCompanion(TagsCompanion data) {
-    return TagRow(
-      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
-      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
-      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
-      id: data.id.present ? data.id.value : this.id,
-      name: data.name.present ? data.name.value : this.name,
-    );
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('TagRow(')
-          ..write('createdAt: $createdAt, ')
-          ..write('updatedAt: $updatedAt, ')
-          ..write('deletedAt: $deletedAt, ')
-          ..write('id: $id, ')
-          ..write('name: $name')
-          ..write(')'))
-        .toString();
-  }
-
-  @override
-  int get hashCode => Object.hash(createdAt, updatedAt, deletedAt, id, name);
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is TagRow &&
-          other.createdAt == this.createdAt &&
-          other.updatedAt == this.updatedAt &&
-          other.deletedAt == this.deletedAt &&
-          other.id == this.id &&
-          other.name == this.name);
-}
-
-class TagsCompanion extends UpdateCompanion<TagRow> {
+class TagsCompanion extends UpdateCompanion<Tag> {
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<DateTime?> deletedAt;
@@ -1320,7 +1199,7 @@ class TagsCompanion extends UpdateCompanion<TagRow> {
        updatedAt = Value(updatedAt),
        id = Value(id),
        name = Value(name);
-  static Insertable<TagRow> custom({
+  static Insertable<Tag> custom({
     Expression<int>? createdAt,
     Expression<int>? updatedAt,
     Expression<int>? deletedAt,

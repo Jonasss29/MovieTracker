@@ -300,6 +300,9 @@ void main() {
       'https://',
       'https://example.com/\u0007',
     ]) {
+      test('${Uri.encodeFull(link)} is no link', () {
+        expect(isLink(link), isFalse);
+      });
       refuses('the link ${Uri.encodeFull(link)}', {
         ItemField.link: InvalidReason.noLink,
       }, () => fixture.add(link: link));

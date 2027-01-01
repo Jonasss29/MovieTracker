@@ -11,6 +11,8 @@ import 'package:movietracker/new_title/problem_text.dart';
 import 'package:movietracker/widgets/entry_field.dart';
 import 'package:movietracker_core/movietracker_core.dart';
 
+import 'package:movietracker/item_sheet/item_sheet.dart';
+
 import 'fake_library.dart';
 import 'packed_font.dart';
 import 'window_steps.dart';
@@ -141,7 +143,7 @@ void main() {
       tester,
     ) async {
       await startApp(tester, FakeLibrary(['Night Ferry', 'Fog Island']));
-      await tap(tester, find.text('Night Ferry'));
+      await press(tester, LogicalKeyboardKey.arrowDown);
       await press(tester, LogicalKeyboardKey.keyN, control: true);
       await enter(tester, texts.title, 'Salt Border');
       await submit(tester);
@@ -621,6 +623,42 @@ void main() {
       await submit(tester);
       expect(library.created, hasLength(1));
     });
+
+    for (final (name, size) in [
+      ('a wide', wideWindow),
+      ('a narrow', narrowWindow),
+    ]) {
+      testWidgets('opens what is already there in $name window', (
+        tester,
+      ) async {
+        final library = FakeLibrary(['Night Ferry', 'Fog Island'])
+          ..add('Salt Border', status: MediaStatus.watched);
+        await startApp(tester, library, size: size);
+        await press(tester, LogicalKeyboardKey.arrowDown);
+        await press(tester, LogicalKeyboardKey.keyN, control: true);
+        await enter(tester, texts.title, 'Salt Border');
+        await tap(tester, named(texts.openEntry));
+
+        expect(window, findsNothing);
+        final sheet = find.byType(ItemSheet);
+        expect(
+          tester.widget<ItemSheet>(sheet).entry?.item.title,
+          'Salt Border',
+        );
+        expect(tester.widget<ItemSheet>(sheet).focus.hasFocus, isTrue);
+        // What was typed is not lost.
+        expect(named(texts.bringBack), findsOneWidget);
+
+        // The tab does not show this entry, so the selection goes back.
+        await press(tester, LogicalKeyboardKey.escape);
+        expect(sheet, findsNothing);
+        await press(tester, LogicalKeyboardKey.enter);
+        expect(
+          tester.widget<ItemSheet>(sheet).entry?.item.title,
+          'Night Ferry',
+        );
+      });
+    }
 
     testWidgets('is short in the hint at the bottom', (tester) async {
       await open(tester, FakeLibrary());

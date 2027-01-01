@@ -247,7 +247,7 @@ void main() {
   ) async {
     await startApp(tester, mixedLibrary());
     final order = <String>[];
-    for (var i = 0; i < 17; i++) {
+    for (var i = 0; i < 18; i++) {
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();
       final focused = tester.getSemantics(
@@ -266,6 +266,7 @@ void main() {
       texts.seriesPlural,
       '${texts.filterByTag}, ${texts.allTags}',
       texts.onlyFavorites,
+      texts.splitWindow,
       texts.newTitle,
       '${texts.tabAll}, 4',
       '${texts.statusWatching}, 2',

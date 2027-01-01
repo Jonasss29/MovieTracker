@@ -1,0 +1,667 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:movietracker/item_sheet/item_sheet.dart';
+import 'package:movietracker/main_window/header.dart';
+import 'package:movietracker/main_window/item_list.dart';
+import 'package:movietracker/main_window/item_row.dart';
+import 'package:movietracker/notice/notice_bar.dart';
+import 'package:movietracker_core/movietracker_core.dart';
+
+import 'fake_clipboard.dart';
+import 'fake_library.dart';
+import 'packed_font.dart';
+import 'window_steps.dart';
+
+const _link = 'https://films.example/watch/12?key=secret';
+
+/// The first ones, in this order.
+const _titles = ['Fog Island', 'Night Ferry', 'Salt Border'];
+
+void main() {
+  setUpAll(loadPackedFont);
+
+  final sheet = find.byType(ItemSheet);
+  Finder inSheet(Object what) => find.descendant(
+    of: sheet,
+    matching: what is Finder ? what : find.text('$what'),
+  );
+  Finder rowOf(String title) => find.ancestor(
+    of: find.descendant(of: find.byType(ItemList), matching: find.text(title)),
+    matching: find.byType(ItemRow),
+  );
+  String? openTitle(WidgetTester tester) => sheet.evaluate().isEmpty
+      ? null
+      : tester.widget<ItemSheet>(sheet).entry?.item.title;
+  String? selectedTitle(WidgetTester tester) => tester
+      .widgetList<ItemRow>(find.byType(ItemRow, skipOffstage: false))
+      .where((row) => row.isSelected)
+      .firstOrNull
+      ?.entry
+      .item
+      .title;
+  bool hasFocus(WidgetTester tester) =>
+      tester.widget<ItemSheet>(sheet).focus.hasFocus;
+
+  FakeLibrary library() => FakeLibrary(_titles.reversed);
+  FakeLibrary splitLibrary() => library()..settings.remove(Setting.splitWide);
+
+  group('a click on an entry', () {
+    testWidgets('opens it above the list', (tester) async {
+      await startApp(tester, library());
+      expect(sheet, findsNothing);
+
+      await tap(tester, rowOf('Night Ferry'));
+      expect(openTitle(tester), 'Night Ferry');
+      expect(selectedTitle(tester), 'Night Ferry');
+      // The list is as wide as before.
+      expect(tester.getSize(find.byType(ItemList)).width, wideWindow.width);
+
+      await tester.tapAt(tester.getTopLeft(rowOf('Salt Border')) + _inside);
+      await tester.pumpAndSettle();
+      expect(openTitle(tester), 'Salt Border');
+    });
+
+    testWidgets('opens it instead of the list in a narrow window', (
+      tester,
+    ) async {
+      await startApp(tester, library(), size: narrowWindow);
+      await tap(tester, rowOf('Night Ferry'));
+
+      expect(tester.getSize(sheet), narrowWindow);
+      // Screen readers and the keyboard only find the entry.
+      expect(find.semantics.byLabel(texts.newTitle), findsNothing);
+      expect(find.semantics.byLabel(texts.copyLink), findsNothing);
+      expect(find.semantics.byLabel(texts.paste), findsOne);
+      for (var i = 0; i < 5; i++) {
+        await press(tester, LogicalKeyboardKey.tab);
+        expect(hasFocus(tester), isTrue);
+      }
+    });
+
+    testWidgets('leaves it open when the same one is clicked again', (
+      tester,
+    ) async {
+      await startApp(tester, library());
+      for (var i = 0; i < 2; i++) {
+        await tester.tapAt(tester.getTopLeft(rowOf('Night Ferry')) + _inside);
+        await tester.pumpAndSettle();
+        expect(openTitle(tester), 'Night Ferry');
+      }
+    });
+  });
+
+  group('the keyboard', () {
+    for (final key in [
+      LogicalKeyboardKey.enter,
+      LogicalKeyboardKey.numpadEnter,
+    ]) {
+      testWidgets('opens with ${key.keyLabel} and closes with Esc', (
+        tester,
+      ) async {
+        for (final size in [wideWindow, mediumWindow, narrowWindow]) {
+          await tester.pumpWidget(const SizedBox());
+          await startApp(tester, library(), size: size);
+          await press(tester, LogicalKeyboardKey.arrowDown);
+          await press(tester, key);
+          expect(openTitle(tester), 'Night Ferry');
+          expect(hasFocus(tester), isTrue);
+
+          await press(tester, LogicalKeyboardKey.escape);
+          expect(sheet, findsNothing);
+          expect(selectedTitle(tester), 'Night Ferry');
+          // And the list goes on with the keys.
+          await press(tester, LogicalKeyboardKey.arrowDown);
+          expect(selectedTitle(tester), 'Salt Border');
+        }
+      });
+    }
+
+    testWidgets('goes through the entries while one is open', (tester) async {
+      for (final size in [wideWindow, narrowWindow]) {
+        await tester.pumpWidget(const SizedBox());
+        await startApp(tester, library(), size: size);
+        await press(tester, LogicalKeyboardKey.enter);
+        await press(tester, LogicalKeyboardKey.arrowDown);
+        expect(openTitle(tester), 'Night Ferry');
+        await press(tester, LogicalKeyboardKey.arrowUp);
+        expect(openTitle(tester), 'Fog Island');
+      }
+    });
+
+    testWidgets('presses a button that has the focus instead', (tester) async {
+      await startApp(tester, library());
+      await press(tester, LogicalKeyboardKey.tab);
+      await press(tester, LogicalKeyboardKey.tab);
+      await press(tester, LogicalKeyboardKey.enter);
+
+      expect(sheet, findsNothing);
+      expect(isSelected(tester, named(texts.movies)), isTrue);
+    });
+
+    testWidgets('does not change what the entry hides', (tester) async {
+      await startApp(tester, library(), size: narrowWindow);
+      await press(tester, LogicalKeyboardKey.enter);
+      await press(tester, LogicalKeyboardKey.arrowRight);
+      await press(tester, LogicalKeyboardKey.digit2, control: true);
+      expect(openTitle(tester), 'Fog Island');
+
+      await press(tester, LogicalKeyboardKey.escape);
+      expect(isSelected(tester, named(texts.both)), isTrue);
+      expect(selectedTitle(tester), 'Fog Island');
+    });
+
+    testWidgets('scrolls the entry, not the list, when it is there', (
+      tester,
+    ) async {
+      final long = List.generate(200, (i) => 'line $i').join('\n');
+      await startApp(
+        tester,
+        FakeLibrary()
+          ..add('Salt Border')
+          ..add('Night Ferry', details: long),
+      );
+      await press(tester, LogicalKeyboardKey.enter);
+      final position = tester
+          .state<ScrollableState>(inSheet(find.byType(Scrollable)).first)
+          .position;
+      await press(tester, LogicalKeyboardKey.pageDown);
+      expect(position.pixels, greaterThan(300));
+      expect(openTitle(tester), 'Night Ferry');
+      await press(tester, LogicalKeyboardKey.pageUp);
+      expect(position.pixels, 0);
+
+      // Another entry begins at its top.
+      await press(tester, LogicalKeyboardKey.pageDown);
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      await press(tester, LogicalKeyboardKey.arrowUp);
+      expect(openTitle(tester), 'Night Ferry');
+      expect(position.pixels, 0);
+    });
+  });
+
+  group('an entry above the list closes', () {
+    Future<void> expectClosedBy(
+      WidgetTester tester,
+      Future<void> Function() close,
+    ) async {
+      await startApp(
+        tester,
+        library()..add('Fog Lights', status: MediaStatus.watchlist),
+      );
+      await tap(tester, rowOf('Night Ferry'));
+      expect(sheet, findsOneWidget);
+      await close();
+      expect(sheet, findsNothing);
+      await press(tester, LogicalKeyboardKey.enter);
+      expect(sheet, findsOneWidget);
+    }
+
+    testWidgets('with its button', (tester) async {
+      await expectClosedBy(tester, () => tap(tester, named(texts.closeEntry)));
+    });
+
+    testWidgets('with another tab', (tester) async {
+      await expectClosedBy(
+        tester,
+        () => tap(tester, tabNamed(texts.statusWatchlist, 1)),
+      );
+    });
+
+    testWidgets('with a filter', (tester) async {
+      await expectClosedBy(tester, () => tap(tester, named(texts.movies)));
+    });
+
+    testWidgets('when it does not exist anymore', (tester) async {
+      final entries = library();
+      await startApp(tester, entries);
+      await tap(tester, rowOf('Night Ferry'));
+      entries.items.removeWhere((item) => item.title == 'Night Ferry');
+      entries.change('Fog Island', (item) => item.copyWith(favorite: true));
+      await tester.pumpAndSettle();
+      expect(sheet, findsNothing);
+      expect(selectedTitle(tester), 'Salt Border');
+    });
+  });
+
+  group('a split window', () {
+    testWidgets('is there from the start if it is wide', (tester) async {
+      await startApp(tester, splitLibrary());
+      expect(openTitle(tester), 'Fog Island');
+      expect(
+        tester.getTopRight(find.byType(ItemList)).dx,
+        lessThan(tester.getTopLeft(sheet).dx + 1),
+      );
+
+      // The entry follows the selection.
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      expect(openTitle(tester), 'Night Ferry');
+      await tap(tester, rowOf('Salt Border'));
+      expect(openTitle(tester), 'Salt Border');
+      expect(hasFocus(tester), isFalse);
+    });
+
+    testWidgets('says if there is nothing to show', (tester) async {
+      await startApp(tester, FakeLibrary()..settings.remove(Setting.splitWide));
+      expect(inSheet(texts.noEntrySelected), findsOneWidget);
+      // Which is why the key has nothing to open.
+      await press(tester, LogicalKeyboardKey.enter);
+      expect(hasFocus(tester), isFalse);
+    });
+
+    testWidgets('keeps the entry when Esc goes back to the list', (
+      tester,
+    ) async {
+      await startApp(tester, splitLibrary());
+      await press(tester, LogicalKeyboardKey.enter);
+      expect(hasFocus(tester), isTrue);
+      await press(tester, LogicalKeyboardKey.escape);
+      expect(hasFocus(tester), isFalse);
+      expect(sheet, findsOneWidget);
+      await press(tester, LogicalKeyboardKey.escape);
+      expect(sheet, findsOneWidget);
+    });
+
+    testWidgets('is switched in the header or in the entry', (tester) async {
+      final entries = splitLibrary();
+      await startApp(tester, entries);
+      await tap(tester, named(texts.splitWindow));
+      expect(sheet, findsNothing);
+      expect(entries.settings[Setting.splitWide], 'false');
+
+      await tap(tester, named(texts.splitWindow));
+      expect(sheet, findsOneWidget);
+      expect(entries.settings[Setting.splitWide], 'true');
+
+      await tap(tester, named(texts.unsplitWindow));
+      expect(sheet, findsNothing);
+      expect(entries.settings[Setting.splitWide], 'false');
+      // The keys still work.
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      expect(selectedTitle(tester), 'Night Ferry');
+    });
+
+    testWidgets('keeps an entry that was open above the list', (tester) async {
+      await startApp(tester, library());
+      await tap(tester, rowOf('Night Ferry'));
+      await tap(tester, named(texts.splitWindow));
+      expect(openTitle(tester), 'Night Ferry');
+      expect(named(texts.unsplitWindow), findsOneWidget);
+    });
+
+    testWidgets('is remembered for every size of the window', (tester) async {
+      final entries = splitLibrary();
+      await startApp(tester, entries);
+      await resize(tester, _splittableWindow);
+      expect(sheet, findsNothing);
+      await tap(tester, named(texts.splitWindow));
+      expect(sheet, findsOneWidget);
+      await resize(tester, wideWindow);
+      await tap(tester, named(texts.splitWindow));
+      expect(sheet, findsNothing);
+      await resize(tester, _splittableWindow);
+      expect(sheet, findsOneWidget);
+
+      // Also for the next time.
+      expect(entries.settings[Setting.splitWide], 'false');
+      expect(entries.settings[Setting.splitMedium], 'true');
+      await tester.pumpWidget(const SizedBox());
+      await startApp(tester, entries, size: _splittableWindow);
+      expect(sheet, findsOneWidget);
+    });
+
+    testWidgets('needs enough room for the list', (tester) async {
+      final entries = library()..settings[Setting.splitMedium] = 'true';
+      await startApp(tester, entries, size: const Size(812, 700));
+      expect(sheet, findsOneWidget);
+      expect(tester.getSize(find.byType(ItemList)).width, 400);
+
+      await resize(tester, const Size(811, 700));
+      expect(sheet, findsNothing);
+      expect(named(texts.splitWindow), findsNothing);
+      await resize(tester, const Size(812, 700));
+      expect(sheet, findsOneWidget);
+    });
+
+    testWidgets('leaves room for the switch between movies and series', (
+      tester,
+    ) async {
+      for (final width in [1000.0, 1012.0, 1111.0, 1112.0]) {
+        await tester.pumpWidget(const SizedBox());
+        await startApp(tester, splitLibrary(), size: Size(width, 700));
+        final name = find.descendant(
+          of: find.byType(Header),
+          matching: find.text(texts.seriesPlural),
+        );
+        final text = tester.renderObject<RenderParagraph>(
+          find.descendant(of: name, matching: find.byType(RichText)),
+        );
+        expect(
+          text.size.width,
+          greaterThanOrEqualTo(text.getMaxIntrinsicWidth(double.infinity)),
+          reason: '$width',
+        );
+      }
+    });
+
+    testWidgets('leaves the list where it was', (tester) async {
+      await startApp(
+        tester,
+        FakeLibrary([for (var i = 99; i >= 0; i--) 'Title $i']),
+      );
+      for (var i = 0; i < 60; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      }
+      await tester.pumpAndSettle();
+      final before = tester.getTopLeft(rowOf('Title 60'));
+      await tap(tester, named(texts.splitWindow));
+      expect(tester.getTopLeft(rowOf('Title 60')), before);
+    });
+
+    testWidgets('works even if it cannot be remembered', (tester) async {
+      final entries = splitLibrary()
+        ..saveError = const StorageException(StorageProblem.diskFull);
+      await startApp(tester, entries);
+      await tap(tester, named(texts.splitWindow));
+      expect(sheet, findsNothing);
+      expect(find.text(texts.settingNotSaved(texts.diskFull)), findsOneWidget);
+
+      entries.saveError = null;
+      await tap(tester, named(texts.retry));
+      expect(entries.settings[Setting.splitWide], 'false');
+      expect(sheet, findsNothing);
+    });
+
+    testWidgets('has the Tab key end in the entry', (tester) async {
+      await startApp(
+        tester,
+        splitLibrary()
+          ..change('Fog Island', (item) => item.copyWith(link: () => _link)),
+      );
+      final list = tester.widget<ItemList>(find.byType(ItemList)).focus;
+      for (var i = 0; i < 40 && !list.hasFocus; i++) {
+        await press(tester, LogicalKeyboardKey.tab);
+        expect(hasFocus(tester), isFalse);
+      }
+      expect(list.hasFocus, isTrue);
+
+      final order = <String>[];
+      for (var i = 0; i < 3; i++) {
+        await press(tester, LogicalKeyboardKey.tab);
+        expect(hasFocus(tester), isTrue);
+        order.add(
+          tester
+              .getSemantics(
+                find.byElementPredicate(
+                  (element) =>
+                      element == FocusManager.instance.primaryFocus!.context,
+                ),
+              )
+              .label,
+        );
+      }
+      expect(order, [texts.unsplitWindow, texts.copyLink, texts.paste]);
+    });
+  });
+
+  group('the page', () {
+    Future<void> open(WidgetTester tester, FakeLibrary library) async {
+      await startApp(tester, library..settings.remove(Setting.splitWide));
+      await press(tester, LogicalKeyboardKey.arrowLeft);
+    }
+
+    testWidgets('shows everything that is known', (tester) async {
+      await open(
+        tester,
+        FakeLibrary()..add(
+          'Salt Border',
+          type: MediaType.series,
+          status: MediaStatus.paused,
+          year: 2019,
+          season: 2,
+          episode: 5,
+          positionSeconds: 1421,
+          ratingTenths: 85,
+          favorite: true,
+          note: 'with Alex',
+          details: 'first line\nsecond line',
+          link: _link,
+          lastWatchedOn: Day(2026, 12, 27),
+          releaseDate: ReleaseDate(2027, 3, 14),
+          statusChangedAt: DateTime(2026, 12, 20, 12),
+          tags: ['Coast', 'Mystery'],
+          watchedOn: [null, Day(2025, 1, 2)],
+        ),
+      );
+
+      for (final text in [
+        'Salt Border',
+        '2019',
+        'Staffel 2, Folge 5 · 0:23:41',
+        'films.example',
+        'with Alex',
+        '14.03.2027',
+        '8,5',
+        'Coast',
+        'Mystery',
+        '27.12.2026  vor 2 Tagen',
+        '02.01.2025',
+        'ohne Datum',
+        'first line\nsecond line',
+        'Pausiert seit 20.12.2026',
+      ]) {
+        expect(inSheet(text), findsOneWidget, reason: text);
+      }
+      expect(named(texts.favorite), findsOneWidget);
+      // The newest one comes first.
+      expect(
+        tester.getTopLeft(inSheet('02.01.2025')).dx,
+        lessThan(tester.getTopLeft(inSheet('ohne Datum')).dx),
+      );
+    });
+
+    testWidgets('leaves out what is not known', (tester) async {
+      await open(tester, FakeLibrary(['Salt Border']));
+      for (final name in [
+        texts.fieldNote,
+        texts.fieldReleased,
+        texts.columnRating,
+        texts.columnTags,
+        texts.lastWatched,
+        texts.viewings,
+        texts.fieldDetails,
+      ]) {
+        expect(inSheet(name), findsNothing, reason: name);
+      }
+      expect(inSheet(texts.withoutLink), findsOneWidget);
+    });
+
+    for (final (name, status, season, episode, position, type, text) in [
+      (
+        'a movie',
+        MediaStatus.watching,
+        null,
+        null,
+        3600,
+        MediaType.movie,
+        '1:00:00',
+      ),
+      (
+        'a movie without a position',
+        MediaStatus.watching,
+        null,
+        null,
+        null,
+        MediaType.movie,
+        texts.noPosition,
+      ),
+      (
+        'a title for later',
+        MediaStatus.watchlist,
+        null,
+        null,
+        null,
+        MediaType.movie,
+        texts.notStarted,
+      ),
+      (
+        'a series without an episode',
+        MediaStatus.watching,
+        null,
+        null,
+        null,
+        MediaType.series,
+        texts.notStarted,
+      ),
+      (
+        'what is done',
+        MediaStatus.watched,
+        null,
+        null,
+        null,
+        MediaType.movie,
+        texts.completelyWatched,
+      ),
+      (
+        'a series that waits for a season',
+        MediaStatus.awaitingEpisodes,
+        3,
+        1,
+        null,
+        MediaType.series,
+        'Wartet auf Staffel 3',
+      ),
+      (
+        'a series that waits for an episode',
+        MediaStatus.awaitingEpisodes,
+        3,
+        4,
+        null,
+        MediaType.series,
+        'Wartet auf Staffel 3, Folge 4',
+      ),
+      (
+        'a series that waits for anything',
+        MediaStatus.awaitingEpisodes,
+        null,
+        null,
+        null,
+        MediaType.series,
+        texts.waitsForEpisodes,
+      ),
+    ]) {
+      testWidgets('says how far the user is: $name', (tester) async {
+        await open(
+          tester,
+          FakeLibrary()..add(
+            'Salt Border',
+            type: type,
+            status: status,
+            season: season,
+            episode: episode,
+            positionSeconds: position,
+          ),
+        );
+        expect(inSheet(text), findsOneWidget);
+      });
+    }
+
+    testWidgets('names the release date after what is still to come', (
+      tester,
+    ) async {
+      for (final (status, date, name) in [
+        (MediaStatus.watchlist, ReleaseDate(2027, 3), texts.fieldReleased),
+        (
+          MediaStatus.awaitingEpisodes,
+          ReleaseDate(2027, 3),
+          texts.fieldContinues,
+        ),
+        (MediaStatus.watchlist, ReleaseDate(2026, 11), texts.releasedOn),
+      ]) {
+        await tester.pumpWidget(const SizedBox());
+        await open(
+          tester,
+          FakeLibrary()..add(
+            'Salt Border',
+            type: MediaType.series,
+            status: status,
+            releaseDate: date,
+          ),
+        );
+        expect(inSheet(name), findsOneWidget);
+      }
+    });
+
+    testWidgets('only shows all of the link below the pointer', (tester) async {
+      await open(tester, FakeLibrary()..add('Salt Border', link: _link));
+      expect(find.textContaining('secret'), findsNothing);
+      expect(named(RegExp('secret')), findsNothing);
+
+      final pointer = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(pointer.removePointer);
+      await pointer.addPointer(
+        location: tester.getCenter(inSheet('films.example')),
+      );
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+      expect(find.text(_link), findsOneWidget);
+    });
+
+    testWidgets('has buttons for the link', (tester) async {
+      final clipboard = FakeClipboard(tester.binding)
+        ..text = 'https://cinema.example/7';
+      final entries = FakeLibrary()..add('Salt Border');
+      await open(tester, entries);
+      expect(inSheet(texts.copyLink), findsNothing);
+
+      await tap(tester, inSheet(texts.paste));
+      expect(entries.items.single.link, 'https://cinema.example/7');
+      expect(inSheet('cinema.example'), findsOneWidget);
+
+      clipboard.text = null;
+      await tap(tester, inSheet(texts.copyLink));
+      expect(clipboard.text, 'https://cinema.example/7');
+      expect(
+        find.descendant(
+          of: find.byType(NoticeBar),
+          matching: find.text(texts.linkCopied('Salt Border')),
+        ),
+        findsOneWidget,
+      );
+    }, variant: TargetPlatformVariant.desktop());
+
+    testWidgets('can be pressed in every size', (tester) async {
+      for (final (size, smallest) in [
+        (wideWindow, 24.0),
+        (narrowWindow, 36.0),
+      ]) {
+        await tester.pumpWidget(const SizedBox());
+        await startApp(
+          tester,
+          FakeLibrary()..add('Salt Border', link: _link),
+          size: size,
+        );
+        await press(tester, LogicalKeyboardKey.enter);
+        final buttons = inSheet(find.byType(GestureDetector))
+            .evaluate()
+            .where((it) => (it.widget as GestureDetector).onTap != null);
+        expect(buttons, hasLength(3));
+        for (final button in buttons) {
+          expect(button.size!.shortestSide, greaterThanOrEqualTo(smallest));
+        }
+      }
+    });
+  });
+}
+
+/// On the row, but not below the entry.
+const _inside = Offset(30, 20);
+
+/// Medium, but with room for both.
+const _splittableWindow = Size(900, 700);
+
+Future<void> resize(WidgetTester tester, Size size) async {
+  tester.view.physicalSize = size;
+  await tester.pumpAndSettle();
+}

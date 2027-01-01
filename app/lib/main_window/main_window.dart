@@ -9,16 +9,17 @@ import 'package:movietracker/design/scaling.dart';
 import 'package:movietracker/design/sky.dart';
 import 'package:movietracker/desktop/clipboard.dart';
 import 'package:movietracker/formats.dart';
+import 'package:movietracker/item_sheet/item_sheet.dart';
 import 'package:movietracker/l10n/generated/app_localizations.dart';
 import 'package:movietracker/main_window/empty_view.dart';
 import 'package:movietracker/main_window/header.dart';
-import 'package:movietracker/main_window/item_column.dart';
 import 'package:movietracker/main_window/item_list.dart';
 import 'package:movietracker/main_window/list_filters.dart';
 import 'package:movietracker/main_window/main_window_state.dart';
 import 'package:movietracker/main_window/media_tab.dart';
 import 'package:movietracker/main_window/tab_row.dart';
 import 'package:movietracker/main_window/table_size.dart';
+import 'package:movietracker/main_window/window_size.dart';
 import 'package:movietracker/new_title/new_title_draft.dart';
 import 'package:movietracker/new_title/new_title_form.dart';
 import 'package:movietracker/new_title/new_title_window.dart';
@@ -34,6 +35,7 @@ class MainWindow extends StatefulWidget {
   const MainWindow({
     required this.library,
     required this.sky,
+    required this.split,
     required this.drafts,
     this.draft,
     super.key,
@@ -41,6 +43,7 @@ class MainWindow extends StatefulWidget {
 
   final MediaLibrary library;
   final ui.Image? sky;
+  final WindowSplit split;
   final DraftKeeper drafts;
 
   /// What was in the window for a new title when the app was closed.
@@ -55,9 +58,13 @@ class _MainWindowState extends State<MainWindow> {
   final _scroll = _ListScrollController();
   final _focus = FocusNode(skipTraversal: true);
   final _listFocus = FocusNode();
+  final _sheetFocus = FocusNode();
 
   /// Height of a row in the current window.
   double _rowExtent = 1;
+
+  /// Where the current window has room for an entry.
+  SheetPlace _place = SheetPlace.above;
 
   final _notices = NoticeBoard();
 
@@ -83,8 +90,13 @@ class _MainWindowState extends State<MainWindow> {
     _scroll.dispose();
     _focus.dispose();
     _listFocus.dispose();
+    _sheetFocus.dispose();
     super.dispose();
   }
+
+  /// Whether the entry hides the list. Then nobody would see what changes
+  /// there.
+  bool get _isListHidden => _place == SheetPlace.full && _state.isOpen;
 
   void _showTab(MediaTab tab) {
     if (tab == _state.tab) return _scrollTo(0);
@@ -96,13 +108,14 @@ class _MainWindowState extends State<MainWindow> {
   }
 
   void _stepTab(int by) {
+    if (_isListHidden) return;
     final tabs = _state.tabs;
     final index = tabs.indexOf(_state.tab) + by;
     if (index >= 0 && index < tabs.length) _showTab(tabs[index]);
   }
 
   void _showType(MediaType? type) {
-    if (type == _state.filter.type) return;
+    if (_isListHidden || type == _state.filter.type) return;
     _showOnly(_state.filter.copyWith(type: () => type));
   }
 
@@ -122,10 +135,74 @@ class _MainWindowState extends State<MainWindow> {
     if (_scroll.hasClients) _scroll.jumpTo(_scroll.start);
   }
 
-  void _select(String id) {
+  /// The user has clicked on a row.
+  void _pressRow(String id) {
     _takeFocus();
-    _state.select(id);
+    if (_place == SheetPlace.beside) return _state.select(id);
+    _state.open(id);
+    _keepFocus();
   }
+
+  /// Opens the entry and goes on there with the keyboard.
+  void _openSelected() {
+    final id = _state.selectedId;
+    if (id == null) return;
+    if (_place != SheetPlace.beside) _state.open(id);
+    _focusSheet();
+  }
+
+  void _focusSheet() => _afterFrame(_sheetFocus.requestFocus);
+
+  /// Goes back to the list with the Esc key. False if the user is there
+  /// already.
+  bool _leaveSheet() {
+    if (_place != SheetPlace.beside) {
+      if (!_state.isOpen) return false;
+      _closeSheet();
+    } else {
+      if (!_sheetFocus.hasFocus) return false;
+      _focus.requestFocus();
+    }
+    return true;
+  }
+
+  void _closeSheet() {
+    _state.close();
+    _focus.requestFocus();
+    _keepFocus();
+  }
+
+  Future<void> _splitWindow(WindowSize size, {required bool isOn}) async {
+    final texts = AppLocalizations.of(context);
+    final isSaved = widget.split.change(size, isOn: isOn);
+    // Otherwise the entry would only move above the list.
+    if (!isOn) _state.close();
+    setState(() {});
+    _keepFocus();
+    try {
+      await isSaved;
+    } on Object catch (error) {
+      if (!mounted) return;
+      _showProblem(
+        texts.settingNotSaved(errorText(texts, error)),
+        retry: () => _splitWindow(size, isOn: widget.split.isOnIn(size)),
+      );
+    }
+  }
+
+  /// Without a place for the focus, no key would work anymore.
+  void _keepFocus() => _afterFrame(() {
+    final area = _isListHidden ? _sheetFocus : _focus;
+    if (!area.hasFocus) area.requestFocus();
+  });
+
+  /// As soon as everything is where it belongs. Not below the window for a new
+  /// title, which has the focus then.
+  void _afterFrame(VoidCallback action) => WidgetsBinding.instance
+    ..addPostFrameCallback((_) {
+      if (mounted && _newTitle == null) action();
+    })
+    ..ensureVisualUpdate();
 
   void _moveSelection(int by) {
     _takeFocus();
@@ -179,10 +256,8 @@ class _MainWindowState extends State<MainWindow> {
     unawaited(widget.drafts.discard());
     _newTitle?.isClosing = true;
     setState(() => _newTitle = null);
-    // Only then the list can have the focus again.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _newTitle == null) _focus.requestFocus();
-    });
+    // Only then something else can have the focus again.
+    _keepFocus();
   }
 
   void _cancelNewTitle() {
@@ -202,6 +277,15 @@ class _MainWindowState extends State<MainWindow> {
         ),
       ),
     );
+  }
+
+  /// Shows the entry [id] instead of the window for a new title.
+  void _openInstead(String id) {
+    if (_newTitle?.isSaving ?? true) return;
+    _cancelNewTitle();
+    _state.open(id);
+    _reveal();
+    _focusSheet();
   }
 
   /// With [thenNext], the window stays open for the next title.
@@ -239,7 +323,7 @@ class _MainWindowState extends State<MainWindow> {
     _notices.show(
       Notice(
         texts.titleSaved(
-          _shorten(texts, item.title.trim()),
+          shorten(texts, item.title.trim()),
           statusText(texts, item.status),
         ),
         action: _undoAction(texts),
@@ -257,7 +341,7 @@ class _MainWindowState extends State<MainWindow> {
     if (!isCopied) {
       return _showProblem(texts.linkNotCopied, retry: () => _copyLink(item));
     }
-    _notices.show(Notice(texts.linkCopied(_shorten(texts, item.title))));
+    _notices.show(Notice(texts.linkCopied(shorten(texts, item.title))));
   }
 
   Future<void> _pasteLink(MediaItem item) async {
@@ -267,7 +351,7 @@ class _MainWindowState extends State<MainWindow> {
 
   Future<void> _saveLink(MediaItem item, String link) async {
     final texts = AppLocalizations.of(context);
-    final title = _shorten(texts, item.title);
+    final title = shorten(texts, item.title);
     final bool hasChanged;
     try {
       hasChanged = await widget.library.updateItem(
@@ -289,7 +373,7 @@ class _MainWindowState extends State<MainWindow> {
     _notices.show(
       hasChanged
           ? Notice(
-              texts.linkSaved(title, _shorten(texts, linkHost(link))),
+              texts.linkSaved(title, shorten(texts, linkHost(link))),
               action: _undoAction(texts),
             )
           : Notice(texts.linkAlreadySaved(title)),
@@ -373,7 +457,16 @@ class _MainWindowState extends State<MainWindow> {
       if (_isTyping) return KeyEventResult.ignored;
       unawaited(_undo());
     } else if (_newTitle == null) {
-      return KeyEventResult.ignored;
+      if (isPressed(LogicalKeyboardKey.escape)) {
+        if (!_leaveSheet()) return KeyEventResult.ignored;
+      } else if ((isPressed(LogicalKeyboardKey.enter) ||
+              isPressed(LogicalKeyboardKey.numpadEnter)) &&
+          // Everywhere else, it presses what has the focus.
+          (_focus.hasPrimaryFocus || _listFocus.hasPrimaryFocus)) {
+        _openSelected();
+      } else {
+        return KeyEventResult.ignored;
+      }
     } else if (isPressed(LogicalKeyboardKey.escape)) {
       _cancelNewTitle();
     } else if (isPressed(LogicalKeyboardKey.enter, control: true) ||
@@ -410,7 +503,7 @@ class _MainWindowState extends State<MainWindow> {
           child: FocusScope(
             child: LayoutBuilder(
               builder: (context, constraints) =>
-                  _layers(context, TableSize.of(context, constraints.maxWidth)),
+                  _layers(context, constraints.maxWidth),
             ),
           ),
         ),
@@ -418,9 +511,20 @@ class _MainWindowState extends State<MainWindow> {
     ),
   );
 
-  Widget _layers(BuildContext context, TableSize size) {
+  Widget _layers(BuildContext context, double width) {
     final form = _newTitle;
-    final isNarrow = size == TableSize.narrow;
+    final size = WindowSize.of(context, width);
+    final isNarrow = size == WindowSize.narrow;
+    final canSplit = size.canSplit(context, width);
+    final place = isNarrow
+        ? SheetPlace.full
+        : canSplit && widget.split.isOnIn(size)
+        ? SheetPlace.beside
+        : SheetPlace.above;
+    if (place != _place) {
+      _place = place;
+      _keepFocus();
+    }
     final notice = NoticeBar(
       _notices,
       isNarrow: isNarrow,
@@ -435,7 +539,8 @@ class _MainWindowState extends State<MainWindow> {
           child: _shortcuts(
             ListenableBuilder(
               listenable: _state,
-              builder: (context, _) => _content(context, size),
+              builder: (context, _) =>
+                  _page(context, width, canSplit ? size : null),
             ),
           ),
         ),
@@ -454,6 +559,7 @@ class _MainWindowState extends State<MainWindow> {
                   onSaveAndNext: () => unawaited(_saveNewTitle(thenNext: true)),
                   onCancel: _cancelNewTitle,
                   onPasteLink: () => unawaited(_pasteIntoNewTitle()),
+                  onOpen: _openInstead,
                   notice: isNarrow ? notice : null,
                 ),
         ),
@@ -468,20 +574,22 @@ class _MainWindowState extends State<MainWindow> {
     );
   }
 
-  /// The keys for the list, which do not work while a window covers it.
+  VoidCallback _withSelected(Future<void> Function(MediaItem item) action) =>
+      () {
+        final entry = _state.selected;
+        if (entry != null) unawaited(action(entry.item));
+      };
+
+  /// The keys for the list and the entry, which do not work while a window
+  /// covers them.
   Widget _shortcuts(Widget child) {
     SingleActivator control(LogicalKeyboardKey key) =>
         SingleActivator(key, control: true, includeRepeats: false);
-    VoidCallback withSelected(Future<void> Function(MediaItem item) action) =>
-        () {
-          final entry = _state.selected;
-          if (entry != null) unawaited(action(entry.item));
-        };
     return CallbackShortcuts(
       bindings: {
         control(LogicalKeyboardKey.keyN): _openNewTitle,
-        control(LogicalKeyboardKey.keyC): withSelected(_copyLink),
-        control(LogicalKeyboardKey.keyV): withSelected(_pasteLink),
+        control(LogicalKeyboardKey.keyC): _withSelected(_copyLink),
+        control(LogicalKeyboardKey.keyV): _withSelected(_pasteLink),
         control(LogicalKeyboardKey.digit1): () => _showType(null),
         control(LogicalKeyboardKey.digit2): () => _showType(MediaType.movie),
         control(LogicalKeyboardKey.digit3): () => _showType(MediaType.series),
@@ -502,7 +610,62 @@ class _MainWindowState extends State<MainWindow> {
     );
   }
 
-  Widget _content(BuildContext context, TableSize size) {
+  /// The list and the entry. [splits] is the size whose split can be changed.
+  Widget _page(BuildContext context, double width, WindowSize? splits) {
+    final isBeside = _place == SheetPlace.beside;
+    final isListHidden = _isListHidden;
+    final listWidth = isBeside ? WindowSize.roomForList(context, width) : width;
+    return FocusTraversalGroup(
+      policy: WidgetOrderTraversalPolicy(),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          // At the same place in the tree for every size, so that the list
+          // stays where it is.
+          Positioned(
+            left: 0,
+            top: 0,
+            bottom: 0,
+            width: listWidth,
+            child: ExcludeFocus(
+              excluding: isListHidden,
+              child: ExcludeSemantics(
+                excluding: isListHidden,
+                child: _content(
+                  context,
+                  TableSize.of(context, listWidth),
+                  splits,
+                ),
+              ),
+            ),
+          ),
+          if (isBeside)
+            Positioned(
+              right: ItemSheet.margin,
+              top: ItemSheet.margin,
+              bottom: ItemSheet.margin,
+              width: ItemSheet.widthOf(context),
+              child: _sheet(splits),
+            ),
+          if (isListHidden) _FadeIn(_sheet(splits)),
+        ],
+      ),
+    );
+  }
+
+  Widget _sheet(WindowSize? splits) => ItemSheet(
+    _state.selected,
+    place: _place,
+    today: _state.today,
+    focus: _sheetFocus,
+    onClose: () => _place == SheetPlace.beside && splits != null
+        ? unawaited(_splitWindow(splits, isOn: false))
+        : _closeSheet(),
+    onCopyLink: _withSelected(_copyLink),
+    onPasteLink: _withSelected(_pasteLink),
+  );
+
+  Widget _content(BuildContext context, TableSize size, WindowSize? splits) {
     final rowExtent = ItemList.rowExtent(context, size);
     _scroll.stretch(rowExtent / _rowExtent);
     _rowExtent = rowExtent;
@@ -513,6 +676,17 @@ class _MainWindowState extends State<MainWindow> {
       onFilter: _showOnly,
     );
     final isNarrow = size == TableSize.narrow;
+    final isSplit = _place == SheetPlace.beside;
+    final split = splits == null
+        ? null
+        : GlyphButton(
+            Glyph.split,
+            label: AppLocalizations.of(context).splitWindow,
+            size: isNarrow ? 40 : 32,
+            isOn: isSplit,
+            fillsGlyph: false,
+            onPressed: () => unawaited(_splitWindow(splits, isOn: !isSplit)),
+          );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -524,6 +698,7 @@ class _MainWindowState extends State<MainWindow> {
             onType: _showType,
             onNew: _openNewTitle,
             filters: isNarrow ? null : filters,
+            split: isNarrow ? null : split,
           ),
         ),
         FocusTraversalGroup(
@@ -547,10 +722,19 @@ class _MainWindowState extends State<MainWindow> {
                 children: [
                   Flexible(child: filters),
                   Flexible(
-                    child: SortChoice(
-                      tab: _state.tab,
-                      sort: _state.sort,
-                      onSort: _sortBy,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 8,
+                      children: [
+                        Flexible(
+                          child: SortChoice(
+                            tab: _state.tab,
+                            sort: _state.sort,
+                            onSort: _sortBy,
+                          ),
+                        ),
+                        ?split,
+                      ],
                     ),
                   ),
                 ],
@@ -558,13 +742,26 @@ class _MainWindowState extends State<MainWindow> {
             ),
           ),
         Expanded(
-          child: FocusTraversalGroup(
-            child: GestureDetector(
-              onHorizontalDragEnd: isNarrow
-                  ? (details) => _swipe(details.primaryVelocity ?? 0)
-                  : null,
-              child: _list(context, size),
-            ),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              FocusTraversalGroup(
+                child: GestureDetector(
+                  onHorizontalDragEnd: isNarrow
+                      ? (details) => _swipe(details.primaryVelocity ?? 0)
+                      : null,
+                  child: _list(context, size),
+                ),
+              ),
+              if (_place == SheetPlace.above && _state.isOpen)
+                Positioned(
+                  right: ItemSheet.margin,
+                  top: 0,
+                  bottom: ItemSheet.margin,
+                  width: ItemSheet.widthOf(context),
+                  child: _FadeIn(_sheet(splits)),
+                ),
+            ],
           ),
         ),
       ],
@@ -620,18 +817,26 @@ class _MainWindowState extends State<MainWindow> {
       focus: _listFocus,
       // A second click on a column goes back to the order of the tab.
       onSort: (sort) => _sortBy(sort == _state.sort ? _state.tab.sort : sort),
-      onSelected: _select,
+      onSelected: _pressRow,
     );
   }
 }
 
-/// A notice has to stay short. The whole title is in the list.
-String _shorten(AppLocalizations texts, String text) {
-  const length = 60;
-  final characters = text.characters;
-  return characters.length <= length
-      ? text
-      : texts.shortened(characters.take(length).toString().trim());
+/// Lets [child] appear. It goes away at once, because the user wants to go on
+/// then.
+class _FadeIn extends StatelessWidget {
+  const _FadeIn(this.child);
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder(
+    tween: Tween<double>(begin: 0, end: 1),
+    duration: motionOf(context),
+    builder: (context, opacity, child) =>
+        Opacity(opacity: opacity, child: child),
+    child: child,
+  );
 }
 
 /// Lets a list that was gone, because another tab is empty, begin at [start].

@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movietracker/l10n/generated/app_localizations.dart';
-import 'package:movietracker/main_window/item_column.dart';
+import 'package:movietracker/formats.dart';
 
 /// Strange and longer versions of all texts, for example `[Fîlm~~]`. They
 /// reveal texts that do not come from the ARB files and layouts that are too

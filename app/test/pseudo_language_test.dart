@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movietracker/app.dart';
 import 'package:movietracker/design/glyph.dart';
+import 'package:movietracker/item_sheet/item_sheet.dart';
 import 'package:movietracker/main_window/item_row.dart';
 import 'package:movietracker/main_window/list_filters.dart';
 import 'package:movietracker/main_window/media_tab.dart';
@@ -25,6 +26,7 @@ import 'window_steps.dart' show press;
 const _sizes = {
   'a normal window': (Size(1280, 800), 1.0),
   'a medium window': (Size(600, 600), 1.0),
+  'a window that can just be split': (Size(812, 600), 1.0),
   'a normal window with 200 % text': (Size(1280, 800), 2.0),
   'the smallest window with 200 % text': (Size(400, 560), 2.0),
 };
@@ -184,6 +186,64 @@ void main() {
             expect(find.byType(ItemRow), findsWidgets);
             expectOnlyPseudoLanguage(tester, content: content);
             await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+          }
+        });
+
+        testWidgets('has room for an entry', (tester) async {
+          const details = 'first line\nsecond line';
+          const link = 'https://a-very-long-name.of-a-computer.example/12';
+          final others = FakeLibrary()
+            ..settings[Setting.splitWide] = 'true'
+            ..settings[Setting.splitMedium] = 'true';
+          for (final status in MediaStatus.values) {
+            others.add(
+              title,
+              type: MediaType.series,
+              status: status,
+              year: 2026,
+              season: 1234,
+              episode: 1234,
+              positionSeconds: 359999,
+              ratingTenths: 100,
+              favorite: true,
+              note: note,
+              details: details,
+              link: link,
+              lastWatchedOn: Day(2026, 12, 2),
+              releaseDate: ReleaseDate(2027, 9, 29),
+              tags: tags,
+              watchedOn: [null, Day(2024, 1, 2), Day(2025, 1, 2)],
+            );
+          }
+          others
+            // Nothing but what every entry has.
+            ..add('Fog Island')
+            ..add('x' * 300, note: 'y' * 500, tags: ['z' * 50])
+            ..add('Waves ' * 50, details: link * 40);
+          final everything = {
+            ...content,
+            details,
+            link,
+            'a-very-long-name.of-a-computer.example',
+            'Fog Island',
+            'x' * 300,
+            'y' * 500,
+            'z' * 50,
+            'Waves ' * 50,
+            link * 40,
+          };
+          await start(tester, window, () async => others);
+          await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+          await tester.pumpAndSettle();
+          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+          for (final _ in others.items) {
+            await tester.pumpAndSettle();
+            expect(find.byType(ItemSheet), findsOneWidget);
+            expectOnlyPseudoLanguage(tester, content: everything);
+            await tester.sendKeyEvent(LogicalKeyboardKey.pageDown);
+            await tester.pumpAndSettle();
+            expectOnlyPseudoLanguage(tester, content: everything);
+            await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
           }
         });
 
@@ -376,11 +436,14 @@ void main() {
           expectOnlyPseudoLanguage(tester, content: content);
 
           form.focusOf(ItemField.title).requestFocus();
+          // Scrolls to this field first.
+          await tester.pumpAndSettle();
           final menu = find.byType(ChoiceButton<MediaStatus>);
           await tester.ensureVisible(menu);
           await tester.pumpAndSettle();
           await tester.tap(menu);
           await tester.pumpAndSettle();
+          expect(Navigator.of(tester.element(menu)).canPop(), isTrue);
           expectOnlyPseudoLanguage(tester, content: content);
         });
 

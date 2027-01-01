@@ -1,3 +1,4 @@
+import 'package:movietracker/formats.dart';
 import 'package:movietracker/l10n/generated/app_localizations.dart';
 import 'package:movietracker/main_window/item_column.dart';
 import 'package:movietracker/main_window/table_size.dart';
@@ -68,14 +69,9 @@ enum MediaTab {
               column,
         ];
 
-  String label(AppLocalizations texts) => switch (this) {
-    all => texts.tabAll,
-    watching => texts.statusWatching,
-    watchlist => texts.statusWatchlist,
-    awaitingEpisodes => texts.statusAwaitingEpisodes,
-    paused => texts.statusPaused,
-    watched => texts.statusWatched,
-    dropped => texts.statusDropped,
+  String label(AppLocalizations texts) => switch (status) {
+    null => texts.tabAll,
+    final status => statusText(texts, status),
   };
 
   /// For windows that are not wide.

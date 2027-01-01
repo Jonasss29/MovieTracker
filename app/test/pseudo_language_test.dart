@@ -2,9 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movietracker/app.dart';
+import 'package:movietracker/design/glyph.dart';
+import 'package:movietracker/main_window/item_row.dart';
+import 'package:movietracker/main_window/list_filters.dart';
 import 'package:movietracker/main_window/media_tab.dart';
 import 'package:movietracker/start/start_error_screen.dart';
 import 'package:movietracker/widgets/buttons.dart';
+import 'package:movietracker/widgets/pressable.dart';
 import 'package:movietracker_core/movietracker_core.dart';
 
 import 'fake_library.dart';
@@ -119,13 +123,101 @@ void main() {
 
       testWidgets('has room for the list of all tabs', (tester) async {
         await start(tester, window, () async => FakeLibrary(['Salt Border']));
-        final arrow = find.byType(GlyphButton);
+        final arrow = find.byWidgetPredicate(
+          (widget) => widget is GlyphButton && widget.glyph == Glyph.down,
+        );
         if (arrow.evaluate().isEmpty) return;
 
         await tester.tap(arrow);
         await tester.pumpAndSettle();
 
         expectOnlyPseudoLanguage(tester, content: {'Salt Border'});
+      });
+
+      group('with entries that have every value', () {
+        const title = 'Salt Border and the Night Ferry';
+        const note = 'a note that is a little longer than the others';
+        const tags = ['a tag with a very long name of 50 characters, yes', 'b'];
+        final content = {title, note, tags.join(', '), ...tags};
+
+        FakeLibrary library() {
+          final library = FakeLibrary();
+          for (final status in MediaStatus.values) {
+            for (final day in [29, 28, 22, 2]) {
+              library.add(
+                title,
+                type: MediaType.series,
+                status: status,
+                year: 2026,
+                season: 12,
+                episode: 124,
+                positionSeconds: 359999,
+                ratingTenths: 100,
+                favorite: true,
+                note: note,
+                lastWatchedOn: Day(2026, 12, day),
+                releaseDate: ReleaseDate(2027, 9, day < 10 ? null : day),
+                tags: tags,
+              );
+            }
+          }
+          return library;
+        }
+
+        Finder buttonWith(String text) => find.ancestor(
+          of: find.textContaining(text),
+          matching: find.byType(Pressable),
+        );
+
+        testWidgets('has room for them in every tab', (tester) async {
+          await start(tester, window, () async => library());
+
+          await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+          for (final _ in MediaTab.values) {
+            await tester.pumpAndSettle();
+            expect(find.byType(ItemRow), findsWidgets);
+            expectOnlyPseudoLanguage(tester, content: content);
+            await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+          }
+        });
+
+        testWidgets('has room for the menus and for filters without a result', (
+          tester,
+        ) async {
+          await start(
+            tester,
+            window,
+            () async =>
+                library()..add('Fog Island', tags: ['only for a movie']),
+          );
+          final movie = {...content, 'Fog Island', 'only for a movie'};
+
+          await tester.tap(buttonWith('Ållé Tågs').last);
+          await tester.pumpAndSettle();
+          expectOnlyPseudoLanguage(tester, content: movie);
+          await tester.tap(find.text('only for a movie').last);
+          await tester.pumpAndSettle();
+          expectOnlyPseudoLanguage(tester, content: movie);
+
+          // All filters at once.
+          await tester.tap(
+            find.byWidgetPredicate(
+              (widget) => widget is GlyphButton && widget.glyph == Glyph.star,
+            ),
+          );
+          await tester.sendKeyDownEvent(LogicalKeyboardKey.control);
+          await tester.sendKeyEvent(LogicalKeyboardKey.digit2);
+          await tester.sendKeyUpEvent(LogicalKeyboardKey.control);
+          await tester.pumpAndSettle();
+          expectOnlyPseudoLanguage(tester, content: movie);
+          await tester.ensureVisible(find.byType(PrimaryButton).last);
+
+          final order = find.byType(SortChoice);
+          if (order.evaluate().isEmpty) return;
+          await tester.tap(order);
+          await tester.pumpAndSettle();
+          expectOnlyPseudoLanguage(tester, content: movie);
+        });
       });
 
       testWidgets('has room for long titles', (tester) async {

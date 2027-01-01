@@ -78,20 +78,55 @@ class FakeLibrary implements MediaLibrary {
     String title, {
     MediaType type = MediaType.movie,
     MediaStatus status = MediaStatus.watching,
+    int? year,
+    int? season,
+    int? episode,
+    int? positionSeconds,
+    int? ratingTenths,
+    bool favorite = false,
+    String? note,
+    String? link,
+    Day? lastWatchedOn,
+    ReleaseDate? releaseDate,
+    DateTime? statusChangedAt,
+    DateTime? updatedAt,
+    List<String> tags = const [],
   }) {
-    final now = DateTime.utc(2026, 12, 29);
+    final now = DateTime(2026, 12, 29);
+    final id = '${items.length}';
     items.insert(
       0,
       MediaItem(
-        id: '${items.length}',
+        id: id,
         type: type,
         title: title,
         status: status,
-        statusChangedAt: now,
+        year: year,
+        season: season,
+        episode: episode,
+        positionSeconds: positionSeconds,
+        ratingTenths: ratingTenths,
+        favorite: favorite,
+        note: note,
+        link: link,
+        lastWatchedOn: lastWatchedOn,
+        releaseDate: releaseDate,
+        statusChangedAt: statusChangedAt ?? now,
         createdAt: now,
-        updatedAt: now,
+        updatedAt: updatedAt ?? now,
       ),
     );
+    tagsOf[id] = [
+      for (final name in tags)
+        Tag(id: 'id of $name', name: name, createdAt: now, updatedAt: now),
+    ];
+    _changes.add(null);
+  }
+
+  /// Replaces the media item with this [title].
+  void change(String title, MediaItem Function(MediaItem item) change) {
+    final index = items.indexWhere((item) => item.title == title);
+    items[index] = change(items[index]);
     _changes.add(null);
   }
 

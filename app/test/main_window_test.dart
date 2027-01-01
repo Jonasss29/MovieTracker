@@ -2,61 +2,14 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:movietracker/app.dart';
-import 'package:movietracker/l10n/generated/app_localizations_de.dart';
 import 'package:movietracker_core/movietracker_core.dart';
 
 import 'fake_library.dart';
-import 'fake_window.dart';
 import 'packed_font.dart';
+import 'window_steps.dart';
 
 void main() {
   setUpAll(loadPackedFont);
-
-  final texts = AppLocalizationsDe();
-
-  Future<void> start(
-    WidgetTester tester,
-    FakeLibrary library, {
-    Size size = const Size(1280, 800),
-    double textScale = 1,
-  }) async {
-    tester.view
-      ..physicalSize = size
-      ..devicePixelRatio = 1;
-    tester.platformDispatcher.textScaleFactorTestValue = textScale;
-    addTearDown(tester.view.reset);
-    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    await tester.pumpWidget(
-      MovieTrackerApp(
-        openLibrary: () async => library,
-        window: FakeWindow(),
-        quit: () {},
-      ),
-    );
-    await tester.pumpAndSettle();
-  }
-
-  /// A tab or a part of the switch, by what a screen reader says.
-  Finder named(Pattern label) => find.bySemanticsLabel(label);
-
-  Finder tab(String label, int count) =>
-      named(texts.tabWithCount(label, '$count'));
-
-  bool isSelected(WidgetTester tester, Finder finder) =>
-      tester.getSemantics(finder).flagsCollection.isSelected.toBoolOrNull() ??
-      false;
-
-  Future<void> press(
-    WidgetTester tester,
-    LogicalKeyboardKey key, {
-    bool control = false,
-  }) async {
-    if (control) await tester.sendKeyDownEvent(LogicalKeyboardKey.control);
-    await tester.sendKeyEvent(key);
-    if (control) await tester.sendKeyUpEvent(LogicalKeyboardKey.control);
-    await tester.pumpAndSettle();
-  }
 
   FakeLibrary mixedLibrary() => FakeLibrary()
     ..add('Salt Border')
@@ -70,9 +23,9 @@ void main() {
 
   group('tabs', () {
     testWidgets('start with what the user is watching', (tester) async {
-      await start(tester, mixedLibrary());
+      await startApp(tester, mixedLibrary());
 
-      expect(isSelected(tester, tab(texts.statusWatching, 2)), isTrue);
+      expect(isSelected(tester, tabNamed(texts.statusWatching, 2)), isTrue);
       expect(find.text('Salt Border'), findsOneWidget);
       expect(find.text('Echo Harbour'), findsNothing);
       for (final (label, count) in [
@@ -83,18 +36,18 @@ void main() {
         (texts.statusWatched, 0),
         (texts.statusDropped, 0),
       ]) {
-        expect(tab(label, count), findsOneWidget);
+        expect(tabNamed(label, count), findsOneWidget);
       }
     });
 
     testWidgets('change with a click', (tester) async {
-      await start(tester, mixedLibrary());
+      await startApp(tester, mixedLibrary());
 
-      await tester.tap(tab(texts.statusWatchlist, 1));
+      await tester.tap(tabNamed(texts.statusWatchlist, 1));
       await tester.pumpAndSettle();
 
-      expect(isSelected(tester, tab(texts.statusWatchlist, 1)), isTrue);
-      expect(isSelected(tester, tab(texts.statusWatching, 2)), isFalse);
+      expect(isSelected(tester, tabNamed(texts.statusWatchlist, 1)), isTrue);
+      expect(isSelected(tester, tabNamed(texts.statusWatching, 2)), isFalse);
       expect(find.text('Echo Harbour'), findsOneWidget);
       expect(find.text('Salt Border'), findsNothing);
     });
@@ -102,26 +55,26 @@ void main() {
     testWidgets('change with the arrow keys, up to the last one', (
       tester,
     ) async {
-      await start(tester, mixedLibrary());
+      await startApp(tester, mixedLibrary());
 
       await press(tester, LogicalKeyboardKey.arrowRight);
-      expect(isSelected(tester, tab(texts.statusWatchlist, 1)), isTrue);
+      expect(isSelected(tester, tabNamed(texts.statusWatchlist, 1)), isTrue);
 
       for (var i = 0; i < 9; i++) {
         await press(tester, LogicalKeyboardKey.arrowLeft);
       }
-      expect(isSelected(tester, tab(texts.tabAll, 4)), isTrue);
+      expect(isSelected(tester, tabNamed(texts.tabAll, 4)), isTrue);
       for (var i = 0; i < 9; i++) {
         await press(tester, LogicalKeyboardKey.arrowRight);
       }
-      expect(isSelected(tester, tab(texts.statusDropped, 0)), isTrue);
+      expect(isSelected(tester, tabNamed(texts.statusDropped, 0)), isTrue);
     });
 
     testWidgets('change with the mouse wheel, one at a time', (tester) async {
-      await start(tester, mixedLibrary());
+      await startApp(tester, mixedLibrary());
       final pointer = TestPointer(1, PointerDeviceKind.mouse);
       Future<void> turn(double distance, int milliseconds) async {
-        pointer.hover(tester.getCenter(tab(texts.tabAll, 4)));
+        pointer.hover(tester.getCenter(tabNamed(texts.tabAll, 4)));
         await tester.sendEventToBinding(
           pointer.scroll(
             Offset(0, distance),
@@ -134,14 +87,14 @@ void main() {
       await turn(100, 1000);
       // Part of the same movement.
       await turn(100, 1050);
-      expect(isSelected(tester, tab(texts.statusWatchlist, 1)), isTrue);
+      expect(isSelected(tester, tabNamed(texts.statusWatchlist, 1)), isTrue);
 
       await turn(-100, 2000);
-      expect(isSelected(tester, tab(texts.statusWatching, 2)), isTrue);
+      expect(isSelected(tester, tabNamed(texts.statusWatching, 2)), isTrue);
     });
 
     testWidgets('change with a swipe in a narrow window', (tester) async {
-      await start(tester, mixedLibrary(), size: const Size(420, 700));
+      await startApp(tester, mixedLibrary(), size: narrowWindow);
 
       await tester.fling(find.text('Salt Border'), const Offset(-200, 0), 800);
       await tester.pumpAndSettle();
@@ -150,7 +103,7 @@ void main() {
     });
 
     testWidgets('are all in a list if they do not fit', (tester) async {
-      await start(tester, mixedLibrary(), size: const Size(420, 700));
+      await startApp(tester, mixedLibrary(), size: narrowWindow);
 
       await tester.tap(named(texts.allTabs));
       await tester.pumpAndSettle();
@@ -165,7 +118,7 @@ void main() {
     });
 
     testWidgets('need no list if they fit', (tester) async {
-      await start(tester, mixedLibrary());
+      await startApp(tester, mixedLibrary());
 
       expect(named(texts.allTabs), findsNothing);
     });
@@ -175,7 +128,7 @@ void main() {
       for (var i = 0; i < 100; i++) {
         library.add('Later $i', status: MediaStatus.watchlist);
       }
-      await start(tester, library);
+      await startApp(tester, library);
       final list = find.byType(ListView);
       double offset() =>
           tester.widget<ListView>(list).controller!.position.pixels;
@@ -185,18 +138,18 @@ void main() {
       final before = offset();
       expect(before, greaterThan(1000));
 
-      await tester.tap(tab(texts.statusWatchlist, 100));
+      await tester.tap(tabNamed(texts.statusWatchlist, 100));
       // Right away, not one frame later.
       await tester.pump();
       expect(offset(), 0);
-      expect(find.text('Later 99'), findsOneWidget);
+      expect(find.text('Later 0'), findsOneWidget);
 
-      await tester.tap(tab(texts.statusWatching, 200));
+      await tester.tap(tabNamed(texts.statusWatching, 200));
       await tester.pump();
       expect(offset(), before);
 
       // A click on the current tab leads back to the top.
-      await tester.tap(tab(texts.statusWatching, 200));
+      await tester.tap(tabNamed(texts.statusWatching, 200));
       await tester.pumpAndSettle();
       expect(offset(), 0);
     });
@@ -204,7 +157,7 @@ void main() {
 
   group('the switch between movies and series', () {
     testWidgets('counts for the list and all tabs', (tester) async {
-      await start(tester, mixedLibrary());
+      await startApp(tester, mixedLibrary());
 
       await tester.tap(named(texts.seriesPlural));
       await tester.pumpAndSettle();
@@ -212,34 +165,34 @@ void main() {
       expect(isSelected(tester, named(texts.seriesPlural)), isTrue);
       expect(find.text('Night Ferry'), findsOneWidget);
       expect(find.text('Salt Border'), findsNothing);
-      expect(tab(texts.tabAll, 2), findsOneWidget);
-      expect(tab(texts.statusWatchlist, 0), findsOneWidget);
+      expect(tabNamed(texts.tabAll, 2), findsOneWidget);
+      expect(tabNamed(texts.statusWatchlist, 0), findsOneWidget);
     });
 
     testWidgets('has keys and goes back from a tab that movies lack', (
       tester,
     ) async {
-      await start(tester, mixedLibrary());
-      await tester.tap(tab(texts.statusAwaitingEpisodes, 1));
+      await startApp(tester, mixedLibrary());
+      await tester.tap(tabNamed(texts.statusAwaitingEpisodes, 1));
       await tester.pumpAndSettle();
 
       await press(tester, LogicalKeyboardKey.digit2, control: true);
       expect(isSelected(tester, named(texts.movies)), isTrue);
       expect(named(RegExp(texts.statusAwaitingEpisodes)), findsNothing);
-      expect(isSelected(tester, tab(texts.statusWatching, 1)), isTrue);
+      expect(isSelected(tester, tabNamed(texts.statusWatching, 1)), isTrue);
 
       await press(tester, LogicalKeyboardKey.digit3, control: true);
       expect(isSelected(tester, named(texts.seriesPlural)), isTrue);
       await press(tester, LogicalKeyboardKey.digit1, control: true);
       expect(isSelected(tester, named(texts.both)), isTrue);
-      expect(tab(texts.statusAwaitingEpisodes, 1), findsOneWidget);
+      expect(tabNamed(texts.statusAwaitingEpisodes, 1), findsOneWidget);
     });
   });
 
   group('without entries', () {
     testWidgets('offers to add the first title', (tester) async {
       final library = FakeLibrary();
-      await start(tester, library);
+      await startApp(tester, library);
       expect(find.text(texts.noItems), findsOneWidget);
 
       await tester.tap(find.text(texts.addFirstTitle));
@@ -252,11 +205,11 @@ void main() {
       expect(find.byType(TextField), findsNothing);
       // It is in another tab, so this one says what belongs here.
       expect(find.text(texts.tabWatchingEmpty), findsOneWidget);
-      expect(tab(texts.statusWatchlist, 1), findsOneWidget);
+      expect(tabNamed(texts.statusWatchlist, 1), findsOneWidget);
     });
 
     testWidgets('says why if they cannot be read', (tester) async {
-      await start(
+      await startApp(
         tester,
         FakeLibrary()
           ..readError = const StorageException(StorageProblem.unavailable),
@@ -270,9 +223,9 @@ void main() {
   testWidgets('the Tab key finishes one area before the next one', (
     tester,
   ) async {
-    await start(tester, mixedLibrary());
+    await startApp(tester, mixedLibrary());
     final order = <String>[];
-    for (var i = 0; i < 11; i++) {
+    for (var i = 0; i < 17; i++) {
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();
       order.add(
@@ -291,6 +244,8 @@ void main() {
       texts.both,
       texts.movies,
       texts.seriesPlural,
+      '${texts.filterByTag}, ${texts.allTags}',
+      texts.onlyFavorites,
       texts.newTitle,
       '${texts.tabAll}, 4',
       '${texts.statusWatching}, 2',
@@ -299,17 +254,22 @@ void main() {
       '${texts.statusPaused}, 0',
       '${texts.statusWatched}, 0',
       '${texts.statusDropped}, 0',
+      texts.columnTitle,
+      texts.columnYear,
+      texts.columnLastWatched,
+      // The list as a whole.
+      '',
     ]);
   });
 
   testWidgets('everything that can be pressed is large enough', (tester) async {
     for (final (size, smallest) in [
-      (const Size(1280, 800), 24.0),
-      (const Size(700, 700), 24.0),
-      (const Size(420, 700), 36.0),
+      (wideWindow, 24.0),
+      (mediumWindow, 24.0),
+      (narrowWindow, 36.0),
     ]) {
       await tester.pumpWidget(const SizedBox());
-      await start(tester, mixedLibrary(), size: size);
+      await startApp(tester, mixedLibrary(), size: size);
       for (final button in tester.widgetList(find.byType(GestureDetector))) {
         if (button is! GestureDetector || button.onTap == null) continue;
         final area = tester.getSize(find.byWidget(button));
@@ -322,7 +282,7 @@ void main() {
     final field = find.byType(TextField);
 
     Future<void> open(WidgetTester tester, FakeLibrary library) async {
-      await start(tester, library);
+      await startApp(tester, library);
       await press(tester, LogicalKeyboardKey.keyN, control: true);
       expect(field, findsOneWidget);
     }

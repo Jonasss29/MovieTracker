@@ -7,95 +7,201 @@ import 'package:movietracker_core/movietracker_core.dart';
 /// What the main window shows. Starts with the same view every time, so that
 /// nothing ever seems to be missing (SPEC.md §3.1).
 class MainWindowState extends ChangeNotifier {
-  MainWindowState(MediaLibrary library) {
-    _subscription = library.watchItems().listen(
-      (entries) => _update(() {
-        _items = [for (final entry in entries) entry.item];
-        _error = null;
-      }),
-      onError: (Object error) => _update(() => _error = error),
+  MainWindowState(this._library) : _today = _library.today {
+    _subscription = _library.watchItems().listen(
+      _receive,
+      onError: (Object error) {
+        _error = error;
+        notifyListeners();
+      },
     );
+    // A timer until midnight would be late after the computer has slept.
+    _clock = Timer.periodic(const Duration(minutes: 1), (_) => _checkDay());
   }
 
+  final MediaLibrary _library;
   late final StreamSubscription<List<TaggedItem>> _subscription;
-  List<MediaItem>? _items;
-  Object? _error;
-  MediaType? _type;
-  MediaTab _tab = MediaTab.watching;
+  late final Timer _clock;
 
-  /// The number of media items in every tab.
+  List<TaggedItem>? _entries;
+  Object? _error;
+  Day _today;
+  ItemFilter _filter = const ItemFilter();
+  MediaTab _tab = MediaTab.watching;
+  final _views = {for (final tab in MediaTab.values) tab: _TabView()};
+
+  /// Of all entries, not only the ones in the current tab.
+  late FixedOrder _order;
+  List<TaggedItem> _visible = const [];
   final _counts = <MediaTab, int>{};
 
-  /// How far every tab is scrolled.
-  final _offsets = <MediaTab, double>{};
-
-  /// Whether the media items have been read.
-  bool get isReady => _items != null;
+  /// Whether the entries have been read.
+  bool get isReady => _entries != null;
 
   /// Why they could not be read.
   Object? get error => _error;
 
-  /// Whether there is no media item at all, whatever is chosen.
-  bool get isEmpty => _items?.isEmpty ?? true;
+  /// Whether there is no entry at all, whatever is chosen.
+  bool get isEmpty => _entries?.isEmpty ?? true;
 
-  /// Null if movies and series are shown together.
-  MediaType? get type => _type;
+  Day get today => _today;
+  ItemFilter get filter => _filter;
   MediaTab get tab => _tab;
 
   /// Movies have no episodes to wait for.
   List<MediaTab> get tabs => [
     for (final tab in MediaTab.values)
-      if (_type == null || (tab.status?.isAllowedFor(_type!) ?? true)) tab,
+      if (_filter.type == null ||
+          (tab.status?.isAllowedFor(_filter.type!) ?? true))
+        tab,
   ];
 
-  /// The media items in the current tab.
-  List<MediaItem> get visible => [
-    for (final item in _items ?? const <MediaItem>[])
-      if (_isIn(_tab, item)) item,
-  ];
-
+  /// How many entries a tab has after the filter.
   int countOf(MediaTab tab) => _counts[tab] ?? 0;
 
-  /// Where the list was when the user left the current tab.
-  double get offset => _offsets[_tab] ?? 0;
+  /// The entries in the current tab, in the order of the list.
+  List<TaggedItem> get visible => _visible;
 
-  void showType(MediaType? type) {
-    if (type == _type) return;
-    _update(() {
-      _type = type;
-      if (!tabs.contains(_tab)) _tab = MediaTab.watching;
-      // All lists are different now.
-      _offsets.clear();
-    });
+  /// Whether the current tab is only empty because of the filter.
+  bool get isFilteredOut =>
+      _visible.isEmpty && (_entries ?? const []).any(_tab.contains);
+
+  List<Tag> get tags => usedTags(_entries ?? const []);
+
+  ItemSort get sort => _view.sort ?? _tab.sort;
+
+  /// Null if the current tab is empty.
+  String? get selectedId => _view.selectedId;
+
+  int get selectedIndex =>
+      _visible.indexWhere((entry) => entry.item.id == selectedId);
+
+  /// The row the list began with when the user left the current tab. Counted
+  /// in rows, because their height depends on the window.
+  double get topRow => _view.topRow;
+
+  _TabView get _view => _views[_tab]!;
+
+  /// The list begins with its first entry again, also in all other tabs.
+  void showOnly(ItemFilter filter) {
+    _filter = filter;
+    if (!tabs.contains(_tab)) _tab = MediaTab.watching;
+    for (final view in _views.values) {
+      view.reset();
+    }
+    _count();
+    _sortAgain();
   }
 
-  /// [currentOffset] is how far the current tab is scrolled.
-  void showTab(MediaTab tab, {required double currentOffset}) {
+  /// The list begins with its first entry again.
+  void sortBy(ItemSort sort) {
+    _view
+      ..sort = sort
+      ..reset();
+    _sortAgain();
+  }
+
+  /// [currentRow] is the one the list begins with in the current tab.
+  void showTab(MediaTab tab, {required double currentRow}) {
     if (tab == _tab) return;
-    _update(() {
-      _offsets[_tab] = currentOffset;
-      _tab = tab;
-    });
+    _view.topRow = currentRow;
+    _tab = tab;
+    _sortAgain();
+  }
+
+  void select(String id) {
+    if (id == selectedId) return;
+    _view.selectedId = id;
+    notifyListeners();
+  }
+
+  /// Selects the entry that is [by] rows further down, or the last one on the
+  /// way there.
+  void moveSelection(int by) {
+    if (_visible.isEmpty) return;
+    final index = (selectedIndex + by).clamp(0, _visible.length - 1);
+    select(_visible[index].item.id);
   }
 
   @override
   void dispose() {
+    _clock.cancel();
     unawaited(_subscription.cancel());
     super.dispose();
   }
 
-  bool _isIn(MediaTab tab, MediaItem item) =>
-      (_type == null || item.type == _type) &&
-      (tab.status == null || item.status == tab.status);
+  void _receive(List<TaggedItem> entries) {
+    final isFirst = _entries == null;
+    final before = _visible;
+    _entries = entries;
+    _error = null;
+    _today = _library.today;
+    _count();
+    if (isFirst) return _sortAgain();
+    // No row moves away from below the pointer while the user changes entries.
+    _arrange();
+    _keepSelection(before);
+    notifyListeners();
+  }
 
-  void _update(VoidCallback change) {
-    change();
+  void _checkDay() {
+    final today = _library.today;
+    if (today == _today) return;
+    _today = today;
+    notifyListeners();
+  }
+
+  void _count() {
     _counts.clear();
-    for (final item in _items ?? const <MediaItem>[]) {
+    for (final entry in (_entries ?? const <TaggedItem>[]).where(
+      _filter.allows,
+    )) {
       for (final tab in MediaTab.values) {
-        if (_isIn(tab, item)) _counts[tab] = countOf(tab) + 1;
+        if (tab.contains(entry)) _counts[tab] = countOf(tab) + 1;
       }
     }
+  }
+
+  void _sortAgain() {
+    _order = FixedOrder(_entries ?? const [], sort);
+    _arrange();
+    if (selectedIndex < 0) {
+      _view
+        ..reset()
+        ..selectedId = _visible.firstOrNull?.item.id;
+    }
     notifyListeners();
+  }
+
+  void _arrange() => _visible = _order.arrange([
+    for (final entry in _entries ?? const <TaggedItem>[])
+      if (_tab.contains(entry) && _filter.allows(entry)) entry,
+  ]);
+
+  /// If the selected entry has left the tab, the next one takes its place.
+  void _keepSelection(List<TaggedItem> before) {
+    if (selectedIndex >= 0) return;
+    final ids = [for (final entry in before) entry.item.id];
+    final place = ids.indexOf(selectedId ?? '');
+    final remaining = {for (final entry in _visible) entry.item.id};
+    _view.selectedId = [
+      if (place >= 0) ...ids.skip(place),
+      if (place >= 0) ...ids.take(place).toList().reversed,
+      ...remaining,
+    ].where(remaining.contains).firstOrNull;
+  }
+}
+
+/// What a tab remembers until the app is closed (SPEC.md §3.3).
+class _TabView {
+  /// Null if it is the one of the tab.
+  ItemSort? sort;
+  String? selectedId;
+  double topRow = 0;
+
+  /// Goes back to the first entry.
+  void reset() {
+    selectedId = null;
+    topRow = 0;
   }
 }

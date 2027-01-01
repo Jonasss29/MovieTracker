@@ -1,20 +1,72 @@
 import 'package:movietracker/l10n/generated/app_localizations.dart';
+import 'package:movietracker/main_window/item_column.dart';
+import 'package:movietracker/main_window/table_size.dart';
 import 'package:movietracker_core/movietracker_core.dart';
 
 /// The tabs in their order (SPEC.md §3.2).
 enum MediaTab {
-  all(null),
-  watching(MediaStatus.watching),
-  watchlist(MediaStatus.watchlist),
-  awaitingEpisodes(MediaStatus.awaitingEpisodes),
-  paused(MediaStatus.paused),
-  watched(MediaStatus.watched),
-  dropped(MediaStatus.dropped);
+  all(null, ItemSort.updated, [
+    ItemColumn.year,
+    ItemColumn.status,
+    ItemColumn.progress,
+    ItemColumn.rating,
+    ItemColumn.updated,
+  ]),
+  watching(MediaStatus.watching, ItemSort.lastWatched, [
+    ItemColumn.year,
+    ItemColumn.progress,
+    ItemColumn.lastWatched,
+  ]),
+  watchlist(MediaStatus.watchlist, ItemSort.statusChanged, [
+    ItemColumn.year,
+    ItemColumn.tags,
+    ItemColumn.noted,
+  ]),
+  awaitingEpisodes(MediaStatus.awaitingEpisodes, ItemSort.releaseDate, [
+    ItemColumn.year,
+    ItemColumn.awaited,
+    ItemColumn.releaseDate,
+    ItemColumn.rating,
+  ]),
+  paused(MediaStatus.paused, ItemSort.statusChanged, [
+    ItemColumn.year,
+    ItemColumn.progress,
+    ItemColumn.paused,
+  ]),
+  watched(MediaStatus.watched, ItemSort.lastWatched, [
+    ItemColumn.year,
+    ItemColumn.rating,
+    ItemColumn.watchedOn,
+  ]),
+  dropped(MediaStatus.dropped, ItemSort.lastWatched, [
+    ItemColumn.year,
+    ItemColumn.progress,
+    ItemColumn.rating,
+    ItemColumn.lastWatched,
+  ]);
 
-  const MediaTab(this.status);
+  const MediaTab(this.status, this.sort, this._columns);
 
   /// Only media items with this status are in the tab. Null for all.
   final MediaStatus? status;
+
+  /// The order as long as the user has not chosen another one.
+  final ItemSort sort;
+
+  final List<ItemColumn> _columns;
+
+  bool contains(TaggedItem entry) =>
+      status == null || entry.item.status == status;
+
+  /// If the window is not wide, the year is next to the title, or below it in
+  /// a narrow one, where all other values are as well.
+  List<ItemColumn> columns(TableSize size) => size == TableSize.wide
+      ? _columns
+      : [
+          for (final column in _columns)
+            if (column != ItemColumn.year && column != ItemColumn.updated)
+              column,
+        ];
 
   String label(AppLocalizations texts) => switch (this) {
     all => texts.tabAll,

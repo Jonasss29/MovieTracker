@@ -31,11 +31,15 @@ Future<({bool passed, String details})> _checkOnWindows(
   String app,
   String dataDir,
 ) async {
+  final program = File(app);
   final result = await Process.run('powershell', [
     '-NoProfile',
     ...['-ExecutionPolicy', 'Bypass'],
     ...['-File', root.resolve('tools/clipboard.ps1').toFilePath()],
-    ...['-App', app],
+    // In two parts, because the portability test takes every process with the
+    // whole path in its command line for the app.
+    ...['-AppFolder', program.parent.path],
+    ...['-AppName', program.uri.pathSegments.last],
     ...['-DataDir', dataDir],
     ...['-Text', _text],
   ]);

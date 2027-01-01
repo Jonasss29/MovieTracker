@@ -2,7 +2,8 @@
 # It must not get into the clipboard history of Windows. Puts text that was in
 # the clipboard back afterwards and never shows it.
 param(
-    [Parameter(Mandatory)] [string] $App,
+    [Parameter(Mandatory)] [string] $AppFolder,
+    [Parameter(Mandatory)] [string] $AppName,
     [Parameter(Mandatory)] [string] $DataDir,
     # What the app copies. Not written here, because PowerShell 5.1 would read
     # its characters wrongly.
@@ -70,7 +71,7 @@ try {
             $problems += 'the history does not show what it should'
         }
     }
-    $process = Start-Process $App -PassThru -ArgumentList '--self-test=clipboard',
+    $process = Start-Process (Join-Path $AppFolder $AppName) -PassThru -ArgumentList '--self-test=clipboard',
         '--data-dir', "`"$DataDir`""
     # Otherwise the exit code is missing later.
     $null = $process.Handle

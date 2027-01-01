@@ -104,6 +104,239 @@
   "@tabDroppedEmpty": {
     "description": "Below tabEmpty in the tab statusDropped."
   },
+  "allTags": "Alle Tags",
+  "@allTags": {
+    "description": "The list shows entries with any tag and with none. First of the choices below filterByTag."
+  },
+  "filterByTag": "Nach Tag filtern",
+  "@filterByTag": {
+    "description": "Tooltip of the button that chooses allTags or a single tag."
+  },
+  "onlyFavorites": "Nur Favoriten",
+  "@onlyFavorites": {
+    "description": "Button that hides everything else, also one of the filters in activeFilters."
+  },
+  "favorite": "Favorit",
+  "@favorite": {
+    "description": "Read out for an entry with a star."
+  },
+  "noMatches": "Nichts gefunden",
+  "@noMatches": {
+    "description": "Title instead of the list when filters hide every entry of the tab."
+  },
+  "activeFilters": "Gerade gefiltert nach: {filters}.",
+  "@activeFilters": {
+    "description": "Below noMatches.",
+    "placeholders": {
+      "filters": {
+        "type": "String",
+        "description": "One or more of movies, seriesPlural, tagNamed and onlyFavorites, separated by commas."
+      }
+    }
+  },
+  "tagNamed": "Tag „{name}“",
+  "@tagNamed": {
+    "description": "One of the filters in activeFilters.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "description": "Entered by the user."
+      }
+    }
+  },
+  "clearFilters": "Filter aufheben",
+  "@clearFilters": {
+    "description": "Button below activeFilters. Shows movies and series with any tag again."
+  },
+  "sortBy": "Sortieren nach",
+  "@sortBy": {
+    "description": "Tooltip of the button that chooses the order of the list in a narrow window, for example sortUpdated."
+  },
+  "sortByColumn": "Danach sortieren",
+  "@sortByColumn": {
+    "description": "Tooltip of the name of a column, for example columnYear."
+  },
+  "sortLastWatched": "Zuletzt gesehen",
+  "@sortLastWatched": {
+    "description": "One of the orders below sortBy."
+  },
+  "sortUpdated": "Zuletzt geändert",
+  "@sortUpdated": {
+    "description": "One of the orders below sortBy."
+  },
+  "sortStatusChanged": "Status seit",
+  "@sortStatusChanged": {
+    "description": "One of the orders below sortBy: since when an entry has its status."
+  },
+  "sortNoted": "Zuletzt gemerkt",
+  "@sortNoted": {
+    "description": "Instead of sortStatusChanged in the tab statusWatchlist."
+  },
+  "columnTitle": "Titel",
+  "@columnTitle": {
+    "description": "Column with the title of a movie or series, also one of the orders below sortBy."
+  },
+  "columnYear": "Jahr",
+  "@columnYear": {
+    "description": "Column with the year of a movie or the first year of a series, also one of the orders below sortBy."
+  },
+  "columnStatus": "Status",
+  "@columnStatus": {
+    "description": "Column with the status, for example statusPaused."
+  },
+  "columnProgress": "Stand",
+  "@columnProgress": {
+    "description": "Column with the current episode and the position in it, for example episode."
+  },
+  "columnAwaited": "Wartet auf",
+  "@columnAwaited": {
+    "description": "Column with what a series is waiting for, for example awaitedSeason."
+  },
+  "columnTags": "Tags",
+  "@columnTags": {
+    "description": "Column with the tags of an entry."
+  },
+  "columnRating": "Note",
+  "@columnRating": {
+    "description": "Column with the rating from 0 to 10, also one of the orders below sortBy."
+  },
+  "columnReleaseDate": "Termin",
+  "@columnReleaseDate": {
+    "description": "Column with the day or month in which something is released, also one of the orders below sortBy."
+  },
+  "columnUpdated": "Geändert",
+  "@columnUpdated": {
+    "description": "Column that says when an entry was last changed, for example daysAgo."
+  },
+  "columnLastWatched": "Zuletzt gesehen",
+  "@columnLastWatched": {
+    "description": "Column that says when the user last watched something, for example daysAgo."
+  },
+  "columnWatchedOn": "Gesehen am",
+  "@columnWatchedOn": {
+    "description": "Column with the day on which the user has finished something."
+  },
+  "columnNoted": "Gemerkt",
+  "@columnNoted": {
+    "description": "Column that says when an entry was put on the watchlist, for example daysAgo."
+  },
+  "columnPaused": "Pausiert",
+  "@columnPaused": {
+    "description": "Column that says when the user has stopped for a while, for example daysAgo."
+  },
+  "episode": "S{season} F{number}",
+  "@episode": {
+    "description": "Short form of season and episode.",
+    "placeholders": {
+      "season": {
+        "type": "int"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "awaitedSeason": "Staffel {season}",
+  "@awaitedSeason": {
+    "description": "What a series is waiting for.",
+    "placeholders": {
+      "season": {
+        "type": "int"
+      }
+    }
+  },
+  "awaitedEpisode": "Staffel {season}, Folge {number}",
+  "@awaitedEpisode": {
+    "description": "What a series is waiting for if the season has already begun.",
+    "placeholders": {
+      "season": {
+        "type": "int"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "ratingValue": "Note {rating}",
+  "@ratingValue": {
+    "description": "The rating of an entry where no columnRating is above it.",
+    "placeholders": {
+      "rating": {
+        "type": "String",
+        "description": "From 0 to 10 with one decimal place."
+      }
+    }
+  },
+  "day": "{date}",
+  "@day": {
+    "description": "A day. Only the format differs between languages.",
+    "placeholders": {
+      "date": {
+        "type": "DateTime",
+        "format": "dd.MM.yyyy",
+        "isCustomDateFormat": "true"
+      }
+    }
+  },
+  "month": "{date}",
+  "@month": {
+    "description": "A month with its year. Only the format differs between languages.",
+    "placeholders": {
+      "date": {
+        "type": "DateTime",
+        "format": "MMMM yyyy",
+        "isCustomDateFormat": "true"
+      }
+    }
+  },
+  "today": "heute",
+  "@today": {
+    "description": "When something has happened."
+  },
+  "yesterday": "gestern",
+  "@yesterday": {
+    "description": "When something has happened."
+  },
+  "daysAgo": "vor {count} Tagen",
+  "@daysAgo": {
+    "description": "When something has happened.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "description": "Always 2 or more."
+      }
+    }
+  },
+  "weeksAgo": "vor {count} Wochen",
+  "@weeksAgo": {
+    "description": "When something has happened.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "description": "Always 2 or more."
+      }
+    }
+  },
+  "monthsAgo": "vor {count} Monaten",
+  "@monthsAgo": {
+    "description": "When something has happened.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "description": "Always 2 or more."
+      }
+    }
+  },
+  "yearsAgo": "vor {count} Jahren",
+  "@yearsAgo": {
+    "description": "When something has happened.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "description": "Always 2 or more."
+      }
+    }
+  },
   "listNotRead": "Die Einträge lassen sich nicht lesen.",
   "@listNotRead": {
     "description": "Title instead of the list. The reason follows below, for example dataFolderUnavailable."

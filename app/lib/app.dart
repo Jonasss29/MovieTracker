@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:movietracker/design/design_tokens.dart';
 import 'package:movietracker/l10n/generated/app_localizations.dart';
 import 'package:movietracker/main_window/main_window.dart';
+import 'package:movietracker/new_title/new_title_draft.dart';
 import 'package:movietracker/start/start_error_screen.dart';
 import 'package:movietracker/window/system_window.dart';
 import 'package:movietracker_core/movietracker_core.dart';
@@ -92,6 +93,8 @@ class _StartState extends State<_Start> {
   /// Shows that the app has started, even if the data need longer.
   late final Timer _patience;
   MediaLibrary? _library;
+  DraftKeeper? _drafts;
+  NewTitleDraft? _draft;
   ui.Image? _sky;
   Object? _error;
   bool _isOpening = false;
@@ -102,7 +105,12 @@ class _StartState extends State<_Start> {
     super.initState();
     WidgetsBinding.instance.deferFirstFrame();
     _patience = Timer(const Duration(seconds: 1), _showWindow);
-    _lifecycle = AppLifecycleListener(onExitRequested: _close);
+    _lifecycle = AppLifecycleListener(
+      onExitRequested: _close,
+      // Nobody can shut down the computer without leaving the window, and then
+      // the system does not ask before it ends the app.
+      onInactive: () => unawaited(_saveDraft()),
+    );
     unawaited(_open());
   }
 
@@ -128,6 +136,7 @@ class _StartState extends State<_Start> {
     _isOpening = true;
     try {
       final library = _library = await widget.openLibrary();
+      await _readDraft(_drafts = DraftKeeper(library));
       await _prepareWindow(library);
     } on Object catch (error) {
       _error = error;
@@ -136,6 +145,14 @@ class _StartState extends State<_Start> {
     if (!mounted) return;
     setState(() {});
     _showWindow();
+  }
+
+  Future<void> _readDraft(DraftKeeper drafts) async {
+    try {
+      _draft = await drafts.read();
+    } on Object {
+      // If nothing can be read, the list says so.
+    }
   }
 
   Future<void> _prepareWindow(MediaLibrary library) async {
@@ -159,6 +176,14 @@ class _StartState extends State<_Start> {
     WidgetsBinding.instance.allowFirstFrame();
   }
 
+  Future<void> _saveDraft() async {
+    try {
+      await _drafts?.save();
+    } on Object {
+      // Closing never asks (SPEC.md §12.1).
+    }
+  }
+
   /// The system asks before it closes the window.
   Future<ui.AppExitResponse> _close() async {
     final library = _library;
@@ -169,6 +194,7 @@ class _StartState extends State<_Start> {
       } on Object {
         // Not worth keeping the app open: the next start uses an older size.
       }
+      await _saveDraft();
       await library.close();
     }
     return ui.AppExitResponse.exit;
@@ -181,7 +207,12 @@ class _StartState extends State<_Start> {
     if (library != null) {
       return _isOpening
           ? const Scaffold()
-          : MainWindow(library: library, sky: _sky);
+          : MainWindow(
+              library: library,
+              sky: _sky,
+              drafts: _drafts!,
+              draft: _draft,
+            );
     }
     if (error == null) return const Scaffold();
     return StartErrorScreen(

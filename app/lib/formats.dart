@@ -31,6 +31,22 @@ String formatReleaseDate(AppLocalizations texts, ReleaseDate date) =>
       ),
     };
 
+/// The same with the day of the week and the name of the month.
+String formatReleaseDateInWords(AppLocalizations texts, ReleaseDate date) =>
+    switch (date) {
+      ReleaseDate(:final year, :final month, :final day?) => texts.dayInWords(
+        DateTime.utc(year, month, day),
+      ),
+      ReleaseDate(:final year, :final month) => texts.monthInWords(
+        DateTime.utc(year, month),
+      ),
+    };
+
+String typeText(AppLocalizations texts, MediaType type) => switch (type) {
+  MediaType.movie => texts.movie,
+  MediaType.series => texts.series,
+};
+
 /// How long ago [day] was. The further away it is, the less exact.
 String formatAgo(AppLocalizations texts, Day day, Day today) =>
     switch (today.daysSince(day)) {

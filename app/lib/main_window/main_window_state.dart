@@ -35,6 +35,12 @@ class MainWindowState extends ChangeNotifier {
   List<TaggedItem> _visible = const [];
   final _counts = <MediaTab, int>{};
 
+  /// An entry that has just been created, until the list has it.
+  ({String id, Completer<bool> isShown})? _created;
+
+  /// All of them, whatever is chosen. Empty until they have been read.
+  List<TaggedItem> get entries => _entries ?? const [];
+
   /// Whether the entries have been read.
   bool get isReady => _entries != null;
 
@@ -42,7 +48,7 @@ class MainWindowState extends ChangeNotifier {
   Object? get error => _error;
 
   /// Whether there is no entry at all, whatever is chosen.
-  bool get isEmpty => _entries?.isEmpty ?? true;
+  bool get isEmpty => entries.isEmpty;
 
   Day get today => _today;
   ItemFilter get filter => _filter;
@@ -63,10 +69,9 @@ class MainWindowState extends ChangeNotifier {
   List<TaggedItem> get visible => _visible;
 
   /// Whether the current tab is only empty because of the filter.
-  bool get isFilteredOut =>
-      _visible.isEmpty && (_entries ?? const []).any(_tab.contains);
+  bool get isFilteredOut => _visible.isEmpty && entries.any(_tab.contains);
 
-  List<Tag> get tags => usedTags(_entries ?? const []);
+  List<Tag> get tags => usedTags(entries);
 
   ItemSort get sort => _view.sort ?? _tab.sort;
 
@@ -123,6 +128,27 @@ class MainWindowState extends ChangeNotifier {
     select(_visible[index].item.id);
   }
 
+  /// Selects the entry [id], which has just been created, as soon as the list
+  /// has it. Completes with false if the current tab does not show it.
+  Future<bool> selectCreated(String id) {
+    final isShown = Completer<bool>();
+    _created = (id: id, isShown: isShown);
+    _lookForCreated();
+    notifyListeners();
+    return isShown.future;
+  }
+
+  void _lookForCreated() {
+    final created = _created;
+    if (created == null) return;
+    bool isIt(TaggedItem entry) => entry.item.id == created.id;
+    if (!entries.any(isIt)) return;
+    _created = null;
+    final isShown = _visible.any(isIt);
+    if (isShown) _view.selectedId = created.id;
+    created.isShown.complete(isShown);
+  }
+
   @override
   void dispose() {
     _clock.cancel();
@@ -141,6 +167,7 @@ class MainWindowState extends ChangeNotifier {
     // No row moves away from below the pointer while the user changes entries.
     _arrange();
     _keepSelection(before);
+    _lookForCreated();
     notifyListeners();
   }
 
@@ -153,9 +180,7 @@ class MainWindowState extends ChangeNotifier {
 
   void _count() {
     _counts.clear();
-    for (final entry in (_entries ?? const <TaggedItem>[]).where(
-      _filter.allows,
-    )) {
+    for (final entry in entries.where(_filter.allows)) {
       for (final tab in MediaTab.values) {
         if (tab.contains(entry)) _counts[tab] = countOf(tab) + 1;
       }
@@ -163,7 +188,7 @@ class MainWindowState extends ChangeNotifier {
   }
 
   void _sortAgain() {
-    _order = FixedOrder(_entries ?? const [], sort);
+    _order = FixedOrder(entries, sort);
     _arrange();
     if (selectedIndex < 0) {
       _view
@@ -174,7 +199,7 @@ class MainWindowState extends ChangeNotifier {
   }
 
   void _arrange() => _visible = _order.arrange([
-    for (final entry in _entries ?? const <TaggedItem>[])
+    for (final entry in entries)
       if (_tab.contains(entry) && _filter.allows(entry)) entry,
   ]);
 

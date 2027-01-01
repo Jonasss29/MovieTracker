@@ -29,4 +29,5 @@ export 'src/storage_exception.dart' show StorageException, StorageProblem;
 export 'src/tag.dart';
 export 'src/tagged_item.dart';
 export 'src/text_input.dart';
+export 'src/text_key.dart';
 export 'src/viewing.dart';

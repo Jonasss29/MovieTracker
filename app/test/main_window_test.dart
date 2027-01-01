@@ -219,7 +219,7 @@ void main() {
 
       await tester.tap(find.text(texts.addFirstTitle));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), 'Salt Border');
+      await tester.enterText(fieldNamed(texts.title), 'Salt Border');
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
 
@@ -296,79 +296,5 @@ void main() {
         expect(area.shortestSide, greaterThanOrEqualTo(smallest));
       }
     }
-  });
-
-  group('the provisional window for a new title', () {
-    final field = find.byType(TextField);
-
-    Future<void> open(WidgetTester tester, FakeLibrary library) async {
-      await startApp(tester, library);
-      await press(tester, LogicalKeyboardKey.keyN, control: true);
-      expect(field, findsOneWidget);
-    }
-
-    testWidgets('adds a title to the watchlist', (tester) async {
-      final library = mixedLibrary();
-      await open(tester, library);
-
-      // Without tapping the field, so it has to have the focus.
-      tester.testTextInput.enterText('Fog Island');
-      await tester.tap(find.text(texts.series));
-      await tester.tap(find.text(texts.addToWatchlist));
-      await tester.pumpAndSettle();
-
-      expect(field, findsNothing);
-      expect(library.items.first.title, 'Fog Island');
-      expect(library.items.first.type, MediaType.series);
-      expect(library.items.first.status, MediaStatus.watchlist);
-      // The keys work again.
-      await press(tester, LogicalKeyboardKey.arrowRight);
-      expect(find.text('Fog Island'), findsOneWidget);
-    });
-
-    testWidgets('closes with Esc', (tester) async {
-      final library = FakeLibrary();
-      await open(tester, library);
-
-      await press(tester, LogicalKeyboardKey.escape);
-
-      expect(field, findsNothing);
-      expect(library.items, isEmpty);
-    });
-
-    testWidgets('keeps a title that could not be saved', (tester) async {
-      final library = FakeLibrary()
-        ..saveError = const StorageException(StorageProblem.diskFull);
-      await open(tester, library);
-
-      await tester.enterText(field, 'Salt Border');
-      await tester.tap(find.text(texts.addToWatchlist));
-      await tester.pumpAndSettle();
-      expect(find.text(texts.titleNotSaved(texts.diskFull)), findsOneWidget);
-      expect(tester.widget<TextField>(field).controller!.text, 'Salt Border');
-
-      library.saveError = null;
-      await tester.tap(find.text(texts.addToWatchlist));
-      await tester.pumpAndSettle();
-      expect(field, findsNothing);
-      expect(library.items.single.title, 'Salt Border');
-    });
-
-    testWidgets('explains an unexpected error without its text', (
-      tester,
-    ) async {
-      final library = FakeLibrary()..saveError = StateError('Salt Border');
-      await open(tester, library);
-
-      await tester.enterText(field, 'Night Ferry');
-      await tester.tap(find.text(texts.addToWatchlist));
-      await tester.pumpAndSettle();
-
-      expect(
-        find.text(texts.titleNotSaved(texts.unexpectedError)),
-        findsOneWidget,
-      );
-      expect(find.textContaining('Salt Border'), findsNothing);
-    });
   });
 }

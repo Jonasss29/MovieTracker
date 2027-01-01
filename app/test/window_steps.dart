@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:movietracker/app.dart';
 import 'package:movietracker/l10n/generated/app_localizations.dart';
 import 'package:movietracker/l10n/generated/app_localizations_de.dart';
+import 'package:movietracker/widgets/entry_field.dart';
 import 'package:movietracker_core/movietracker_core.dart';
 
 import 'fake_window.dart';
@@ -45,6 +46,17 @@ Finder named(Pattern label) => find.bySemanticsLabel(label);
 
 Finder tabNamed(String label, int count) =>
     named(texts.tabWithCount(label, '$count'));
+
+/// The field for text with this name.
+Finder fieldNamed(String label) => find.descendant(
+  of: find.byWidgetPredicate(
+    (widget) => widget is EntryField && widget.label == label,
+  ),
+  matching: find.byType(TextField),
+);
+
+String textIn(WidgetTester tester, String label) =>
+    tester.widget<TextField>(fieldNamed(label)).controller!.text;
 
 bool isSelected(WidgetTester tester, Finder finder) =>
     tester.getSemantics(finder).flagsCollection.isSelected.toBoolOrNull() ??

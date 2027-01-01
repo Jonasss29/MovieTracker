@@ -17,8 +17,13 @@ class LibraryChange {
   final Day today;
   final steps = <UndoStep>[];
 
+  /// The media item that has changed. Every change saves it, because its time
+  /// also stands for its viewings.
+  String? mediaId;
+
   /// [before] is missing if [item] is new.
   Future<void> saveItem(MediaItem item, {MediaItem? before}) async {
+    mediaId = item.id;
     await _database.saveItem(item.copyWith(updatedAt: now));
     steps.add(
       (database, now) => database.saveItem(
@@ -29,7 +34,7 @@ class LibraryChange {
     );
   }
 
-  Future<void> addViewing(String mediaId, Day? completedOn) async {
+  Future<Viewing> addViewing(String mediaId, Day? completedOn) async {
     final viewing = Viewing(
       id: newUuid(),
       mediaId: mediaId,
@@ -39,5 +44,13 @@ class LibraryChange {
     );
     await _database.saveViewing(viewing);
     steps.add((database, now) => database.saveViewing(viewing.deleted(now)));
+    return viewing;
+  }
+
+  Future<void> saveViewing(Viewing viewing, {required Viewing before}) async {
+    await _database.saveViewing(viewing);
+    steps.add(
+      (database, now) => database.saveViewing(before.copyWith(updatedAt: now)),
+    );
   }
 }

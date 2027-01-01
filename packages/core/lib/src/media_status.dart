@@ -16,6 +16,9 @@ enum MediaStatus {
   /// Value in the database and in exports. Never change it.
   final String code;
 
+  /// Where the next step leads (SPEC.md §4.3).
+  MediaStatus get next => this == watching ? watched : watching;
+
   bool isAllowedFor(MediaType type) =>
       this != awaitingEpisodes || type == MediaType.series;
 }

@@ -5,6 +5,7 @@ import 'package:movietracker_core/src/database/backup.dart';
 import 'package:movietracker_core/src/database/database.dart';
 import 'package:movietracker_core/src/database/library_change.dart';
 import 'package:movietracker_core/src/database/open_database.dart';
+import 'package:movietracker_core/src/dates.dart';
 import 'package:movietracker_core/src/encryption/bootstrap.dart';
 import 'package:movietracker_core/src/encryption/secret.dart';
 import 'package:movietracker_core/src/item_input.dart';
@@ -14,6 +15,10 @@ import 'package:movietracker_core/src/media_status.dart';
 import 'package:movietracker_core/src/storage_exception.dart';
 import 'package:movietracker_core/src/uuid.dart';
 import 'package:movietracker_core/src/viewing.dart';
+
+/// What a command has done to the status. [viewingId] is there if it has added
+/// a viewing, so that the user can still change its day.
+typedef StatusChange = ({MediaStatus status, String? viewingId});
 
 /// All movies and series of the user. The only way to read and change them
 /// (PLAN.md §2.2).
@@ -68,7 +73,7 @@ class MediaLibrary {
   final DateTime Function() _now;
 
   /// The last changes, each as the steps that take it back. Only in memory.
-  final _history = <List<UndoStep>>[];
+  final _history = <({String mediaId, List<UndoStep> steps})>[];
 
   Future<void> _lastCommand = Future.value();
 
@@ -126,7 +131,14 @@ class MediaLibrary {
   });
 
   /// Returns false if [edit] changes nothing.
-  Future<bool> updateItem(String id, ItemEdit edit) => _change((change) async {
+  ///
+  /// With [joinPrevious], [undo] takes this back together with the change
+  /// before, as long as that was one of the same media item (SPEC.md §4.4).
+  Future<bool> updateItem(
+    String id,
+    ItemEdit edit, {
+    bool joinPrevious = false,
+  }) => _change(joinPrevious: joinPrevious, (change) async {
     final before = await _get(id);
     final after = editItem(before, edit, today: change.today, now: change.now);
     if (after == before) return false;
@@ -134,32 +146,101 @@ class MediaLibrary {
     return true;
   });
 
-  /// Changes everything that depends on the status as well (SPEC.md §2.2).
-  /// Returns false if the media item already has this [status].
-  Future<bool> setStatus(String id, MediaStatus status) =>
+  /// Goes to another episode of a series. Returns false if there is none
+  /// before the current one.
+  Future<bool> stepEpisode(String id, EpisodeStep step) =>
       _change((change) async {
         final before = await _get(id);
-        if (status == before.status) return false;
+        final after = withEpisodeStep(before, step, change.today);
+        if (after == before) return false;
+        await change.saveItem(after, before: before);
+        return true;
+      });
+
+  /// Changes everything that depends on the status as well (SPEC.md §2.2).
+  /// Returns null if the media item already has this [status].
+  Future<StatusChange?> setStatus(String id, MediaStatus status) =>
+      _change((change) async {
+        final before = await _get(id);
+        if (status == before.status) return null;
         if (!status.isAllowedFor(before.type)) {
           throw const InvalidItemException([
             (field: ItemField.status, reason: InvalidReason.notApplicable),
           ]);
         }
-        if (status == MediaStatus.watched) {
-          await change.addViewing(id, change.today);
+        return _moveTo(change, before, status);
+      });
+
+  /// Does what comes next after the current status (SPEC.md §4.3). What was
+  /// watched starts again from the beginning.
+  Future<StatusChange> takeNextStep(String id) => _change((change) async {
+    final before = await _get(id);
+    return _moveTo(
+      change,
+      before,
+      before.status.next,
+      fromStart: before.status == MediaStatus.watched,
+    );
+  });
+
+  /// Lets a series that has just been watched wait for its next season
+  /// instead. Removes the viewing [viewingId] that came with it and joins the
+  /// change before, see [updateItem] (SPEC.md §4.4).
+  Future<void> expectMoreEpisodes(String id, {required String viewingId}) =>
+      _change(joinPrevious: true, (change) async {
+        final before = await _get(id);
+        final viewing = await _getViewing(viewingId);
+        if (before.status != MediaStatus.watched || viewing.mediaId != id) {
+          throw StateError('The media item has not been watched');
         }
-        final after = withStatus(
+        final after = withMoreEpisodes(
           before,
-          status,
           today: change.today,
           now: change.now,
-          lastCompletedOn: (await _database.viewingsOf(id))
-              .lastOrNull
-              ?.completedOn,
         );
+        await change.saveViewing(viewing.deleted(change.now), before: viewing);
         await change.saveItem(after, before: before);
-        return true;
       });
+
+  /// Adds a viewing from today, whatever the status is. Returns its id.
+  Future<String> addViewing(String mediaId) => _change((change) async {
+    final before = await _get(mediaId);
+    final viewing = await change.addViewing(mediaId, change.today);
+    await _saveAfterViewings(change, before);
+    return viewing.id;
+  });
+
+  /// Changes the day of a viewing. Null if the user does not know it. Returns
+  /// false if it is the same as before.
+  ///
+  /// For [joinPrevious] see [updateItem].
+  Future<bool> updateViewing(
+    String id,
+    Day? completedOn, {
+    bool joinPrevious = false,
+  }) => _change(joinPrevious: joinPrevious, (change) async {
+    final viewing = await _getViewing(id);
+    final before = await _get(viewing.mediaId);
+    if (completedOn == viewing.completedOn) return false;
+    if (completedOn != null && completedOn.isAfter(change.today)) {
+      throw const InvalidItemException([
+        (field: ItemField.completedOn, reason: InvalidReason.inFuture),
+      ]);
+    }
+    await change.saveViewing(
+      viewing.copyWith(updatedAt: change.now, completedOn: () => completedOn),
+      before: viewing,
+    );
+    await _saveAfterViewings(change, before);
+    return true;
+  });
+
+  Future<void> removeViewing(String id) => _change((change) async {
+    final viewing = await _getViewing(id);
+    final before = await _get(viewing.mediaId);
+    await change.saveViewing(viewing.deleted(change.now), before: viewing);
+    await _saveAfterViewings(change, before);
+  });
 
   Future<void> deleteItem(String id) => _change((change) async {
     final before = await _get(id);
@@ -176,7 +257,7 @@ class MediaLibrary {
       if (_history.isEmpty) return false;
       final now = _now();
       await _database.transaction(() async {
-        for (final step in _history.last.reversed) {
+        for (final step in _history.last.steps.reversed) {
           await step(_database, now);
         }
       });
@@ -286,20 +367,68 @@ class MediaLibrary {
   Future<MediaItem> _get(String id) async =>
       await _database.findItem(id) ?? (throw StateError('No such media item'));
 
-  /// Runs [action] as one change that can be undone.
-  Future<T> _change<T>(Future<T> Function(LibraryChange change) action) =>
-      _inOrder(
-        () => guardStorage(() async {
-          final change = LibraryChange(_database, _now());
-          final result = await _database.transaction(() => action(change));
-          if (change.steps.isNotEmpty) {
-            _history.add(change.steps);
-            if (_history.length > _undoLimit) _history.removeAt(0);
-            _changes.add(null);
-          }
-          return result;
-        }),
-      );
+  Future<Viewing> _getViewing(String id) async =>
+      await _database.findViewing(id) ?? (throw StateError('No such viewing'));
+
+  Future<StatusChange> _moveTo(
+    LibraryChange change,
+    MediaItem before,
+    MediaStatus status, {
+    bool fromStart = false,
+  }) async {
+    final viewing = status == MediaStatus.watched
+        ? await change.addViewing(before.id, change.today)
+        : null;
+    final after = withStatus(
+      fromStart ? fromBeginning(before) : before,
+      status,
+      today: change.today,
+      now: change.now,
+      lastCompletedOn: await _lastCompletedOn(before.id),
+    );
+    await change.saveItem(after, before: before);
+    return (status: status, viewingId: viewing?.id);
+  }
+
+  /// Saves the media item whose viewings have changed. Only if it is watched,
+  /// its day follows from them (SPEC.md §2.3).
+  Future<void> _saveAfterViewings(
+    LibraryChange change,
+    MediaItem before,
+  ) async {
+    final day = before.status == MediaStatus.watched
+        ? await _lastCompletedOn(before.id)
+        : before.lastWatchedOn;
+    await change.saveItem(
+      before.copyWith(lastWatchedOn: () => day),
+      before: before,
+    );
+  }
+
+  Future<Day?> _lastCompletedOn(String mediaId) async =>
+      (await _database.viewingsOf(mediaId)).lastOrNull?.completedOn;
+
+  /// Runs [action] as one change that can be undone. For [joinPrevious] see
+  /// [updateItem].
+  Future<T> _change<T>(
+    Future<T> Function(LibraryChange change) action, {
+    bool joinPrevious = false,
+  }) => _inOrder(
+    () => guardStorage(() async {
+      final change = LibraryChange(_database, _now());
+      final result = await _database.transaction(() => action(change));
+      final LibraryChange(:mediaId, :steps) = change;
+      if (mediaId == null) return result;
+      if (joinPrevious && _history.lastOrNull?.mediaId == mediaId) {
+        _history.last.steps.addAll(steps);
+      } else {
+        _history.add((mediaId: mediaId, steps: steps));
+        if (_history.length > _undoLimit) _history.removeAt(0);
+      }
+      _changes.add(null);
+      return result;
+    }),
+  );
 
   /// Runs one command after the other, so that [_history] has the same order as
   /// the changes in the database.

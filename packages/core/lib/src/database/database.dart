@@ -50,6 +50,12 @@ class AppDatabase extends _$AppDatabase {
             ]))
           .get();
 
+  /// Null if it has been deleted, just as if it had never existed.
+  Future<Viewing?> findViewing(String id) =>
+      (select(viewings)
+            ..where((row) => row.id.equals(id) & row.deletedAt.isNull()))
+          .getSingleOrNull();
+
   Future<void> saveItem(MediaItem item) =>
       into(mediaItems).insertOnConflictUpdate(
         // Every field has to be listed, even if it is null. Otherwise the old

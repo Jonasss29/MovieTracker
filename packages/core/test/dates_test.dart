@@ -23,9 +23,11 @@ void main() {
     expect(Day(2027, 1, 1).isAfter(Day(2027, 1, 1)), isFalse);
   });
 
-  test('a day knows the one after it', () {
-    expect(Day(2027, 2, 28).next, Day(2027, 3, 1));
-    expect(Day(2026, 12, 31).next, Day(2027, 1, 1));
+  test('a day knows the ones around it', () {
+    expect(Day(2027, 2, 28).plus(1), Day(2027, 3, 1));
+    expect(Day(2026, 12, 31).plus(2), Day(2027, 1, 2));
+    expect(Day(2027, 1, 1).plus(-2), Day(2026, 12, 30));
+    expect(Day(2027, 1, 1).plus(0), Day(2027, 1, 1));
   });
 
   test('the days between two days are counted in the calendar', () {
@@ -43,8 +45,8 @@ void main() {
       (ReleaseDate(2027, 3), ReleaseDate(2027, 4)),
       (ReleaseDate(2026, 12), ReleaseDate(2027, 1)),
     ]) {
-      expect(date.next, next);
-      expect(next.previous, date);
+      expect(date.plus(1), next);
+      expect(next.plus(-1), date);
     }
   });
 

@@ -27,9 +27,8 @@ class Day implements Comparable<Day> {
   final int month;
   final int day;
 
-  Day get next => Day._utc(DateTime.utc(year, month, day + 1));
-
-  Day get previous => Day._utc(DateTime.utc(year, month, day - 1));
+  /// The day that is [days] later, or earlier if it is negative.
+  Day plus(int days) => Day._utc(DateTime.utc(year, month, day + days));
 
   bool isAfter(Day other) => compareTo(other) > 0;
 
@@ -97,18 +96,13 @@ class ReleaseDate implements Comparable<ReleaseDate> {
         : isReleasedOn(today);
   }
 
-  /// One day further or, if only the month is known, one month.
-  ReleaseDate get next => _moved(1);
-
-  /// The opposite of [next].
-  ReleaseDate get previous => _moved(-1);
-
-  ReleaseDate _moved(int by) {
+  /// Goes that many days further or, if only the month is known, months.
+  ReleaseDate plus(int steps) {
     final day = this.day;
     if (day != null) {
-      return ReleaseDate.onDay(Day._utc(DateTime.utc(year, month, day + by)));
+      return ReleaseDate.onDay(Day(year, month, day).plus(steps));
     }
-    final first = DateTime.utc(year, month + by);
+    final first = DateTime.utc(year, month + steps);
     return ReleaseDate(first.year, first.month);
   }
 

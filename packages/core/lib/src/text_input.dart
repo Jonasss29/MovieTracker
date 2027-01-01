@@ -54,16 +54,15 @@ int? parseNumber(ItemField field, String text) {
 class DateWords {
   DateWords({
     required List<List<String>> months,
-    required String yesterday,
-    required String today,
-    required String tomorrow,
+    required Map<String, int> days,
   }) : _months = [
          for (final names in months)
            [for (final name in names) name.toLowerCase()],
        ],
-       _yesterday = yesterday.toLowerCase(),
-       _today = today.toLowerCase(),
-       _tomorrow = tomorrow.toLowerCase() {
+       _days = {
+         for (final MapEntry(key: word, value: distance) in days.entries)
+           word.toLowerCase(): distance,
+       } {
     if (months.length != DateTime.monthsPerYear) {
       throw ArgumentError('A year has 12 months');
     }
@@ -72,9 +71,9 @@ class DateWords {
   /// All names for each month. A short one is only needed if the long one does
   /// not begin with it, such as `Mrz` for `März`.
   final List<List<String>> _months;
-  final String _yesterday;
-  final String _today;
-  final String _tomorrow;
+
+  /// How many days after today each word is, such as -1 for `yesterday`.
+  final Map<String, int> _days;
 
   /// The month that [word] names or begins to name with at least three letters.
   int? _month(String word) {
@@ -91,7 +90,8 @@ class DateWords {
 /// [words], `14. March` or `tomorrow`. Without a year, the next possible one is
 /// meant.
 ///
-/// A year alone is refused with [InvalidReason.monthMissing].
+/// Refuses a day that does not exist with [InvalidReason.noSuchDay] and a year
+/// alone with [InvalidReason.monthMissing].
 ReleaseDate? parseReleaseDate(
   String text, {
   required Day today,
@@ -99,28 +99,37 @@ ReleaseDate? parseReleaseDate(
 }) {
   final value = _tidy(text);
   if (value.isEmpty) return null;
-  if (value == words._today) return ReleaseDate.onDay(today);
-  if (value == words._tomorrow) return ReleaseDate.onDay(today.next);
+  if (words._days[value] case final distance?) {
+    return ReleaseDate.onDay(today.plus(distance));
+  }
+  const field = ItemField.releaseDate;
   final parts = _splitDate(value, words);
-  if (parts == null && RegExp(r'^\d{4}$').hasMatch(value)) {
-    throw const InvalidItemException([
-      (field: ItemField.releaseDate, reason: InvalidReason.monthMissing),
+  if (parts == null) {
+    final isOnlyYear =
+        RegExp(r'^\d{4}$').hasMatch(value) && isYear(int.parse(value), today);
+    throw InvalidItemException([
+      (
+        field: field,
+        reason: isOnlyYear
+            ? InvalidReason.monthMissing
+            : InvalidReason.notUnderstood,
+      ),
     ]);
   }
-  final date = parts == null
-      ? null
-      : _toDate(
-          parts,
-          // February 29 can be up to eight years away.
-          years: [for (var ahead = 0; ahead <= 8; ahead++) today.year + ahead],
-          fits: (date) => !date.isBefore(today),
-        );
-  return date ?? (throw _notUnderstood(ItemField.releaseDate));
+  return _toDate(
+    field,
+    parts,
+    // February 29 can be up to eight years away.
+    years: [for (var ahead = 0; ahead <= 8; ahead++) today.year + ahead],
+    fits: (date) => !date.isBefore(today),
+  );
 }
 
 /// Reads a day that has been, such as `28.12.`, `28 12 26` and, with [words],
 /// `28. December` or `yesterday`. Without a year, it is the one within the last
 /// twelve months. [field] is the one the day is for.
+///
+/// Refuses a day that does not exist with [InvalidReason.noSuchDay].
 Day? parseDay(
   ItemField field,
   String text, {
@@ -129,17 +138,15 @@ Day? parseDay(
 }) {
   final value = _tidy(text);
   if (value.isEmpty) return null;
-  if (value == words._today) return today;
-  if (value == words._yesterday) return today.previous;
+  if (words._days[value] case final distance?) return today.plus(distance);
   final parts = _splitDate(value, words);
-  final date = parts?.day == null
-      ? null
-      : _toDate(
-          parts!,
-          years: [today.year, today.year - 1],
-          fits: (date) => date.isReleasedOn(today),
-        );
-  if (date == null) throw _notUnderstood(field);
+  if (parts?.day == null) throw _notUnderstood(field);
+  final date = _toDate(
+    field,
+    parts!,
+    years: [today.year, today.year - 1],
+    fits: (date) => date.isReleasedOn(today),
+  );
   return Day(date.year, date.month, date.day!);
 }
 
@@ -166,7 +173,8 @@ _DateParts? _splitDate(String value, DateWords words) {
     final month = words._month(found[2]!);
     return month == null ? null : parts(found[1], '$month', found[3]);
   }
-  if (match(r'(\d{4})-(\d{1,2})(?:-(\d{1,2}))?') case final found?) {
+  if (match('(\\d{4})$separator$number(?:$separator$number)?')
+      case final found?) {
     return parts(found[3], found[2]!, found[1]);
   }
   if (match(number) case final found?) return parts(null, found[1]!, null);
@@ -193,18 +201,26 @@ _DateParts? _splitDate(String value, DateWords words) {
   return null;
 }
 
-/// Without a year, takes the first of the [years] that [fits]. Null if there is
-/// no such date.
-ReleaseDate? _toDate(
+/// Without a year, takes the first of the [years] that [fits].
+ReleaseDate _toDate(
+  ItemField field,
   _DateParts parts, {
   required Iterable<int> years,
   required bool Function(ReleaseDate date) fits,
 }) {
   final (:day, :month, :year) = parts;
-  if (year != null) return ReleaseDate.tryFrom(year, month, day);
-  return [for (final year in years) ?ReleaseDate.tryFrom(year, month, day)]
-      .where(fits)
-      .firstOrNull;
+  final date = year != null
+      ? ReleaseDate.tryFrom(year, month, day)
+      : [for (final year in years) ?ReleaseDate.tryFrom(year, month, day)]
+            .where(fits)
+            .firstOrNull;
+  if (date != null) return date;
+  // February 29 exists, but not every year.
+  const leapYear = 2024;
+  final exists = ReleaseDate.tryFrom(year ?? leapYear, month, day) != null;
+  throw day == null || exists
+      ? _notUnderstood(field)
+      : InvalidItemException([(field: field, reason: InvalidReason.noSuchDay)]);
 }
 
 InvalidItemException _notUnderstood(ItemField field) =>

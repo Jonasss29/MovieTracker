@@ -285,6 +285,14 @@ void main() {
         completedOn: Day(2026, 12, 30),
       ),
     );
+    refuses(
+      'a viewing before there were films',
+      {ItemField.completedOn: InvalidReason.outOfRange},
+      () => fixture.add(
+        status: MediaStatus.watched,
+        completedOn: Day(1879, 12, 31),
+      ),
+    );
     for (final link in [
       'stream.example',
       'javascript:alert(1)',

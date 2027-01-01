@@ -557,11 +557,19 @@
   "@dayUnknown": {
     "description": "Below an empty field for a day that has been."
   },
+  "dayBeforeYesterday": "vorgestern",
+  "@dayBeforeYesterday": {
+    "description": "A word that the fields for dates understand, as well as yesterday, today and tomorrow."
+  },
   "tomorrow": "morgen",
   "@tomorrow": {
-    "description": "A word that the fields for dates understand, as well as today and yesterday."
+    "description": "A word that the fields for dates understand."
   },
-  "monthNames": "Januar; Februar; März, Maerz, Marz, Mrz; April; Mai; Juni; Juli; August; September; Oktober; November; Dezember",
+  "dayAfterTomorrow": "übermorgen",
+  "@dayAfterTomorrow": {
+    "description": "A word that the fields for dates understand."
+  },
+  "monthNames": "Januar, Jänner, Jaenner, Janner; Februar, Feber; März, Maerz, Marz, Mrz; April; Mai; Juni; Juli; August; September; Oktober; November; Dezember",
   "@monthNames": {
     "description": "What the fields for dates understand, never shown. Twelve months separated by semicolons, other spellings of the same one by commas. Shorter forms with at least three letters work on their own."
   },

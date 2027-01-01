@@ -16,6 +16,7 @@ export 'src/item_rules.dart'
         TitleYear,
         allowedYears,
         findYear,
+        isYear,
         toTagName,
         validateNewItem;
 export 'src/item_sort.dart';

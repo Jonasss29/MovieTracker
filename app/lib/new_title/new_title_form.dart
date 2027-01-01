@@ -213,18 +213,12 @@ class NewTitleForm extends ChangeNotifier {
         final month = ReleaseDate(today().year, today().month);
         final date = releaseDate;
         final next = isEmpty
-            ? (by > 0 ? month.next : month)
-            : by > 0
-            ? date?.next
-            : date?.previous;
+            ? (by > 0 ? month.plus(1) : month)
+            : date?.plus(by);
         if (next != null) setText(field, formatReleaseDate(_texts, next));
       case ItemField.completedOn:
         final day = completedOn;
-        final next = isEmpty
-            ? today()
-            : by > 0
-            ? day?.next
-            : day?.previous;
+        final next = isEmpty ? today() : day?.plus(by);
         if (next != null && !next.isAfter(today())) {
           setText(field, formatDay(_texts, next));
         }

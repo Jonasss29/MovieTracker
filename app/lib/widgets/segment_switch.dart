@@ -77,8 +77,7 @@ class SegmentSwitch<T> extends StatelessWidget {
             spacing: 7,
             children: [
               // Large text needs the room itself if there is not much.
-              if (glyph != null &&
-                  (!isStretched || textScaleOf(context) < 1.5))
+              if (glyph != null && (!isStretched || textScaleOf(context) < 1.5))
                 GlyphView(glyph, color: color, size: 16),
               Flexible(
                 child: Text(

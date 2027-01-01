@@ -54,7 +54,8 @@ class MainWindow extends StatefulWidget {
 }
 
 class _MainWindowState extends State<MainWindow> {
-  late final _state = MainWindowState(widget.library);
+  late final _state = MainWindowState(widget.library)
+    ..addListener(_stateChanged);
   final _scroll = _ListScrollController();
   final _focus = FocusNode(skipTraversal: true);
   final _listFocus = FocusNode();
@@ -71,6 +72,9 @@ class _MainWindowState extends State<MainWindow> {
   /// Null while the window for a new title is closed.
   NewTitleForm? _newTitle;
   bool _isUndoing = false;
+
+  /// Whether an entry was open before the last change.
+  bool _wasOpen = false;
   bool _hasStarted = false;
 
   @override
@@ -158,18 +162,12 @@ class _MainWindowState extends State<MainWindow> {
   bool _leaveSheet() {
     if (_place != SheetPlace.beside) {
       if (!_state.isOpen) return false;
-      _closeSheet();
+      _state.close();
     } else {
       if (!_sheetFocus.hasFocus) return false;
       _focus.requestFocus();
     }
     return true;
-  }
-
-  void _closeSheet() {
-    _state.close();
-    _focus.requestFocus();
-    _keepFocus();
   }
 
   Future<void> _splitWindow(WindowSize size, {required bool isOn}) async {
@@ -188,6 +186,13 @@ class _MainWindowState extends State<MainWindow> {
         retry: () => _splitWindow(size, isOn: widget.split.isOnIn(size)),
       );
     }
+  }
+
+  /// An entry also closes with another tab, for example, and may have had the
+  /// focus.
+  void _stateChanged() {
+    if (_wasOpen && !_state.isOpen) _keepFocus();
+    _wasOpen = _state.isOpen;
   }
 
   /// Without a place for the focus, no key would work anymore.
@@ -660,7 +665,7 @@ class _MainWindowState extends State<MainWindow> {
     focus: _sheetFocus,
     onClose: () => _place == SheetPlace.beside && splits != null
         ? unawaited(_splitWindow(splits, isOn: false))
-        : _closeSheet(),
+        : _state.close(),
     onCopyLink: _withSelected(_copyLink),
     onPasteLink: _withSelected(_pasteLink),
   );

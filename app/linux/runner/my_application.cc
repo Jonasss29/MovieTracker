@@ -6,6 +6,7 @@
 #endif
 
 #include "flutter/generated_plugin_registrant.h"
+#include "window_channel.h"
 
 struct _MyApplication {
   GtkApplication parent_instance;
@@ -52,8 +53,6 @@ static void my_application_activate(GApplication* application) {
     gtk_window_set_title(window, "MovieTracker");
   }
 
-  gtk_window_set_default_size(window, 1280, 800);
-
   g_autoptr(FlDartProject) project = fl_dart_project_new();
   fl_dart_project_set_dart_entrypoint_arguments(
       project, self->dart_entrypoint_arguments);
@@ -74,6 +73,7 @@ static void my_application_activate(GApplication* application) {
   gtk_widget_realize(GTK_WIDGET(view));
 
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
+  window_channel_connect(window, view);
 
   gtk_widget_grab_focus(GTK_WIDGET(view));
 }

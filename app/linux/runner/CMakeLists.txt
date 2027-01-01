@@ -10,6 +10,7 @@ add_executable(${BINARY_NAME}
   "data_dir.cc"
   "main.cc"
   "my_application.cc"
+  "window_channel.cc"
   "${FLUTTER_MANAGED_DIR}/generated_plugin_registrant.cc"
 )
 

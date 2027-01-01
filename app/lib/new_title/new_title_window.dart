@@ -61,9 +61,11 @@ class _NewTitleWindowState extends State<NewTitleWindow> {
   Widget build(BuildContext context) => Stack(
     fit: StackFit.expand,
     children: [
-      ModalBarrier(
-        color: DesignTokens.of(context).veil,
-        onDismiss: widget.onCancel,
+      _KeepsFocus(
+        ModalBarrier(
+          color: DesignTokens.of(context).veil,
+          onDismiss: widget.onCancel,
+        ),
       ),
       LayoutBuilder(
         builder: (context, constraints) => Padding(
@@ -98,7 +100,7 @@ class _NewTitleWindowState extends State<NewTitleWindow> {
     final hasFixedButtons = height / textScaleOf(context) >= 400;
     final buttons = Padding(
       padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
-      child: _buttons(texts),
+      child: _KeepsFocus(_buttons(texts)),
     );
     final fields = SingleChildScrollView(
       child: Column(
@@ -210,4 +212,15 @@ class _NewTitleWindowState extends State<NewTitleWindow> {
       ],
     ),
   );
+}
+
+/// Pressing the pointer here does not leave the field for text, which would
+/// point out what is wrong with it just before the window closes.
+class _KeepsFocus extends StatelessWidget {
+  const _KeepsFocus(this.child);
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => TextFieldTapRegion(child: child);
 }

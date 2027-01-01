@@ -545,13 +545,54 @@
       }
     }
   },
-  "releaseDateExamples": "z. B. 3/27, März oder 14.3.27",
-  "@releaseDateExamples": {
-    "description": "Below an empty field for a release date. Only forms that the app understands."
+  "dayAhead": "{date}, liegt in der Zukunft",
+  "@dayAhead": {
+    "description": "The same for a day that should have been already.",
+    "placeholders": {
+      "date": {
+        "type": "String",
+        "description": "dayInWords."
+      }
+    }
   },
-  "dayExamples": "z. B. 28.12., 28 12 26 oder gestern",
+  "releaseDateExamples": "z. B. {month}, {monthName} oder {day}",
+  "@releaseDateExamples": {
+    "description": "Below an empty field for a release date. Only forms that the app understands.",
+    "placeholders": {
+      "month": {
+        "type": "DateTime",
+        "format": "M/yy",
+        "isCustomDateFormat": "true",
+        "description": "The same day for all three."
+      },
+      "monthName": {
+        "type": "DateTime",
+        "format": "MMMM",
+        "isCustomDateFormat": "true"
+      },
+      "day": {
+        "type": "DateTime",
+        "format": "d.M.yy",
+        "isCustomDateFormat": "true"
+      }
+    }
+  },
+  "dayExamples": "z. B. {day}, {withYear} oder gestern",
   "@dayExamples": {
-    "description": "Below a field for a day that has been, as long as the app does not understand it."
+    "description": "Below a field for a day that has been, as long as the app does not understand it.",
+    "placeholders": {
+      "day": {
+        "type": "DateTime",
+        "format": "d.M.",
+        "isCustomDateFormat": "true",
+        "description": "The same day for both."
+      },
+      "withYear": {
+        "type": "DateTime",
+        "format": "d M yy",
+        "isCustomDateFormat": "true"
+      }
+    }
   },
   "dayUnknown": "Datum unbekannt",
   "@dayUnknown": {
@@ -643,9 +684,31 @@
   "@linkTooLong": {
     "description": "Below the field for the link."
   },
-  "releaseDateInvalid": "Bitte mindestens den Monat eingeben, zum Beispiel 3/27, März oder 14.3.27.",
+  "releaseDateInvalid": "Bitte mindestens den Monat eingeben, zum Beispiel {month}, {monthName} oder {day}.",
   "@releaseDateInvalid": {
-    "description": "Below a field for a release date."
+    "description": "Below a field for a release date.",
+    "placeholders": {
+      "month": {
+        "type": "DateTime",
+        "format": "M/yy",
+        "isCustomDateFormat": "true",
+        "description": "The same day for all three."
+      },
+      "monthName": {
+        "type": "DateTime",
+        "format": "MMMM",
+        "isCustomDateFormat": "true"
+      },
+      "day": {
+        "type": "DateTime",
+        "format": "d.M.yy",
+        "isCustomDateFormat": "true"
+      }
+    }
+  },
+  "noSuchDay": "Diesen Tag gibt es nicht.",
+  "@noSuchDay": {
+    "description": "Below a field for a date, such as February 30."
   },
   "monthMissing": "Der Monat fehlt noch, zum Beispiel 3/{year}.",
   "@monthMissing": {
@@ -656,9 +719,25 @@
       }
     }
   },
-  "dayInvalid": "Bitte Tag und Monat eingeben, zum Beispiel 28.12. Liegt der Tag länger als ein Jahr zurück, auch das Jahr.",
+  "monthMissingOrYear": "Der Monat fehlt noch, zum Beispiel 3/{year}. Ist nur das Jahr bekannt, gehört es in das Feld „Jahr“.",
+  "@monthMissingOrYear": {
+    "description": "monthMissing for a title that has not been released, where columnYear is the better field.",
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "dayInvalid": "Bitte Tag und Monat eingeben, zum Beispiel {day} Liegt der Tag länger als ein Jahr zurück, auch das Jahr. Ist er unbekannt, das Feld leer lassen.",
   "@dayInvalid": {
-    "description": "Below a field for a day that has been."
+    "description": "Below a field for a day that has been.",
+    "placeholders": {
+      "day": {
+        "type": "DateTime",
+        "format": "d.M.",
+        "isCustomDateFormat": "true"
+      }
+    }
   },
   "dayInFuture": "Das Datum liegt in der Zukunft.",
   "@dayInFuture": {

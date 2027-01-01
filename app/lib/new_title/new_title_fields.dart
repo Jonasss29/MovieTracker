@@ -70,7 +70,7 @@ class NewTitleFields extends StatelessWidget {
                 focus: form.focusOf(ItemField.tags),
                 onAdded: form.addTag,
                 onRemoved: form.removeTag,
-                onChanged: form.textChanged,
+                onChanged: () => form.textChanged(ItemField.tags),
                 onSubmitted: onSubmitted,
                 hasProblem: _isWrong(ItemField.tags),
                 isNarrow: isNarrow,
@@ -344,7 +344,9 @@ class NewTitleFields extends StatelessWidget {
   /// What the app has understood, or examples of what it understands.
   String _releaseInWords(AppLocalizations texts) {
     final date = form.releaseDate;
-    if (date == null) return texts.releaseDateExamples;
+    if (date == null) {
+      return withReleaseExamples(texts.releaseDateExamples, form.today());
+    }
     final words = formatReleaseDateInWords(texts, date);
     return date.isReleasedOn(form.today())
         ? texts.alreadyReleased(words)
@@ -356,12 +358,12 @@ class NewTitleFields extends StatelessWidget {
       return texts.dayUnknown;
     }
     final day = form.completedOn;
-    return day == null
-        ? texts.dayExamples
-        : formatReleaseDateInWords(texts, ReleaseDate.onDay(day));
+    if (day == null) return dayExamples(texts, form.today());
+    final words = formatReleaseDateInWords(texts, ReleaseDate.onDay(day));
+    return day.isAfter(form.today()) ? texts.dayAhead(words) : words;
   }
 
-  bool _isWrong(ItemField field) => form.problem?.field == field;
+  bool _isWrong(ItemField field) => form.problemsIn([field]).isNotEmpty;
 
   /// Keeps what is typed going while a field moves to another place, because
   /// the window has become narrower or the status is another one.
@@ -375,23 +377,24 @@ class NewTitleFields extends StatelessWidget {
     Widget child, {
     List<Widget> below = const [],
   }) {
-    final problem = form.problem;
+    final problems = form.problemsIn(fields);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 6,
       children: [
         child,
-        if (problem != null && fields.contains(problem.field))
+        for (final problem in problems)
           ProblemText(
             problemText(
               texts,
               problem,
               entered: form.textOf(problem.field),
+              status: form.status,
               today: form.today(),
             ),
-          )
-        else
-          ...below,
+            focus: form.focusOf(problem.field),
+          ),
+        if (problems.isEmpty) ...below,
       ],
     );
   }
@@ -420,7 +423,7 @@ class NewTitleFields extends StatelessWidget {
     hint: hint,
     controller: form.controllerOf(field),
     focus: form.focusOf(field),
-    onChanged: form.textChanged,
+    onChanged: () => form.textChanged(field),
     onSubmitted: onSubmitted,
     hasProblem: _isWrong(field),
     isLarge: isLarge,

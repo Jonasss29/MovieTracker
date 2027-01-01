@@ -205,11 +205,14 @@ class LabeledField extends StatelessWidget {
 }
 
 /// Why a value was not accepted. Read out as soon as it appears, and moves into
-/// view if it is not.
+/// view while the user is in the field.
 class ProblemText extends StatefulWidget {
-  const ProblemText(this.text, {super.key});
+  const ProblemText(this.text, {required this.focus, super.key});
 
   final String text;
+
+  /// The one of the field.
+  final FocusNode focus;
 
   @override
   State<ProblemText> createState() => _ProblemTextState();
@@ -219,19 +222,30 @@ class _ProblemTextState extends State<ProblemText> {
   @override
   void initState() {
     super.initState();
+    widget.focus.addListener(_reveal);
     _reveal();
   }
 
   @override
   void didUpdateWidget(ProblemText old) {
     super.didUpdateWidget(old);
-    if (widget.text != old.text) _reveal();
+    if (widget.focus != old.focus) {
+      old.focus.removeListener(_reveal);
+      widget.focus.addListener(_reveal);
+    }
+    if (widget.text != old.text || widget.focus != old.focus) _reveal();
+  }
+
+  @override
+  void dispose() {
+    widget.focus.removeListener(_reveal);
+    super.dispose();
   }
 
   /// After the field, which does the same as soon as it has the focus. If that
   /// one is further up, it leaves enough room below.
   void _reveal() => WidgetsBinding.instance.addPostFrameCallback((_) {
-    if (!mounted) return;
+    if (!mounted || !widget.focus.hasFocus) return;
     unawaited(
       Scrollable.ensureVisible(
         context,

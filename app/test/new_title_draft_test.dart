@@ -4,12 +4,17 @@ import 'package:movietracker_core/movietracker_core.dart';
 
 void main() {
   test('a draft is the same after reading it', () {
-    const draft = NewTitleDraft(
+    final draft = NewTitleDraft(
       type: MediaType.series,
       status: MediaStatus.awaitingEpisodes,
       favorite: true,
-      tags: ['sea', '"quoted"'],
-      texts: {ItemField.title: ' 映画 🎬', ItemField.details: 'two\nlines'},
+      tags: const ['sea', '"quoted"'],
+      texts: const {
+        ItemField.title: ' 映画 🎬',
+        ItemField.details: 'two\nlines',
+        ItemField.releaseDate: 'tomorrow',
+      },
+      typedOn: {ItemField.releaseDate: Day(2026, 12, 29)},
     );
     final read = NewTitleDraft.tryDecode(draft.encode())!;
 
@@ -19,6 +24,7 @@ void main() {
     expect(read.favorite, isTrue);
     expect(read.tags, draft.tags);
     expect(read.texts, draft.texts);
+    expect(read.typedOn, draft.typedOn);
   });
 
   test('type and status alone are not worth keeping', () {
@@ -36,7 +42,7 @@ void main() {
   });
 
   test('ignores what nobody can read', () {
-    const rest = '"status":"watchlist","favorite":false,"tags":[]';
+    const rest = '"status":"watchlist","favorite":false,"tags":[],"typedOn":{}';
     for (final text in [
       null,
       '',
@@ -46,6 +52,7 @@ void main() {
       '{"type":"movie",$rest}',
       '{"type":"movie",$rest,"texts":{"title":1}}',
       '{"type":"movie",$rest,"texts":{"smell":"good"}}',
+      '{"type":"movie",$rest,"texts":{},"typedOn":{"releaseDate":"soon"}}',
     ]) {
       expect(NewTitleDraft.tryDecode(text), isNull, reason: text);
     }

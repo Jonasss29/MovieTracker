@@ -34,6 +34,38 @@ void main() {
     expect(titles(entries.where(changed.allows)), ['favorite series']);
   });
 
+  group('the same title', () {
+    final entries = [
+      entry('Salzgrenze', id: 'without a year'),
+      entry('Salzgrenze', id: 'of 1987', year: 1987),
+      entry('Märchen', id: 'only with a year', year: 2003),
+    ];
+    String? find(String title, [int? year]) =>
+        findSameTitle(entries, title, year, today: Day(2026, 12, 29))?.item.id;
+
+    test('has the same year, or one of them is not known', () {
+      expect(find('Salzgrenze', 1987), 'of 1987');
+      expect(find('Salzgrenze'), 'without a year');
+      expect(find('Salzgrenze', 2020), 'without a year');
+      expect(find('Märchen'), 'only with a year');
+      expect(find('Märchen', 2003), 'only with a year');
+      expect(find('Märchen', 2004), isNull);
+    });
+
+    test('can bring its year along', () {
+      expect(find('Salzgrenze (1987)'), 'of 1987');
+      expect(find('Märchen (2004)'), isNull);
+      // May belong to the title.
+      expect(find('Märchen 2003'), isNull);
+    });
+
+    test('ignores case, accents and spaces, but is the whole one', () {
+      expect(find('  MARCHEN '), 'only with a year');
+      expect(find('Märch'), isNull);
+      expect(find(' '), isNull);
+    });
+  });
+
   test('the used tags are there once and go from A to Z', () {
     final tags = usedTags([
       ...entries,

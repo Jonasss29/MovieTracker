@@ -66,9 +66,9 @@ class FakeLibrary implements MediaLibrary {
   Future<String?> setting(Setting setting) async => settings[setting];
 
   @override
-  Future<void> saveSetting(Setting setting, String value) async {
+  Future<void> saveSetting(Setting setting, String? value) async {
     if (saveError case final error?) throw error;
-    settings[setting] = value;
+    value == null ? settings.remove(setting) : settings[setting] = value;
   }
 
   @override

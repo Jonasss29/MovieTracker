@@ -184,6 +184,44 @@ void main() {
     expect(future.releaseHintHidden, isFalse);
   });
 
+  test('a season or an episode alone brings the other one along', () async {
+    Future<(int?, int?)> add({int? season, int? episode}) async {
+      final MediaItem(season: newSeason, episode: newEpisode) = await fixture
+          .add(
+            type: MediaType.series,
+            status: MediaStatus.paused,
+            season: season,
+            episode: episode,
+          );
+      return (newSeason, newEpisode);
+    }
+
+    expect(await add(season: 3), (3, 1));
+    expect(await add(episode: 5), (1, 5));
+    expect(await add(), (null, null));
+  });
+
+  test('can be checked without saving', () {
+    List<InvalidField> check(String title, {int? year, int? rating}) =>
+        validateNewItem(
+          NewItem(
+            title: title,
+            type: MediaType.movie,
+            status: MediaStatus.watched,
+            year: year,
+            ratingTenths: rating,
+          ),
+          today: fixture.today,
+        );
+
+    expect(check('Salt Border'), isEmpty);
+    expect(check(' ', year: 1700, rating: 110), [
+      (field: ItemField.title, reason: InvalidReason.missing),
+      (field: ItemField.year, reason: InvalidReason.outOfRange),
+      (field: ItemField.rating, reason: InvalidReason.outOfRange),
+    ]);
+  });
+
   group('refuses', () {
     void refuses(
       String what,
@@ -222,15 +260,6 @@ void main() {
     refuses('a movie that waits for episodes', {
       ItemField.status: InvalidReason.notApplicable,
     }, () => fixture.add(status: MediaStatus.awaitingEpisodes));
-    refuses(
-      'a season without an episode',
-      {ItemField.episode: InvalidReason.missing},
-      () => fixture.add(
-        type: MediaType.series,
-        status: MediaStatus.watching,
-        season: 2,
-      ),
-    );
     refuses(
       'numbers out of range',
       {

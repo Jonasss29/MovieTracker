@@ -29,6 +29,8 @@ class NewItem {
   final MediaType type;
   final MediaStatus status;
   final int? year;
+
+  /// If only one of the two is known, the other one becomes 1.
   final int? season;
   final int? episode;
   final int? positionSeconds;

@@ -19,6 +19,7 @@ final _german = DateWords(
     ['November'],
     ['Dezember'],
   ],
+  yesterday: 'gestern',
   today: 'heute',
   tomorrow: 'morgen',
 );
@@ -178,6 +179,8 @@ void main() {
         'März 27': march,
         'März 2027': march,
         'mrz. 27': march,
+        '0327': march,
+        '032027': march,
         'Jun': ReleaseDate(2027, 6),
         'Jul': ReleaseDate(2027, 7),
       });
@@ -194,6 +197,10 @@ void main() {
         '14.3.27': day,
         '14. 3. 2027': day,
         '14 3 2027': day,
+        '14 3': day,
+        '1403': day,
+        '140327': day,
+        '14032027': day,
         '2027-03-14': day,
         '14. März 2027': day,
         '3/4': ReleaseDate(2027, 4, 3),
@@ -222,6 +229,8 @@ void main() {
         () => parse(' 2027 '),
         refuses(ItemField.releaseDate, InvalidReason.monthMissing),
       );
+      // Looks like a year, but there is such a day.
+      expect(parse('2012'), ReleaseDate(2027, 12, 20));
     });
 
     test('has to exist', () {
@@ -242,14 +251,93 @@ void main() {
         '14.3.2',
         '3/270',
         'bald',
+        'gestern',
+        // Could be two different days.
+        '312',
+        '14327',
+        '3202',
+        '300227',
+        '1403202',
       ]);
     });
 
     test('needs the names of all months', () {
       expect(
-        () => DateWords(months: const [], today: 'today', tomorrow: 'tomorrow'),
+        () => DateWords(
+          months: const [],
+          yesterday: 'yesterday',
+          today: 'today',
+          tomorrow: 'tomorrow',
+        ),
         throwsArgumentError,
       );
+    });
+  });
+
+  group('day that has been', () {
+    const field = ItemField.completedOn;
+    Day? parse(String text, {Day? today}) => parseDay(
+      field,
+      text,
+      today: today ?? Day(2026, 12, 29),
+      words: _german,
+    );
+
+    test('with a year', () {
+      final day = Day(2026, 11, 28);
+      understands(parse, {
+        '': null,
+        '28.11.26': day,
+        '28. 11. 2026': day,
+        '28 11 26': day,
+        '28 11 2026': day,
+        '28/11/26': day,
+        '281126': day,
+        '28112026': day,
+        '2026-11-28': day,
+        '28. November 2026': day,
+        // Saving refuses it, because it is in the future.
+        '30.12.26': Day(2026, 12, 30),
+      });
+    });
+
+    test('without a year has been within the last twelve months', () {
+      understands(parse, {
+        '29.12.': Day(2026, 12, 29),
+        '28 12': Day(2026, 12, 28),
+        '2812': Day(2026, 12, 28),
+        '28. dez': Day(2026, 12, 28),
+        '30.12.': Day(2025, 12, 30),
+        '3012': Day(2025, 12, 30),
+        ' Heute ': Day(2026, 12, 29),
+        'gestern': Day(2026, 12, 28),
+      });
+      expect(parse('gestern', today: Day(2027, 1, 1)), Day(2026, 12, 31));
+      expect(parse('0101', today: Day(2027, 1, 1)), Day(2027, 1, 1));
+      expect(parse('0201', today: Day(2027, 1, 1)), Day(2026, 1, 2));
+      expect(parse('29.2.', today: Day(2025, 2, 28)), Day(2024, 2, 29));
+      // Two years ago, so it is not clear which one is meant.
+      expect(() => parse('29.2.'), refuses(field));
+      expect(() => parse('2902'), refuses(field));
+      expect(parse('29.2.24'), Day(2024, 2, 29));
+    });
+
+    test('needs a day that exists', () {
+      refusesAll(parse, field, [
+        '12',
+        '12/26',
+        'Dezember',
+        'Dezember 2026',
+        '2026',
+        '2026-12',
+        '1226',
+        '122026',
+        '30.2.',
+        '31.4.26',
+        '312',
+        'morgen',
+        'neulich',
+      ]);
     });
   });
 }

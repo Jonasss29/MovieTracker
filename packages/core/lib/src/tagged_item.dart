@@ -1,3 +1,5 @@
+import 'package:movietracker_core/src/dates.dart';
+import 'package:movietracker_core/src/item_rules.dart';
 import 'package:movietracker_core/src/media_item.dart';
 import 'package:movietracker_core/src/media_type.dart';
 import 'package:movietracker_core/src/tag.dart';
@@ -15,6 +17,28 @@ class TaggedItem {
 
   /// The title for comparing. Kept, because sorting needs it many times.
   late final titleKey = textKey(item.title);
+}
+
+/// The entry that a new one with this [title] and [year] would repeat
+/// (SPEC.md §5). Another year makes it another title, but one of the two may
+/// not be known. Case and accents do not matter.
+TaggedItem? findSameTitle(
+  Iterable<TaggedItem> entries,
+  String title,
+  int? year, {
+  required Day today,
+}) {
+  final (cleaned, knownYear) = splitTitle(title, year, today);
+  final key = textKey(cleaned);
+  if (key.isEmpty) return null;
+  final same = [
+    for (final entry in entries)
+      if (entry.titleKey == key) entry,
+  ];
+  TaggedItem? withYear(bool Function(int? year) fits) =>
+      same.where((entry) => fits(entry.item.year)).firstOrNull;
+  return withYear((year) => year == knownYear) ??
+      withYear((year) => year == null || knownYear == null);
 }
 
 /// What the whole window is limited to (SPEC.md §3.1).

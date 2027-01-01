@@ -145,9 +145,14 @@ class MediaLibrary {
   Future<String?> setting(Setting setting) =>
       _inOrder(() => guardStorage(() => _database.findSetting(setting.key)));
 
-  /// Not part of what [undo] takes back (SPEC.md §7).
-  Future<void> saveSetting(Setting setting, String value) => _inOrder(
-    () => guardStorage(() => _database.saveSetting(setting.key, value)),
+  /// Null removes the setting, and its old value cannot be found in the file
+  /// anymore. Not part of what [undo] takes back (SPEC.md §7).
+  Future<void> saveSetting(Setting setting, String? value) => _inOrder(
+    () => guardStorage(
+      () => value == null
+          ? _database.removeSetting(setting.key)
+          : _database.saveSetting(setting.key, value),
+    ),
   );
 
   /// Returns the id of the new media item.

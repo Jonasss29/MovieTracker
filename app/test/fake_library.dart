@@ -32,6 +32,7 @@ class FakeLibrary implements MediaLibrary {
 
   /// By the id of their media item.
   final tagsOf = <String, List<Tag>>{};
+  final viewingsOf = <String, List<Viewing>>{};
 
   @override
   Day today = Day(2026, 12, 29);
@@ -43,7 +44,12 @@ class FakeLibrary implements MediaLibrary {
   Stream<List<TaggedItem>> watchItems() => Stream.multi((listener) {
     void send() => switch (readError) {
       null => listener.add([
-        for (final item in items) TaggedItem(item, tagsOf[item.id] ?? const []),
+        for (final item in items)
+          TaggedItem(
+            item,
+            tags: tagsOf[item.id] ?? const [],
+            viewings: viewingsOf[item.id] ?? const [],
+          ),
       ]),
       final error => listener.addError(error),
     };
@@ -138,6 +144,8 @@ class FakeLibrary implements MediaLibrary {
     DateTime? statusChangedAt,
     DateTime? updatedAt,
     List<String> tags = const [],
+    List<Day?> watchedOn = const [],
+    String? details,
   }) {
     final now = DateTime(2026, 12, 29);
     final id = '${items.length}';
@@ -155,6 +163,7 @@ class FakeLibrary implements MediaLibrary {
         ratingTenths: ratingTenths,
         favorite: favorite,
         note: note,
+        details: details,
         link: link,
         lastWatchedOn: lastWatchedOn,
         releaseDate: releaseDate,
@@ -166,6 +175,16 @@ class FakeLibrary implements MediaLibrary {
     tagsOf[id] = [
       for (final name in tags)
         Tag(id: 'id of $name', name: name, createdAt: now, updatedAt: now),
+    ];
+    viewingsOf[id] = [
+      for (final (index, day) in watchedOn.indexed)
+        Viewing(
+          id: '$index of $id',
+          mediaId: id,
+          completedOn: day,
+          createdAt: now,
+          updatedAt: now,
+        ),
     ];
     _changes.add(null);
   }

@@ -30,7 +30,7 @@ TaggedItem entry(
       createdAt: now,
       updatedAt: updatedAt ?? now,
     ),
-    tags,
+    tags: tags,
   );
 }
 

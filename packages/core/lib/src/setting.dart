@@ -6,7 +6,13 @@ enum Setting {
 
   /// What was in the window for a new title when the app was closed
   /// (SPEC.md §5).
-  newTitle('new_title');
+  newTitle('new_title'),
+
+  /// Whether the entry stays next to the list in a wide window (SPEC.md §3.1).
+  splitWide('split_wide'),
+
+  /// The same for a medium window.
+  splitMedium('split_medium');
 
   const Setting(this.key);
 

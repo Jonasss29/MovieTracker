@@ -4,16 +4,22 @@ import 'package:movietracker_core/src/media_item.dart';
 import 'package:movietracker_core/src/media_type.dart';
 import 'package:movietracker_core/src/tag.dart';
 import 'package:movietracker_core/src/text_key.dart';
+import 'package:movietracker_core/src/viewing.dart';
 
-/// A media item with its [tags], the first one added comes first.
+/// A media item with everything that belongs to it.
 ///
 /// Deliberately has no [toString] of its own, so that no content ends up in an
 /// error message.
 class TaggedItem {
-  TaggedItem(this.item, [this.tags = const []]);
+  TaggedItem(this.item, {this.tags = const [], this.viewings = const []});
 
   final MediaItem item;
+
+  /// The first one added comes first.
   final List<Tag> tags;
+
+  /// Oldest first. The ones without a day come before all others.
+  final List<Viewing> viewings;
 
   /// The title for comparing. Kept, because sorting needs it many times.
   late final titleKey = textKey(item.title);

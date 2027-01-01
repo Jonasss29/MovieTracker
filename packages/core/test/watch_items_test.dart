@@ -51,6 +51,7 @@ void main() {
     await fixture.library.addTag(item.id, 'Krimi');
     expect(await nextTitles(), ['First']);
     expect(lists.current.single.tags.single.name, 'Krimi');
+    expect(lists.current.single.viewings.single.completedOn, fixture.today);
   });
 
   test('the list after every change is the same as if read again', () async {
@@ -58,8 +59,12 @@ void main() {
       expect(await lists.moveNext(), isTrue);
       final again = await fixture.library.watchItems().first;
       List<Object?> parts(List<TaggedItem> entries) => [
-        for (final TaggedItem(:item, :tags) in entries)
-          (item, [for (final tag in tags) tag.name].join('|')),
+        for (final TaggedItem(:item, :tags, :viewings) in entries)
+          (
+            item,
+            [for (final tag in tags) tag.name].join('|'),
+            [for (final viewing in viewings) viewing.completedOn].join('|'),
+          ),
       ];
       expect(parts(lists.current), parts(again));
     }
@@ -80,6 +85,8 @@ void main() {
       () => library.addTag(ids[0], 'A first one'),
       () => library.removeTag(ids[1], tag.id),
       () => library.takeNextStep(ids[3]),
+      () => library.addViewing(ids[3]),
+      () => library.addViewing(ids[0]),
       () => library.deleteItem(ids[1]),
       () => library.deleteItem(ids[3]),
       library.undo,

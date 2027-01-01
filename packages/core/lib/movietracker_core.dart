@@ -14,7 +14,10 @@ export 'src/item_rules.dart'
         InvalidReason,
         ItemField,
         TitleYear,
-        findYear;
+        allowedYears,
+        findYear,
+        toTagName,
+        validateNewItem;
 export 'src/item_sort.dart';
 export 'src/media_item.dart';
 export 'src/media_library.dart';

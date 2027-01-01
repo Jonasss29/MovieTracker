@@ -86,7 +86,7 @@ MediaItem buildItem(
   }.contains(status);
   final hasEpisode = type == MediaType.series && (hasStarted || isWaiting);
   final hasRating = isWatched || isWaiting || status == MediaStatus.dropped;
-  final (title, year) = _splitTitle(input.title, input.year, today);
+  final (title, year) = splitTitle(input.title, input.year, today);
   var item = MediaItem(
     id: id,
     type: type,
@@ -108,8 +108,11 @@ MediaItem buildItem(
   if (hasReleaseDate(status)) {
     item = withReleaseDate(item, input.releaseDate, today);
   }
-  if (status == MediaStatus.watching && hasEpisode && !_hasEpisode(item)) {
-    item = item.copyWith(season: () => 1, episode: () => 1);
+  if (hasEpisode && (_hasEpisode(item) || status == MediaStatus.watching)) {
+    item = item.copyWith(
+      season: () => item.season ?? 1,
+      episode: () => item.episode ?? 1,
+    );
   }
   _throwIfAny([
     ...validateItem(item, today),
@@ -124,6 +127,17 @@ MediaItem buildItem(
         ? today
         : null,
   );
+}
+
+/// Everything that is wrong with [input], in the order of the fields. Empty if
+/// it can be saved.
+List<InvalidField> validateNewItem(NewItem input, {required Day today}) {
+  try {
+    buildItem(input, id: '', today: today, now: DateTime(today.year));
+    return const [];
+  } on InvalidItemException catch (error) {
+    return error.fields;
+  }
 }
 
 /// Applies [edit] to [item] together with everything that depends on it.
@@ -151,7 +165,7 @@ MediaItem editItem(
   var year = changed.year;
   if (edit.year case final newYear?) year = newYear();
   if (edit.title case final newTitle?) {
-    (title, year) = _splitTitle(newTitle, year, today);
+    (title, year) = splitTitle(newTitle, year, today);
   }
   changed = changed.copyWith(
     title: title,
@@ -203,7 +217,7 @@ TitleYear? findYear(String title, Day today) {
 
 /// Takes the year out of a title such as `Salt Border (1987)`, unless there
 /// already is another [year] (SPEC.md §2.5).
-(String, int?) _splitTitle(String title, int? year, Day today) {
+(String, int?) splitTitle(String title, int? year, Day today) {
   final cleaned = _cleanTitle(title);
   final found = findYear(cleaned, today);
   return found != null &&
@@ -346,8 +360,14 @@ List<InvalidField> validateItem(
   return found;
 }
 
-bool isYear(int value, Day today) =>
-    value >= _firstYear && value <= today.year + _yearsAhead;
+/// The first and the last year that can be saved.
+({int first, int last}) allowedYears(Day today) =>
+    (first: _firstYear, last: today.year + _yearsAhead);
+
+bool isYear(int value, Day today) {
+  final (:first, :last) = allowedYears(today);
+  return value >= first && value <= last;
+}
 
 bool _isLink(String text) {
   if (RegExp(r'[\x00-\x1f\x7f]').hasMatch(text)) return false;

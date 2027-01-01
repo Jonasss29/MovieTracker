@@ -29,6 +29,8 @@ class Day implements Comparable<Day> {
 
   Day get next => Day._utc(DateTime.utc(year, month, day + 1));
 
+  Day get previous => Day._utc(DateTime.utc(year, month, day - 1));
+
   bool isAfter(Day other) => compareTo(other) > 0;
 
   /// How many days it is from [other] to this one.

@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:movietracker_core/movietracker_core.dart';
 import 'package:test/test.dart';
 
@@ -16,6 +19,23 @@ void main() {
     await fixture.reopen();
 
     expect(await fixture.library.setting(Setting.window), 'large');
+  });
+
+  test('a removed setting leaves nothing behind in the file', () async {
+    const secret = 'only to be found in this setting';
+    bool isInFile() => latin1
+        .decode(File(fixture.path('movietracker.db')).readAsBytesSync())
+        .contains(secret);
+    // So long that it needs pages of its own.
+    await fixture.library.saveSetting(Setting.newTitle, '$secret ' * 1000);
+    expect(isInFile(), isTrue);
+
+    await fixture.library.saveSetting(Setting.newTitle, null);
+
+    expect(await fixture.library.setting(Setting.newTitle), isNull);
+    expect(isInFile(), isFalse);
+    // There is nothing left to remove.
+    await fixture.library.saveSetting(Setting.newTitle, null);
   });
 
   test('undo leaves settings alone', () async {

@@ -49,17 +49,19 @@ int? parseNumber(ItemField field, String text) {
   return int.parse(value);
 }
 
-/// The words of a language that [parseReleaseDate] understands. The app brings
-/// them along, because the core contains no texts.
+/// The words of a language that [parseReleaseDate] and [parseDay] understand.
+/// The app brings them along, because the core contains no texts.
 class DateWords {
   DateWords({
     required List<List<String>> months,
+    required String yesterday,
     required String today,
     required String tomorrow,
   }) : _months = [
          for (final names in months)
            [for (final name in names) name.toLowerCase()],
        ],
+       _yesterday = yesterday.toLowerCase(),
        _today = today.toLowerCase(),
        _tomorrow = tomorrow.toLowerCase() {
     if (months.length != DateTime.monthsPerYear) {
@@ -70,6 +72,7 @@ class DateWords {
   /// All names for each month. A short one is only needed if the long one does
   /// not begin with it, such as `Mrz` for `März`.
   final List<List<String>> _months;
+  final String _yesterday;
   final String _today;
   final String _tomorrow;
 
@@ -94,58 +97,114 @@ ReleaseDate? parseReleaseDate(
   required Day today,
   required DateWords words,
 }) {
-  final value = text.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
+  final value = _tidy(text);
   if (value.isEmpty) return null;
   if (value == words._today) return ReleaseDate.onDay(today);
   if (value == words._tomorrow) return ReleaseDate.onDay(today.next);
-  if (RegExp(r'^\d{4}$').hasMatch(value)) {
+  final parts = _splitDate(value, words);
+  if (parts == null && RegExp(r'^\d{4}$').hasMatch(value)) {
     throw const InvalidItemException([
       (field: ItemField.releaseDate, reason: InvalidReason.monthMissing),
     ]);
   }
-
-  RegExpMatch? match(String pattern) =>
-      RegExp('^$pattern\$', unicode: true).firstMatch(value);
-  const number = r'(\d{1,2})';
-  const year = r'(\d{4}|\d{2})';
-  const separator = ' ?[-./ ] ?';
-  ReleaseDate? date;
-  if (match('(?:$number\\.? ?)?(\\p{L}+)\\.?(?: ?$year)?') case final found?) {
-    date = _toDate(today, found[1], words._month(found[2]!), found[3]);
-  } else if (match(r'(\d{4})-(\d{1,2})(?:-(\d{1,2}))?') case final found?) {
-    date = _toDate(today, found[3], int.parse(found[2]!), found[1]);
-  } else if (match(number) case final found?) {
-    date = _toDate(today, null, int.parse(found[1]!), null);
-  } else if (match('$number$separator$number$separator$year')
-      case final found?) {
-    date = _toDate(today, found[1], int.parse(found[2]!), found[3]);
-  } else if (match('$number$separator$number\\.?') case final found?
-      when int.parse(found[2]!) <= 12) {
-    date = _toDate(today, found[1], int.parse(found[2]!), null);
-  } else if (match('$number$separator$year') case final found?) {
-    date = _toDate(today, null, int.parse(found[1]!), found[2]);
-  }
+  final date = parts == null
+      ? null
+      : _toDate(
+          parts,
+          // February 29 can be up to eight years away.
+          years: [for (var ahead = 0; ahead <= 8; ahead++) today.year + ahead],
+          fits: (date) => !date.isBefore(today),
+        );
   return date ?? (throw _notUnderstood(ItemField.releaseDate));
 }
 
-/// Null if there is no such date.
-ReleaseDate? _toDate(Day today, String? dayText, int? month, String? yearText) {
-  if (month == null) return null;
-  final day = dayText == null ? null : int.parse(dayText);
-  if (yearText != null) {
-    final year = int.parse(yearText);
-    return ReleaseDate.tryFrom(
-      yearText.length == 2 ? 2000 + year : year,
-      month,
-      day,
-    );
+/// Reads a day that has been, such as `28.12.`, `28 12 26` and, with [words],
+/// `28. December` or `yesterday`. Without a year, it is the one within the last
+/// twelve months. [field] is the one the day is for.
+Day? parseDay(
+  ItemField field,
+  String text, {
+  required Day today,
+  required DateWords words,
+}) {
+  final value = _tidy(text);
+  if (value.isEmpty) return null;
+  if (value == words._today) return today;
+  if (value == words._yesterday) return today.previous;
+  final parts = _splitDate(value, words);
+  final date = parts?.day == null
+      ? null
+      : _toDate(
+          parts!,
+          years: [today.year, today.year - 1],
+          fits: (date) => date.isReleasedOn(today),
+        );
+  if (date == null) throw _notUnderstood(field);
+  return Day(date.year, date.month, date.day!);
+}
+
+String _tidy(String text) =>
+    text.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
+
+/// A date as it was typed. It may not exist.
+typedef _DateParts = ({int? day, int month, int? year});
+
+/// Null if [value] is no date. That is also the case for a year alone.
+_DateParts? _splitDate(String value, DateWords words) {
+  RegExpMatch? match(String pattern) =>
+      RegExp('^$pattern\$', unicode: true).firstMatch(value);
+  _DateParts parts(String? day, String month, String? year) => (
+    day: day == null ? null : int.parse(day),
+    month: int.parse(month),
+    year: year == null ? null : int.parse(year) + (year.length == 2 ? 2000 : 0),
+  );
+
+  const number = r'(\d{1,2})';
+  const year = r'(\d{4}|\d{2})';
+  const separator = ' ?[-./ ] ?';
+  if (match('(?:$number\\.? ?)?(\\p{L}+)\\.?(?: ?$year)?') case final found?) {
+    final month = words._month(found[2]!);
+    return month == null ? null : parts(found[1], '$month', found[3]);
   }
-  // February 29 can be up to eight years away.
-  for (var year = today.year; year <= today.year + 8; year++) {
-    final date = ReleaseDate.tryFrom(year, month, day);
-    if (date != null && !date.isBefore(today)) return date;
+  if (match(r'(\d{4})-(\d{1,2})(?:-(\d{1,2}))?') case final found?) {
+    return parts(found[3], found[2]!, found[1]);
+  }
+  if (match(number) case final found?) return parts(null, found[1]!, null);
+  if (match('$number$separator$number$separator$year') case final found?) {
+    return parts(found[1], found[2]!, found[3]);
+  }
+  // Two numbers are a day and a month if they can be.
+  if (match('$number$separator$number\\.?') case final found?
+      when int.parse(found[2]!) <= 12) {
+    return parts(found[1], found[2]!, null);
+  }
+  if (match('$number$separator$year') case final found?) {
+    return parts(null, found[1]!, found[2]);
+  }
+  // The same without anything in between. Every number needs all its digits.
+  if (match(r'(\d\d)(\d\d)(\d{4}|\d\d)?') case final found?
+      when int.parse(found[2]!) <= 12) {
+    return parts(found[1], found[2]!, found[3]);
+  }
+  if (match(r'(\d\d)(\d{4}|\d\d)') case final found?
+      when int.parse(found[1]!) <= 12) {
+    return parts(null, found[1]!, found[2]);
   }
   return null;
+}
+
+/// Without a year, takes the first of the [years] that [fits]. Null if there is
+/// no such date.
+ReleaseDate? _toDate(
+  _DateParts parts, {
+  required Iterable<int> years,
+  required bool Function(ReleaseDate date) fits,
+}) {
+  final (:day, :month, :year) = parts;
+  if (year != null) return ReleaseDate.tryFrom(year, month, day);
+  return [for (final year in years) ?ReleaseDate.tryFrom(year, month, day)]
+      .where(fits)
+      .firstOrNull;
 }
 
 InvalidItemException _notUnderstood(ItemField field) =>

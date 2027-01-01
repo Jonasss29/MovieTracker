@@ -31,6 +31,9 @@ class AppDatabase extends _$AppDatabase {
   Future<void> saveSetting(String key, String value) => into(settings)
       .insertOnConflictUpdate(SettingsCompanion.insert(key: key, value: value));
 
+  Future<void> removeSetting(String key) =>
+      (delete(settings)..where((row) => row.key.equals(key))).go();
+
   /// All that have not been deleted, the newest first.
   Future<List<TaggedItem>> allTaggedItems() async {
     // Reading every tag only once is much faster than a join.

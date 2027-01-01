@@ -428,37 +428,6 @@ void main() {
         expect(field.flagsCollection.isTextField, isTrue);
       }
     });
-
-    testWidgets('give nothing to the clipboard', (tester) async {
-      final copied = <MethodCall>[];
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        (call) async {
-          if (call.method == 'Clipboard.setData') copied.add(call);
-          if (call.method == 'Clipboard.hasStrings') return {'value': true};
-          if (call.method == 'Clipboard.getData') return {'text': ' Ferry'};
-          return null;
-        },
-      );
-      addTearDown(
-        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-          SystemChannels.platform,
-          null,
-        ),
-      );
-      await open(tester, FakeLibrary());
-      await enter(tester, texts.title, 'Night');
-
-      await press(tester, LogicalKeyboardKey.keyA, control: true);
-      await press(tester, LogicalKeyboardKey.keyC, control: true);
-      await press(tester, LogicalKeyboardKey.keyX, control: true);
-      expect(copied, isEmpty);
-      expect(textIn(tester, texts.title), 'Night');
-
-      await press(tester, LogicalKeyboardKey.end);
-      await press(tester, LogicalKeyboardKey.keyV, control: true);
-      expect(textIn(tester, texts.title), 'Night Ferry');
-    });
   });
 
   group('dates', () {

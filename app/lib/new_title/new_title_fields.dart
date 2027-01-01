@@ -24,6 +24,7 @@ class NewTitleFields extends StatelessWidget {
     required this.entries,
     required this.isNarrow,
     required this.onSubmitted,
+    required this.onPasteLink,
     super.key,
   });
 
@@ -35,6 +36,9 @@ class NewTitleFields extends StatelessWidget {
 
   /// Called with the Enter key.
   final VoidCallback onSubmitted;
+
+  /// Called to fill in the link from the clipboard.
+  final VoidCallback onPasteLink;
 
   static const _gap = 12.0;
 
@@ -54,9 +58,7 @@ class NewTitleFields extends StatelessWidget {
           _typeAndStatus(context, texts, width),
           if (form.status != MediaStatus.watchlist)
             _extraFields(context, texts, width),
-          _withProblem(texts, const [
-            ItemField.link,
-          ], _labeled(texts.fieldLink, ItemField.link, hint: texts.linkFormat)),
+          _withProblem(texts, const [ItemField.link], _link(texts, width)),
           _withProblem(
             texts,
             const [ItemField.tags],
@@ -259,6 +261,40 @@ class NewTitleFields extends StatelessWidget {
       ],
     );
   }
+
+  Widget _link(AppLocalizations texts, double width) => LabeledField(
+    texts.fieldLink,
+    child: Row(
+      spacing: 8,
+      children: [
+        Expanded(
+          child: _field(
+            texts.fieldLink,
+            ItemField.link,
+            hint: texts.linkFormat,
+          ),
+        ),
+        // Pressing it does not leave the field, which would point out what is
+        // wrong with a text that is about to go away.
+        TextFieldTapRegion(
+          child: width < 300
+              ? GlyphButton(
+                  Glyph.paste,
+                  label: texts.pasteLink,
+                  size: _fieldHeight,
+                  onPressed: onPasteLink,
+                )
+              : SecondaryButton(
+                  label: texts.paste,
+                  glyph: Glyph.paste,
+                  tooltip: texts.pasteLink,
+                  height: _fieldHeight,
+                  onPressed: onPasteLink,
+                ),
+        ),
+      ],
+    ),
+  );
 
   /// What belongs to the status is in a box of its own.
   Widget _extraFields(

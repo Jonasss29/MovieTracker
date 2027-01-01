@@ -78,6 +78,10 @@ class MainWindowState extends ChangeNotifier {
   /// Null if the current tab is empty.
   String? get selectedId => _view.selectedId;
 
+  /// The same as a whole.
+  TaggedItem? get selected =>
+      _visible.where((entry) => entry.item.id == selectedId).firstOrNull;
+
   int get selectedIndex =>
       _visible.indexWhere((entry) => entry.item.id == selectedId);
 

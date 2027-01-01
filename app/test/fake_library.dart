@@ -37,6 +37,7 @@ class FakeLibrary implements MediaLibrary {
   Day today = Day(2026, 12, 29);
 
   final _changes = StreamController<void>.broadcast();
+  final _undoSteps = <void Function()>[];
 
   @override
   Stream<List<TaggedItem>> watchItems() => Stream.multi((listener) {
@@ -63,16 +64,47 @@ class FakeLibrary implements MediaLibrary {
       year: input.year,
       tags: input.tags,
     );
+    _undoSteps.add(() {
+      created.removeLast();
+      items.removeAt(0);
+    });
     return items.first.id;
   }
 
-  /// Takes back what [createItem] has done.
+  /// Only knows the link.
+  @override
+  Future<bool> updateItem(
+    String id,
+    ItemEdit edit, {
+    bool joinPrevious = false,
+  }) async {
+    if (saveError case final error?) throw error;
+    final link = edit.link!();
+    final problems = validateNewItem(
+      NewItem(
+        title: 'any',
+        type: MediaType.movie,
+        status: MediaStatus.watching,
+        link: link,
+      ),
+      today: today,
+    );
+    if (problems.isNotEmpty) throw InvalidItemException(problems);
+    final index = items.indexWhere((item) => item.id == id);
+    final before = items[index];
+    if (before.link == link) return false;
+    items[index] = before.copyWith(link: () => link);
+    _undoSteps.add(() => items[index] = before);
+    _changes.add(null);
+    return true;
+  }
+
+  /// Takes back what [createItem] and [updateItem] have done.
   @override
   Future<bool> undo() async {
     if (saveError case final error?) throw error;
-    if (created.isEmpty) return false;
-    created.removeLast();
-    items.removeAt(0);
+    if (_undoSteps.isEmpty) return false;
+    _undoSteps.removeLast()();
     _changes.add(null);
     return true;
   }

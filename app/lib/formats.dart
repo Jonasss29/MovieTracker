@@ -42,6 +42,17 @@ String formatReleaseDateInWords(AppLocalizations texts, ReleaseDate date) =>
       ),
     };
 
+/// The name of the computer in a [link], which says enough about where it leads
+/// (SPEC.md §4.1).
+String linkHost(String link) {
+  final host = Uri.parse(link).host;
+  try {
+    return Uri.decodeComponent(host);
+  } on Object {
+    return host;
+  }
+}
+
 String typeText(AppLocalizations texts, MediaType type) => switch (type) {
   MediaType.movie => texts.movie,
   MediaType.series => texts.series,

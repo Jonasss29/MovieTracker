@@ -410,6 +410,14 @@
   "@linkFormat": {
     "description": "Hint in the empty field fieldLink."
   },
+  "paste": "Einfügen",
+  "@paste": {
+    "description": "Button next to the field for the link that fills it in from the clipboard."
+  },
+  "pasteLink": "Link aus der Zwischenablage einfügen",
+  "@pasteLink": {
+    "description": "Tooltip of paste, and its name where there is only room for a symbol."
+  },
   "fieldNote": "Notiz",
   "@fieldNote": {
     "description": "Field: one line, also shown in the list."
@@ -814,6 +822,65 @@
       "reason": {
         "type": "String",
         "description": "A whole sentence, such as diskFull."
+      }
+    }
+  },
+  "noLink": "Kein Link gespeichert.",
+  "@noLink": {
+    "description": "Hint at the bottom when the link of an entry without one should be copied."
+  },
+  "linkCopied": "„{title}“: Link kopiert",
+  "@linkCopied": {
+    "description": "Hint at the bottom after copying the link of an entry.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "linkNotCopied": "Der Link konnte nicht kopiert werden.",
+  "@linkNotCopied": {
+    "description": "Hint at the bottom when a link did not get into the clipboard."
+  },
+  "textNotCopied": "Der Text konnte nicht kopiert werden.",
+  "@textNotCopied": {
+    "description": "Hint at the bottom when the marked text of a field did not get into the clipboard."
+  },
+  "noLinkInClipboard": "In der Zwischenablage ist kein Link.",
+  "@noLinkInClipboard": {
+    "description": "Hint at the bottom when there is nothing to paste as a link."
+  },
+  "clipboardNotRead": "Die Zwischenablage lässt sich gerade nicht lesen.",
+  "@clipboardNotRead": {
+    "description": "Hint at the bottom when another program blocks the clipboard."
+  },
+  "linkSaved": "„{title}“: neuer Link von {host}",
+  "@linkSaved": {
+    "description": "Hint at the bottom after pasting a link into an entry. The host is for example stream.example.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "linkAlreadySaved": "„{title}“: Dieser Link ist schon gespeichert.",
+  "@linkAlreadySaved": {
+    "description": "Hint at the bottom when the pasted link is the one the entry already has.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "linkNotSaved": "Der Link wurde nicht gespeichert. {reason}",
+  "@linkNotSaved": {
+    "description": "Hint at the bottom when a pasted link could not be saved. The reason is a sentence.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
       }
     }
   },

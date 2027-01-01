@@ -3,8 +3,15 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:movietracker/design/design_tokens.dart';
 import 'package:movietracker/design/scaling.dart';
+import 'package:movietracker/desktop/clipboard.dart';
 
-/// A field for text. All fields of the app are made of this one.
+/// Sent upwards by a field whose text did not get into the clipboard.
+class CopyFailed extends Notification {
+  const CopyFailed();
+}
+
+/// A field for text. All fields of the app are made of this one, because it
+/// only copies through the protected function (docs/SECURITY-CONCEPT.md §4.3).
 class EntryField extends StatelessWidget {
   const EntryField({
     required this.label,
@@ -60,11 +67,15 @@ class EntryField extends StatelessWidget {
     return Semantics(
       label: label,
       child: Actions(
-        // Until the protected copy function is there, nothing gets into the
-        // clipboard (docs/SECURITY-CONCEPT.md §4.3).
+        // Takes the place of what Flutter does for the keys.
         actions: {
           CopySelectionTextIntent: CallbackAction<CopySelectionTextIntent>(
-            onInvoke: (_) => null,
+            onInvoke: (intent) {
+              final field = focus.context
+                  ?.findAncestorStateOfType<EditableTextState>();
+              if (field == null) return null;
+              return _copy(field, isCut: intent.collapseSelection);
+            },
           ),
         },
         child: TextField(
@@ -77,7 +88,7 @@ class EntryField extends StatelessWidget {
           cursorColor: tokens.accent,
           autocorrect: false,
           enableSuggestions: false,
-          contextMenuBuilder: _menuWithoutCopying,
+          contextMenuBuilder: _menu,
           // Keeps what is below the field in view as well.
           scrollPadding: const EdgeInsets.all(48),
           decoration: InputDecoration(
@@ -112,15 +123,46 @@ class EntryField extends StatelessWidget {
     );
   }
 
-  static Widget _menuWithoutCopying(
-    BuildContext context,
-    EditableTextState field,
-  ) {
+  /// Copies what is marked in the [field]. If that does not work, a cut leaves
+  /// the text where it is.
+  static Future<void> _copy(
+    EditableTextState field, {
+    required bool isCut,
+  }) async {
+    final before = field.textEditingValue;
+    final marked = before.selection;
+    if (!marked.isValid || marked.isCollapsed) return;
+    final isCopied = await copyProtected(marked.textInside(before.text));
+    if (!field.mounted) return;
+    if (!isCopied) return const CopyFailed().dispatch(field.context);
+    // Whatever the user has typed in the meantime stays.
+    if (!isCut || field.textEditingValue.text != before.text) return;
+    field.userUpdateTextEditingValue(
+      before.replaced(marked, ''),
+      SelectionChangedCause.keyboard,
+    );
+  }
+
+  static Widget _menu(BuildContext context, EditableTextState field) {
+    ContextMenuButtonItem copying(
+      ContextMenuButtonItem item, {
+      required bool isCut,
+    }) => item.copyWith(
+      onPressed: () {
+        field.hideToolbar();
+        unawaited(_copy(field, isCut: isCut));
+      },
+    );
     final items = [
       for (final item in field.contextMenuButtonItems)
-        if (item.type == ContextMenuButtonType.paste ||
-            item.type == ContextMenuButtonType.selectAll)
-          item,
+        ...switch (item.type) {
+          ContextMenuButtonType.cut => [copying(item, isCut: true)],
+          ContextMenuButtonType.copy => [copying(item, isCut: false)],
+          ContextMenuButtonType.paste ||
+          ContextMenuButtonType.selectAll => [item],
+          // The others would hand the text to somebody else.
+          _ => const <ContextMenuButtonItem>[],
+        },
     ];
     return items.isEmpty
         ? const SizedBox.shrink()

@@ -65,6 +65,7 @@ class SecondaryButton extends StatelessWidget {
   const SecondaryButton({
     required this.label,
     required this.onPressed,
+    this.glyph,
     this.tooltip,
     this.keys,
     this.isQuiet = false,
@@ -74,6 +75,7 @@ class SecondaryButton extends StatelessWidget {
 
   final String label;
   final VoidCallback onPressed;
+  final Glyph? glyph;
   final String? tooltip;
 
   /// Shown next to the [label].
@@ -110,6 +112,7 @@ class SecondaryButton extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           spacing: 8,
           children: [
+            if (glyph case final glyph?) GlyphView(glyph, color: tokens.text),
             Flexible(
               child: Text(
                 label,

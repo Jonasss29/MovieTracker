@@ -21,6 +21,7 @@ class NewTitleWindow extends StatefulWidget {
     required this.onSave,
     required this.onSaveAndNext,
     required this.onCancel,
+    required this.onPasteLink,
     this.notice,
     super.key,
   });
@@ -33,6 +34,9 @@ class NewTitleWindow extends StatefulWidget {
   final VoidCallback onSave;
   final VoidCallback onSaveAndNext;
   final VoidCallback onCancel;
+
+  /// Called to fill in the link from the clipboard.
+  final VoidCallback onPasteLink;
 
   /// Shown above the buttons, so that it does not hide them.
   final Widget? notice;
@@ -118,6 +122,7 @@ class _NewTitleWindowState extends State<NewTitleWindow> {
                     entries: widget.entries(),
                     isNarrow: isNarrow,
                     onSubmitted: widget.onSave,
+                    onPasteLink: widget.onPasteLink,
                   ),
                 ],
               ),

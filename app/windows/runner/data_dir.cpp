@@ -40,6 +40,12 @@ fs::path FindDataDir(const fs::path& default_dir) {
   return default_dir;
 }
 
+// SetEnvironmentVariable covers Win32, _wputenv_s the copy of the C runtime.
+void SetVariable(const wchar_t* name, const fs::path& path) {
+  ::SetEnvironmentVariableW(name, path.c_str());
+  ::_wputenv_s(name, path.c_str());
+}
+
 }  // namespace
 
 std::string PrepareDataDir() {
@@ -56,11 +62,15 @@ std::string PrepareDataDir() {
   }
 
   // Set even if the folder is missing: a failed write is better than a trace
-  // in the folders of the user. SetEnvironmentVariable covers Win32, _wputenv_s
-  // the copy of the C runtime.
-  for (const wchar_t* name : {L"TEMP", L"TMP"}) {
-    ::SetEnvironmentVariableW(name, runtime.c_str());
-    ::_wputenv_s(name, runtime.c_str());
-  }
+  // in the folders of the user.
+  SetVariable(L"TEMP", runtime);
+  SetVariable(L"TMP", runtime);
+
+  // OpenSSL in SQLCipher reads its settings and modules from fixed folders of
+  // the computer otherwise. They could make the database unusable or load other
+  // code. It accepts that there is nothing at this path.
+  const fs::path nothing = runtime / L"no-openssl";
+  SetVariable(L"OPENSSL_CONF", nothing);
+  SetVariable(L"OPENSSL_MODULES", nothing);
   return Utf8FromUtf16(data_dir.c_str());
 }

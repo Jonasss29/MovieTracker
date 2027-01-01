@@ -50,6 +50,12 @@ gchar* prepare_data_dir(int argc, char** argv) {
                             "XDG_DATA_HOME", "XDG_STATE_HOME"}) {
     g_setenv(name, runtime, TRUE);
   }
+  // OpenSSL in SQLCipher reads its settings and modules from fixed folders of
+  // the computer otherwise. They could make the database unusable or load other
+  // code. It accepts that there is nothing at this path.
+  g_autofree gchar* nothing = g_build_filename(runtime, "no-openssl", nullptr);
+  g_setenv("OPENSSL_CONF", nothing, TRUE);
+  g_setenv("OPENSSL_MODULES", nothing, TRUE);
   g_setenv("GSETTINGS_BACKEND", "memory", TRUE);
   g_setenv("MESA_SHADER_CACHE_DISABLE", "true", TRUE);
   g_setenv("__GL_SHADER_DISK_CACHE", "0", TRUE);

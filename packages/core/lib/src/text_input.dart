@@ -103,7 +103,7 @@ ReleaseDate? parseReleaseDate(
     return ReleaseDate.onDay(today.plus(distance));
   }
   const field = ItemField.releaseDate;
-  final parts = _splitDate(value, words);
+  final parts = _splitDate(value, words, today);
   if (parts == null) {
     final isOnlyYear =
         RegExp(r'^\d{4}$').hasMatch(value) && isYear(int.parse(value), today);
@@ -139,7 +139,7 @@ Day? parseDay(
   final value = _tidy(text);
   if (value.isEmpty) return null;
   if (words._days[value] case final distance?) return today.plus(distance);
-  final parts = _splitDate(value, words);
+  final parts = _splitDate(value, words, today);
   if (parts?.day == null) throw _notUnderstood(field);
   final date = _toDate(
     field,
@@ -157,13 +157,22 @@ String _tidy(String text) =>
 typedef _DateParts = ({int? day, int month, int? year});
 
 /// Null if [value] is no date. That is also the case for a year alone.
-_DateParts? _splitDate(String value, DateWords words) {
+///
+/// A year with two digits is in this century, unless that is too far away to
+/// be allowed.
+_DateParts? _splitDate(String value, DateWords words, Day today) {
   RegExpMatch? match(String pattern) =>
       RegExp('^$pattern\$', unicode: true).firstMatch(value);
+  int fullYear(String digits) {
+    final year = int.parse(digits);
+    if (digits.length > 2) return year;
+    return 2000 + year > allowedYears(today).last ? 1900 + year : 2000 + year;
+  }
+
   _DateParts parts(String? day, String month, String? year) => (
     day: day == null ? null : int.parse(day),
     month: int.parse(month),
-    year: year == null ? null : int.parse(year) + (year.length == 2 ? 2000 : 0),
+    year: year == null ? null : fullYear(year),
   );
 
   const number = r'(\d{1,2})';

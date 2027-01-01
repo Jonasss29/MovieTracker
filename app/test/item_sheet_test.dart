@@ -153,6 +153,24 @@ void main() {
       expect(selectedTitle(tester), 'Fog Island');
     });
 
+    testWidgets('goes on in the list when another tab closes the entry', (
+      tester,
+    ) async {
+      await startApp(
+        tester,
+        library()
+          ..add('Fog Lights', status: MediaStatus.watchlist)
+          ..add('Waves', status: MediaStatus.watchlist),
+      );
+      await press(tester, LogicalKeyboardKey.enter);
+      expect(hasFocus(tester), isTrue);
+      await press(tester, LogicalKeyboardKey.arrowRight);
+      expect(sheet, findsNothing);
+      expect(selectedTitle(tester), 'Fog Lights');
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      expect(selectedTitle(tester), 'Waves');
+    });
+
     testWidgets('scrolls the entry, not the list, when it is there', (
       tester,
     ) async {

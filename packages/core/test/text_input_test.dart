@@ -240,6 +240,23 @@ void main() {
       );
     });
 
+    test('with two digits for a year that is too far away was before', () {
+      understands(parse, {
+        '3/36': ReleaseDate(2036, 3),
+        '3/37': ReleaseDate(1937, 3),
+        '0337': ReleaseDate(1937, 3),
+        'März 99': ReleaseDate(1999, 3),
+        '140399': ReleaseDate(1999, 3, 14),
+        '29.2.96': ReleaseDate(1996, 2, 29),
+        // Saving refuses it, because all digits are there.
+        '3/2037': ReleaseDate(2037, 3),
+      });
+      expect(parse('3/37', today: Day(2027, 1, 1)), ReleaseDate(2037, 3));
+      refusesAll(parse, ItemField.releaseDate, [
+        '29.2.99',
+      ], InvalidReason.noSuchDay);
+    });
+
     test('needs a month', () {
       expect(
         () => parse(' 2027 '),
@@ -317,8 +334,11 @@ void main() {
         '2026-11-28': day,
         '2026 11 28': day,
         '28. November 2026': day,
-        // Saving refuses it, because it is in the future.
+        '28.12.99': Day(1999, 12, 28),
+        '281299': Day(1999, 12, 28),
+        // Saving refuses them, because they are in the future.
         '30.12.26': Day(2026, 12, 30),
+        '28.12.27': Day(2027, 12, 28),
       });
     });
 

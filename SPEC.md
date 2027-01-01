@@ -139,6 +139,7 @@ Fehlt das Jahr, ist das nächste mögliche gemeint. Zwei Zahlen sind Tag und Mon
 **Für beide gilt:**
 - Punkt, Leerzeichen, Schrägstrich und Bindestrich trennen gleich gut, auch wenn das Jahr vorn steht (`2027 03 14`). Ganz ohne Trennzeichen sind es genau 4, 6 oder 8 Ziffern, mit Tag und Monat in je zwei Ziffern.
 - Bei den Monaten gehen auch `Jänner` und `Feber`.
+- Ein Jahr mit zwei Ziffern gehört in die 2000er, solange es höchstens zehn Jahre voraus liegt, sonst in die 1900er: 2026 ist `3/36` März 2036 und `28.12.99` der 28.12.1999. Vier Ziffern gelten genau so, wie sie dastehen.
 - Unter dem Feld steht beim Tippen, was die App verstanden hat, auch dass ein Tag bei „Gesehen am“ noch in der Zukunft liegt. Solange sie nichts versteht, stehen dort Beispiele, die zum heutigen Datum passen.
 - Gemeint bleibt der Tag, den die App beim Tippen angezeigt hat, auch nach Mitternacht oder in einem Entwurf (§5). Öffnet sich ein Entwurf erst am nächsten Tag wieder, steht statt `gestern` das volle Datum da.
 - Gibt es einen Tag nicht, etwa `31.4.`, sagt der Grund genau das. Bei einem Jahr allein nennt er auf der Merkliste das Feld „Jahr“.

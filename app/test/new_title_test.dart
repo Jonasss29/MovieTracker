@@ -836,7 +836,7 @@ void main() {
         'Bitte mindestens den Monat eingeben, zum Beispiel 2/27, Februar oder '
             '14.2.27.',
       ),
-      (null, texts.fieldReleased, '3/99', texts.yearInvalid('1880', '2036')),
+      (null, texts.fieldReleased, '3/2099', texts.yearInvalid('1880', '2036')),
       (null, texts.fieldNote, 'x' * 501, texts.noteTooLong),
       (null, texts.fieldDetails, 'x' * 20001, texts.detailsTooLong),
       (

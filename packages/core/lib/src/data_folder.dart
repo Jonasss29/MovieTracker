@@ -71,6 +71,28 @@ class DataFolder {
             .any((name) => !const {'.lock', 'runtime'}.contains(name));
   }
 
+  /// Whether another running app uses the folder at [path]. Changes nothing
+  /// there, unlike [open].
+  ///
+  /// Must not be called after [open] with the same path: on Linux, closing the
+  /// file releases every lock that this process has on it.
+  static bool isInUse(String path) {
+    final file = File(join(path, '.lock'));
+    if (path.isEmpty || !file.existsSync()) return false;
+    final lock = file.openSync(mode: FileMode.append);
+    try {
+      _acquire(lock, path);
+      return false;
+    } on DataFolderException {
+      return true;
+    } finally {
+      lock.closeSync();
+    }
+  }
+
+  /// For temporary files of this process. Later starts delete it.
+  String get temporary => join(join(path, 'runtime'), '$pid');
+
   /// Releases the lock.
   void close() {
     _held.remove(_lock);

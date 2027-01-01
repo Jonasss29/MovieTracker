@@ -70,7 +70,7 @@ class DesignTokens extends ThemeExtension<DesignTokens> {
   static const blueHour = DesignTokens(
     text: Color(0xFFEDF1F8),
     dim: Color(0xFFB6C3DA),
-    selectedDim: Color(0xFFB6C3DA),
+    selectedDim: Color(0xFFD0D8E8),
     placeholder: Color(0xFFB3BED0),
     accent: Color(0xFFF0C6A2),
     onAccent: Color(0xFF33200F),
@@ -103,7 +103,7 @@ class DesignTokens extends ThemeExtension<DesignTokens> {
   static const violetHour = DesignTokens(
     text: Color(0xFFF1EFF7),
     dim: Color(0xFFC1B8D8),
-    selectedDim: Color(0xFFCFC6E4),
+    selectedDim: Color(0xFFD6CEE8),
     placeholder: Color(0xFFC1B8D8),
     accent: Color(0xFFCBB9FF),
     onAccent: Color(0xFF231645),
@@ -136,7 +136,7 @@ class DesignTokens extends ThemeExtension<DesignTokens> {
   /// Less important text.
   final Color dim;
 
-  /// [dim] in the selected row.
+  /// [dim] in the selected row and in the one below the pointer.
   final Color selectedDim;
 
   /// Hints in empty fields.

@@ -55,9 +55,11 @@ void main() {
         Color on(Color below, Color above) => Color.alphaBlend(above, below);
         final sky = brightest();
         final top = brightest(0.2);
-        // Further down, less important text in a row or next to the list does
-        // not reach this contrast yet (PLAN.md §8).
-        final list = brightest(0.9);
+        final hovered = on(sky, tokens.rowHover);
+        final selected = on(sky, tokens.selected);
+        // Further down, less important text next to the list does not reach
+        // this contrast yet (PLAN.md §8).
+        final sheet = on(brightest(0.9), tokens.sheet);
         final pairs = <String, (Color, Color)>{
           for (final MapEntry(key: place, value: background) in {
             'sky': sky,
@@ -65,8 +67,7 @@ void main() {
             'window': on(sky, tokens.glass),
             'toast': on(sky, tokens.toast),
             'ground': tokens.ground,
-            'row below the pointer': on(list, tokens.rowHover),
-            'sheet': on(list, tokens.sheet),
+            'sheet': sheet,
           }.entries)
             for (final MapEntry(key: text, value: color) in {
               'text': tokens.text,
@@ -75,7 +76,16 @@ void main() {
               'accent': tokens.accent,
             }.entries)
               '$text on $place': (color, background),
-          'selected row': (tokens.selectedDim, on(list, tokens.selected)),
+          'text on selected row': (tokens.text, selected),
+          // Errors and actions in this row would only reach 4.0 (PLAN.md §8).
+          'dim on selected row': (tokens.selectedDim, selected),
+          for (final MapEntry(key: text, value: color) in {
+            'text': tokens.text,
+            'dim': tokens.selectedDim,
+            'error': tokens.error,
+            'accent': tokens.accent,
+          }.entries)
+            '$text on row below the pointer': (color, hovered),
           'placeholder': (tokens.placeholder, on(top, tokens.raised)),
           'switch': (tokens.dim, on(top, tokens.raised)),
           'number in the tab': (tokens.tabOnCount, on(top, tokens.tabOn)),

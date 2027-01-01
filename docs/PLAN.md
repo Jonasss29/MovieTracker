@@ -371,7 +371,7 @@ Ideen nach 1.0, noch nicht entschieden:
 ## 8. Noch offen (wird in späteren Phasen geklärt)
 
 - Eigenes Symbol statt des Flutter-Symbols → vor der ersten 0.x-Version
-- Kontrast: Gedämpfte Schrift erreicht ganz unten rechts im Fenster, wo der Lichtschein liegt, auf manchen Flächen keine 4,5 : 1. Gerechnet für Blaue Stunde: 3,7 in der gewählten Zeile (unterste 9 % des Fensters), 3,8 auf einer Fläche in der Seitenleiste (unterste 8 %). Violette Stunde: 4,3 und 3,7. Betroffen sind nur Teile, die es noch nicht gibt → mit Schritt 2b und 5 der Phase 4, z. B. `selectedDim` heller
+- Kontrast: Ganz unten rechts im Fenster, wo der Lichtschein liegt, fehlen zwei Stellen noch die 4,5 : 1. Gedämpfte Schrift auf einer Fläche in der Seitenleiste erreicht in Blaue Stunde 3,8 und in Violette Stunde 3,7 → mit Schritt 5 der Phase 4. Fehler und Aktionen in der gewählten Zeile erreichen in beiden rund 4,0 → mit Schritt 6, wenn man in der Zeile ändern kann
 - Start: Auf dem PC vergehen unter Windows 1,9 s, bis das Fenster erscheint. 1,7 s davon liegen vor dem ersten Code der App, auch schon vor Phase 4 (gemessen am 2027-01-01, Release-Build). Die Ursache ist nicht untersucht → vor 1.0, vorher auf dem Laptop vergleichen
 - Aussehen des Fehlerbildschirms beim Start → zusammen mit dem Sperrbildschirm, vor Phase 6
 - Beenden aus der App: `ServicesBinding.exitApplication` stürzt unter Windows beim Schließen des Fensters ab (Flutter 3.47.8, gemessen). Der Fehlerbildschirm beendet deshalb direkt den Prozess. Schließt der Nutzer das Fenster, geht es: Die App schließt vorher die Datenbank und endet ohne Fehler (unter Windows und Linux geprüft). Für das Update, das die App mit geöffneter Datenbank beendet, braucht es einen sauberen Weg → vor Phase 7

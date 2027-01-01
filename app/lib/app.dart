@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:movietracker/design/design_tokens.dart';
 import 'package:movietracker/l10n/generated/app_localizations.dart';
 import 'package:movietracker/main_window/main_window.dart';
+import 'package:movietracker/main_window/window_size.dart';
 import 'package:movietracker/new_title/new_title_draft.dart';
 import 'package:movietracker/start/start_error_screen.dart';
 import 'package:movietracker/window/system_window.dart';
@@ -95,6 +96,7 @@ class _StartState extends State<_Start> {
   MediaLibrary? _library;
   DraftKeeper? _drafts;
   NewTitleDraft? _draft;
+  WindowSplit? _split;
   ui.Image? _sky;
   Object? _error;
   bool _isOpening = false;
@@ -137,7 +139,7 @@ class _StartState extends State<_Start> {
     try {
       final library = _library = await widget.openLibrary();
       await _readDraft(_drafts = DraftKeeper(library));
-      await _prepareWindow(library);
+      await _prepareWindow(library, _split = WindowSplit(library));
     } on Object catch (error) {
       _error = error;
     }
@@ -155,8 +157,9 @@ class _StartState extends State<_Start> {
     }
   }
 
-  Future<void> _prepareWindow(MediaLibrary library) async {
+  Future<void> _prepareWindow(MediaLibrary library, WindowSplit split) async {
     try {
+      await split.read();
       await widget.window.readLessMotion();
       final placement = WindowPlacement.tryDecode(
         await library.setting(Setting.window),
@@ -210,6 +213,7 @@ class _StartState extends State<_Start> {
           : MainWindow(
               library: library,
               sky: _sky,
+              split: _split!,
               drafts: _drafts!,
               draft: _draft,
             );

@@ -22,6 +22,7 @@ class NewTitleWindow extends StatefulWidget {
     required this.onSaveAndNext,
     required this.onCancel,
     required this.onPasteLink,
+    required this.onOpen,
     this.notice,
     super.key,
   });
@@ -37,6 +38,9 @@ class NewTitleWindow extends StatefulWidget {
 
   /// Called to fill in the link from the clipboard.
   final VoidCallback onPasteLink;
+
+  /// Called with the id of an entry to show instead.
+  final ValueChanged<String> onOpen;
 
   /// Shown above the buttons, so that it does not hide them.
   final Widget? notice;
@@ -65,7 +69,7 @@ class _NewTitleWindowState extends State<NewTitleWindow> {
   Widget build(BuildContext context) => Stack(
     fit: StackFit.expand,
     children: [
-      _KeepsFocus(
+      KeepsFocus(
         ModalBarrier(
           color: DesignTokens.of(context).veil,
           onDismiss: widget.onCancel,
@@ -104,7 +108,7 @@ class _NewTitleWindowState extends State<NewTitleWindow> {
     final hasFixedButtons = height / textScaleOf(context) >= 400;
     final buttons = Padding(
       padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
-      child: _KeepsFocus(_buttons(texts)),
+      child: KeepsFocus(_buttons(texts)),
     );
     final fields = SingleChildScrollView(
       child: Column(
@@ -123,6 +127,7 @@ class _NewTitleWindowState extends State<NewTitleWindow> {
                     isNarrow: isNarrow,
                     onSubmitted: widget.onSave,
                     onPasteLink: widget.onPasteLink,
+                    onOpen: widget.onOpen,
                   ),
                 ],
               ),
@@ -217,15 +222,4 @@ class _NewTitleWindowState extends State<NewTitleWindow> {
       ],
     ),
   );
-}
-
-/// Pressing the pointer here does not leave the field for text, which would
-/// point out what is wrong with it just before the window closes.
-class _KeepsFocus extends StatelessWidget {
-  const _KeepsFocus(this.child);
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => TextFieldTapRegion(child: child);
 }

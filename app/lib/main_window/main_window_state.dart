@@ -35,6 +35,11 @@ class MainWindowState extends ChangeNotifier {
   List<TaggedItem> _visible = const [];
   final _counts = <MediaTab, int>{};
 
+  bool _isOpen = false;
+
+  /// What was selected before [open] has selected an entry outside the list.
+  String? _selectedBefore;
+
   /// An entry that has just been created, until the list has it.
   ({String id, Completer<bool> isShown})? _created;
 
@@ -78,10 +83,16 @@ class MainWindowState extends ChangeNotifier {
   /// Null if the current tab is empty.
   String? get selectedId => _view.selectedId;
 
-  /// The same as a whole.
+  /// The same as a whole. While it is open, it may be missing in the current
+  /// tab.
   TaggedItem? get selected =>
-      _visible.where((entry) => entry.item.id == selectedId).firstOrNull;
+      entries.where((entry) => entry.item.id == selectedId).firstOrNull;
 
+  /// Whether the user has opened the selected entry. It also is to be seen
+  /// without that if it has its place next to the list.
+  bool get isOpen => _isOpen && selected != null;
+
+  /// Less than 0 if the current tab does not show the selected entry.
   int get selectedIndex =>
       _visible.indexWhere((entry) => entry.item.id == selectedId);
 
@@ -93,6 +104,7 @@ class MainWindowState extends ChangeNotifier {
 
   /// The list begins with its first entry again, also in all other tabs.
   void showOnly(ItemFilter filter) {
+    _closeEntry();
     _filter = filter;
     if (!tabs.contains(_tab)) _tab = MediaTab.watching;
     for (final view in _views.values) {
@@ -104,6 +116,7 @@ class MainWindowState extends ChangeNotifier {
 
   /// The list begins with its first entry again.
   void sortBy(ItemSort sort) {
+    _closeEntry();
     _view
       ..sort = sort
       ..reset();
@@ -113,6 +126,7 @@ class MainWindowState extends ChangeNotifier {
   /// [currentRow] is the one the list begins with in the current tab.
   void showTab(MediaTab tab, {required double currentRow}) {
     if (tab == _tab) return;
+    _closeEntry();
     _view.topRow = currentRow;
     _tab = tab;
     _sortAgain();
@@ -122,6 +136,29 @@ class MainWindowState extends ChangeNotifier {
     if (id == selectedId) return;
     _view.selectedId = id;
     notifyListeners();
+  }
+
+  /// Opens the entry [id], even if the current tab does not show it.
+  void open(String id) {
+    if (_isOpen && id == selectedId) return;
+    if (selectedIndex >= 0) _selectedBefore = selectedId;
+    _isOpen = true;
+    _view.selectedId = id;
+    notifyListeners();
+  }
+
+  void close() {
+    if (!_isOpen) return;
+    _closeEntry();
+    notifyListeners();
+  }
+
+  /// Without the entry, only one in the list can be selected.
+  void _closeEntry() {
+    _isOpen = false;
+    if (selectedIndex >= 0) return;
+    _view.selectedId = _selectedBefore;
+    if (selectedIndex < 0) _view.selectedId = _visible.firstOrNull?.item.id;
   }
 
   /// Selects the entry that is [by] rows further down, or the last one on the
@@ -207,9 +244,11 @@ class MainWindowState extends ChangeNotifier {
       if (_tab.contains(entry) && _filter.allows(entry)) entry,
   ]);
 
-  /// If the selected entry has left the tab, the next one takes its place.
+  /// If the selected entry has left the tab, the next one takes its place. An
+  /// open one stays as long as it exists.
   void _keepSelection(List<TaggedItem> before) {
-    if (selectedIndex >= 0) return;
+    if (selectedIndex >= 0 || isOpen) return;
+    _isOpen = false;
     final ids = [for (final entry in before) entry.item.id];
     final place = ids.indexOf(selectedId ?? '');
     final remaining = {for (final entry in _visible) entry.item.id};

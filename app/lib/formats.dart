@@ -1,7 +1,10 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:movietracker/l10n/generated/app_localizations.dart';
 import 'package:movietracker_core/movietracker_core.dart';
+
+/// Between several values in one line.
+const valueSeparator = ' · ';
 
 /// A whole number the way the language of the app writes it.
 String formatCount(BuildContext context, int count) =>
@@ -57,6 +60,35 @@ String typeText(AppLocalizations texts, MediaType type) => switch (type) {
   MediaType.movie => texts.movie,
   MediaType.series => texts.series,
 };
+
+String statusText(AppLocalizations texts, MediaStatus status) =>
+    switch (status) {
+      MediaStatus.watchlist => texts.statusWatchlist,
+      MediaStatus.watching => texts.statusWatching,
+      MediaStatus.paused => texts.statusPaused,
+      MediaStatus.awaitingEpisodes => texts.statusAwaitingEpisodes,
+      MediaStatus.dropped => texts.statusDropped,
+      MediaStatus.watched => texts.statusWatched,
+    };
+
+/// What a series is waiting for, which follows from its episode (SPEC.md §2.6).
+/// Null if that is not known.
+String? awaitedText(AppLocalizations texts, MediaItem item) => switch (item) {
+  MediaItem(:final season?, episode: 1) => texts.awaitedSeason(season),
+  MediaItem(:final season?, :final episode?) => texts.seasonAndEpisode(
+    season,
+    episode,
+  ),
+  _ => null,
+};
+
+/// The beginning of a [text] where there is no room for all of it.
+String shorten(AppLocalizations texts, String text, {int length = 60}) {
+  final characters = text.characters;
+  return characters.length <= length
+      ? text
+      : texts.shortened(characters.take(length).toString().trim());
+}
 
 /// How long ago [day] was. The further away it is, the less exact.
 String formatAgo(AppLocalizations texts, Day day, Day today) =>

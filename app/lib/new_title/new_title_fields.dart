@@ -5,7 +5,6 @@ import 'package:movietracker/design/glyph.dart';
 import 'package:movietracker/design/scaling.dart';
 import 'package:movietracker/formats.dart';
 import 'package:movietracker/l10n/generated/app_localizations.dart';
-import 'package:movietracker/main_window/item_column.dart';
 import 'package:movietracker/main_window/media_tab.dart';
 import 'package:movietracker/new_title/new_title_form.dart';
 import 'package:movietracker/new_title/problem_text.dart';
@@ -25,6 +24,7 @@ class NewTitleFields extends StatelessWidget {
     required this.isNarrow,
     required this.onSubmitted,
     required this.onPasteLink,
+    required this.onOpen,
     super.key,
   });
 
@@ -39,6 +39,9 @@ class NewTitleFields extends StatelessWidget {
 
   /// Called to fill in the link from the clipboard.
   final VoidCallback onPasteLink;
+
+  /// Called with the id of an entry to show instead.
+  final ValueChanged<String> onOpen;
 
   static const _gap = 12.0;
 
@@ -157,12 +160,26 @@ class NewTitleFields extends StatelessWidget {
             ],
           ),
         if (same != null)
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              texts.alreadyThere(_describe(texts, same.item)),
-              style: tokens.small,
-            ),
+          Wrap(
+            spacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  texts.alreadyThere(_describe(texts, same.item)),
+                  style: tokens.small,
+                ),
+              ),
+              KeepsFocus(
+                TextAction(
+                  label: texts.openEntry,
+                  style: tokens.small.copyWith(fontWeight: FontWeight.w600),
+                  height: isNarrow ? 38 : 28,
+                  onPressed: () => onOpen(same.item.id),
+                ),
+              ),
+            ],
           ),
       ],
     );
@@ -518,4 +535,15 @@ class NewTitleFields extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Pressing the pointer here does not leave the field for text, which would
+/// point out what is wrong with it just before the window closes.
+class KeepsFocus extends StatelessWidget {
+  const KeepsFocus(this.child, {super.key});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => TextFieldTapRegion(child: child);
 }

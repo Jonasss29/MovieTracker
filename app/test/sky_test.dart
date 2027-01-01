@@ -60,6 +60,7 @@ void main() {
         // Further down, less important text next to the list does not reach
         // this contrast yet (PLAN.md §8).
         final sheet = on(brightest(0.9), tokens.sheet);
+        final box = on(sheet, tokens.surface);
         final pairs = <String, (Color, Color)>{
           for (final MapEntry(key: place, value: background) in {
             'sky': sky,
@@ -67,7 +68,6 @@ void main() {
             'window': on(sky, tokens.glass),
             'toast': on(sky, tokens.toast),
             'ground': tokens.ground,
-            'sheet': sheet,
           }.entries)
             for (final MapEntry(key: text, value: color) in {
               'text': tokens.text,
@@ -86,6 +86,22 @@ void main() {
             'accent': tokens.accent,
           }.entries)
             '$text on row below the pointer': (color, hovered),
+          // The entry next to the list, above it and instead of it.
+          for (final MapEntry(key: place, value: background) in {
+            'sheet': sheet,
+            'box in the sheet': box,
+            'button in the sheet': on(box, tokens.raised),
+            'box above the list': on(
+              tokens.glass.withValues(alpha: 1),
+              tokens.raised,
+            ),
+            'box in a narrow window': on(tokens.ground, tokens.surface),
+          }.entries)
+            for (final MapEntry(key: text, value: color) in {
+              'text': tokens.text,
+              'dim': tokens.selectedDim,
+            }.entries)
+              '$text on $place': (color, background),
           'placeholder': (tokens.placeholder, on(top, tokens.raised)),
           'switch': (tokens.dim, on(top, tokens.raised)),
           'number in the tab': (tokens.tabOnCount, on(top, tokens.tabOn)),

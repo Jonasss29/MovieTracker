@@ -19,11 +19,10 @@ class Header extends StatelessWidget {
     required this.type,
     required this.onType,
     required this.onNew,
-    required this.filters,
+    this.filters,
+    this.split,
     super.key,
   });
-
-  static const _gap = 14.0;
 
   final TableSize size;
   final MediaType? type;
@@ -33,10 +32,24 @@ class Header extends StatelessWidget {
   /// Missing in a narrow window, where they are below the tabs.
   final Widget? filters;
 
+  /// The button that splits the window. Missing if it is somewhere else or if
+  /// there is not enough room to split it.
+  final Widget? split;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => _header(
+      context,
+      // Next to an entry, the switch needs every bit of it.
+      hasRoom: constraints.maxWidth / textScaleOf(context) >= 700,
+    ),
+  );
+
+  Widget _header(BuildContext context, {required bool hasRoom}) {
     final texts = AppLocalizations.of(context);
     final isNarrow = size == TableSize.narrow;
+    final gap = hasRoom ? 14.0 : 6.0;
+    final searchGap = hasRoom ? gap : 0.0;
     final typeSwitch = TypeSwitch(
       selected: type,
       onSelected: onType,
@@ -47,11 +60,13 @@ class Header extends StatelessWidget {
       children: [
         if (filters case final filters?)
           Padding(padding: const EdgeInsets.only(right: 8), child: filters),
+        if (split case final split?)
+          Padding(padding: const EdgeInsets.only(right: 8), child: split),
         PrimaryButton(
           label: texts.newTitle,
           tooltip: texts.newTitleHint,
           glyph: Glyph.plus,
-          showsLabel: !isNarrow,
+          showsLabel: hasRoom,
           onPressed: onNew,
         ),
         SizedBox(width: 36 * symbolScaleOf(context)),
@@ -66,12 +81,12 @@ class Header extends StatelessWidget {
               children: [actions, typeSwitch],
             )
           : Row(
-              spacing: _gap,
+              spacing: gap,
               children: [
                 Expanded(
                   child: LayoutBuilder(
                     builder: (context, constraints) => Row(
-                      spacing: _gap,
+                      spacing: searchGap,
                       children: [
                         // The switch never moves, because this has a fixed
                         // width as long as there is room.
@@ -80,7 +95,10 @@ class Header extends StatelessWidget {
                         ),
                         ConstrainedBox(
                           constraints: BoxConstraints(
-                            maxWidth: math.max(0, constraints.maxWidth - _gap),
+                            maxWidth: math.max(
+                              0,
+                              constraints.maxWidth - searchGap,
+                            ),
                           ),
                           child: typeSwitch,
                         ),

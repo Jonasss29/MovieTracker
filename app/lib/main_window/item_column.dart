@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:movietracker/formats.dart';
 import 'package:movietracker/l10n/generated/app_localizations.dart';
-import 'package:movietracker/main_window/media_tab.dart';
 import 'package:movietracker_core/movietracker_core.dart';
 
 /// What the list shows about an entry besides its title (SPEC.md §3.2).
@@ -61,7 +60,7 @@ enum ItemColumn {
       year => item.year?.toString(),
       status => statusText(texts, item.status),
       progress => _progress(texts, item),
-      awaited => _awaited(texts, item),
+      awaited => awaitedText(texts, item),
       tags =>
         entry.tags.isEmpty
             ? null
@@ -88,13 +87,6 @@ enum ItemColumn {
   }
 }
 
-/// Between several values in one line.
-const valueSeparator = ' · ';
-
-/// The name of a status is also the one of its tab.
-String statusText(AppLocalizations texts, MediaStatus status) =>
-    MediaTab.values.singleWhere((tab) => tab.status == status).label(texts);
-
 String? _progress(AppLocalizations texts, MediaItem item) {
   final MediaItem(:season, :episode, :positionSeconds) = item;
   final parts = [
@@ -103,13 +95,3 @@ String? _progress(AppLocalizations texts, MediaItem item) {
   ];
   return parts.isEmpty ? null : parts.join(valueSeparator);
 }
-
-/// SPEC.md §2.6: what a series is waiting for follows from its episode.
-String? _awaited(AppLocalizations texts, MediaItem item) => switch (item) {
-  MediaItem(:final season?, episode: 1) => texts.awaitedSeason(season),
-  MediaItem(:final season?, :final episode?) => texts.awaitedEpisode(
-    season,
-    episode,
-  ),
-  _ => null,
-};

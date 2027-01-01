@@ -27,7 +27,9 @@ class FakeLibrary implements MediaLibrary {
   /// Everything that has been given to [createItem].
   final created = <NewItem>[];
 
-  final settings = <Setting, String>{};
+  /// The list is alone in the window, as most tests are not about the entry.
+  final settings = <Setting, String>{Setting.splitWide: 'false'};
+
   final items = <MediaItem>[];
 
   /// By the id of their media item.

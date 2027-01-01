@@ -112,6 +112,10 @@
   "@onlyFavorites": {
     "description": "Button that hides everything else, also one of the filters in activeFilters."
   },
+  "splitWindow": "Fenster teilen",
+  "@splitWindow": {
+    "description": "Button that can be switched on and off. While it is on, the entry stays next to the list."
+  },
   "favorite": "Favorit",
   "@favorite": {
     "description": "Read out for an entry with a star."
@@ -241,9 +245,9 @@
       }
     }
   },
-  "awaitedEpisode": "Staffel {season}, Folge {number}",
-  "@awaitedEpisode": {
-    "description": "What a series is waiting for if the season has already begun.",
+  "seasonAndEpisode": "Staffel {season}, Folge {number}",
+  "@seasonAndEpisode": {
+    "description": "The current episode of a series, or what it is waiting for if the season has already begun.",
     "placeholders": {
       "season": {
         "type": "int"
@@ -347,6 +351,101 @@
       "count": {
         "type": "String",
         "description": "How many entries the tab has."
+      }
+    }
+  },
+  "entry": "Eintrag",
+  "@entry": {
+    "description": "What screen readers call the area with everything about one movie or series."
+  },
+  "noEntrySelected": "Kein Eintrag gewählt.",
+  "@noEntrySelected": {
+    "description": "Instead of the entry next to an empty list."
+  },
+  "closeEntry": "Schließen (Esc)",
+  "@closeEntry": {
+    "description": "Button in an entry that is above the list, with its key."
+  },
+  "backToList": "Zurück (Esc)",
+  "@backToList": {
+    "description": "Button in an entry that fills a narrow window, with its key."
+  },
+  "unsplitWindow": "Fenster nicht mehr teilen",
+  "@unsplitWindow": {
+    "description": "Button in an entry next to the list. Does the same as switching splitWindow off."
+  },
+  "waitsFor": "Wartet auf {awaited}",
+  "@waitsFor": {
+    "description": "In the entry of a series.",
+    "placeholders": {
+      "awaited": {
+        "type": "String",
+        "description": "awaitedSeason or seasonAndEpisode."
+      }
+    }
+  },
+  "waitsForEpisodes": "Wartet auf neue Folgen",
+  "@waitsForEpisodes": {
+    "description": "In the entry of a series whose current episode is not known."
+  },
+  "notStarted": "Noch nicht angefangen",
+  "@notStarted": {
+    "description": "In an entry instead of the current episode and position."
+  },
+  "noPosition": "Keine Position",
+  "@noPosition": {
+    "description": "In the entry of a movie that has been started."
+  },
+  "completelyWatched": "Ganz gesehen",
+  "@completelyWatched": {
+    "description": "In an entry without an episode that has been watched."
+  },
+  "withoutLink": "Kein Link",
+  "@withoutLink": {
+    "description": "In an entry instead of the address."
+  },
+  "copyLink": "Kopieren",
+  "@copyLink": {
+    "description": "Button below the link of an entry."
+  },
+  "copyLinkHint": "Link kopieren (Strg+C)",
+  "@copyLinkHint": {
+    "description": "Tooltip of copyLink with its keys."
+  },
+  "pasteLinkHint": "Link aus der Zwischenablage einfügen (Strg+V)",
+  "@pasteLinkHint": {
+    "description": "Tooltip of paste in an entry without a link, with its keys."
+  },
+  "replaceLinkHint": "Durch den Link aus der Zwischenablage ersetzen (Strg+V)",
+  "@replaceLinkHint": {
+    "description": "Tooltip of paste in an entry with a link, with its keys."
+  },
+  "releasedOn": "Erschienen",
+  "@releasedOn": {
+    "description": "In an entry: name of the day or month when it came out."
+  },
+  "lastWatched": "Zuletzt",
+  "@lastWatched": {
+    "description": "In an entry: name of the day when the user last watched it."
+  },
+  "viewings": "Durchgänge",
+  "@viewings": {
+    "description": "In an entry: name of the days when the user has finished it."
+  },
+  "withoutDay": "ohne Datum",
+  "@withoutDay": {
+    "description": "One of the viewings whose day is not known."
+  },
+  "statusSince": "{status} seit {date}",
+  "@statusSince": {
+    "description": "Last line of an entry.",
+    "placeholders": {
+      "status": {
+        "type": "String",
+        "description": "For example statusWatching."
+      },
+      "date": {
+        "type": "String"
       }
     }
   },
@@ -507,6 +606,10 @@
         "description": "Type, year and status, separated by commas."
       }
     }
+  },
+  "openEntry": "Öffnen",
+  "@openEntry": {
+    "description": "Action next to alreadyThere that shows the entry."
   },
   "typeFromYear": "{type} von {year}",
   "@typeFromYear": {
@@ -878,6 +981,15 @@
   "linkNotSaved": "Der Link wurde nicht gespeichert. {reason}",
   "@linkNotSaved": {
     "description": "Hint at the bottom when a pasted link could not be saved. The reason is a sentence.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "settingNotSaved": "Die Einstellung wurde nicht gespeichert. {reason}",
+  "@settingNotSaved": {
+    "description": "Hint at the bottom when the app will not remember a choice. The reason is a sentence.",
     "placeholders": {
       "reason": {
         "type": "String"

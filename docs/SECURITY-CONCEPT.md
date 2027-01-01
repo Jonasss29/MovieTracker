@@ -109,7 +109,7 @@ Gilt für jedes Kopieren aus der App, auch für markierten Text aus einem Feld. 
 | Sperrbildschirm | Zeigt keine Inhalte und Zahlen. Der Aufnahmeschutz ist beim Start noch unbekannt, weil er in der DB steht. Nach dem Entsperren wird er gesetzt, bevor Inhalte erscheinen |
 
 ### 4.5 Links öffnen
-Standardaktion ist **Kopieren**. „Öffnen“ ist eine bewusste Aktion. Beim ersten Mal erscheint ein Hinweis, dass der Browser den Link im Verlauf speichert und ggf. in ein Browser-Konto synchronisiert.
+Standardaktion ist **Kopieren**. „Öffnen“ ist eine bewusste Aktion. Beim ersten Mal erklärt die App vorher, dass der Browser den Link im Verlauf speichert und ggf. in ein Browser-Konto synchronisiert. Erst „Öffnen“ in dieser Frage gibt den Link weiter. Wer die Taste nur gedrückt hält, bestätigt sie nicht.
 
 - **Nur `http://` und `https://`.** Alles andere lehnt schon der Runner ab, weil es ein Programm starten könnte.
 - **Der Browser erbt nichts von der App.** Mit der Umleitung aus §4.2 lägen seine Dateien im Datenordner. Unter Windows öffnet deshalb der Explorer den Link, unter Linux startet die App `xdg-open` mit den Umgebungsvariablen von vor der Umleitung.

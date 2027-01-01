@@ -12,6 +12,7 @@ import 'package:movietracker_core/src/item_input.dart';
 import 'package:movietracker_core/src/item_rules.dart';
 import 'package:movietracker_core/src/media_item.dart';
 import 'package:movietracker_core/src/media_status.dart';
+import 'package:movietracker_core/src/setting.dart';
 import 'package:movietracker_core/src/storage_exception.dart';
 import 'package:movietracker_core/src/tag.dart';
 import 'package:movietracker_core/src/uuid.dart';
@@ -119,6 +120,15 @@ class MediaLibrary {
   /// The first one added comes first.
   Future<List<Tag>> tags(String mediaId) =>
       _inOrder(() => guardStorage(() => _database.tagsOf(mediaId)));
+
+  /// Null if it has never been saved.
+  Future<String?> setting(Setting setting) =>
+      _inOrder(() => guardStorage(() => _database.findSetting(setting.key)));
+
+  /// Not part of what [undo] takes back (SPEC.md §7).
+  Future<void> saveSetting(Setting setting, String value) => _inOrder(
+    () => guardStorage(() => _database.saveSetting(setting.key, value)),
+  );
 
   /// Returns the id of the new media item.
   Future<String> createItem(NewItem input) => _change((change) async {

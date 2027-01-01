@@ -21,6 +21,11 @@ class AppDatabase extends _$AppDatabase {
   @override
   int get schemaVersion => currentVersion;
 
+  /// Null if it has never been saved.
+  Future<String?> findSetting(String key) async => (await (select(
+    settings,
+  )..where((row) => row.key.equals(key))).getSingleOrNull())?.value;
+
   Future<void> saveSetting(String key, String value) => into(settings)
       .insertOnConflictUpdate(SettingsCompanion.insert(key: key, value: value));
 

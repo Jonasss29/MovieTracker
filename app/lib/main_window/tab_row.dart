@@ -43,7 +43,7 @@ class _TabRowState extends State<TabRow> {
   /// The list below the arrow covers this much of the tabs.
   static const _arrowWidth = 64.0;
 
-  final _selectedTab = GlobalKey();
+  final _keys = {for (final tab in MediaTab.values) tab: GlobalKey()};
   final _wheel = _WheelSteps();
   bool _isTooWide = false;
 
@@ -68,7 +68,7 @@ class _TabRowState extends State<TabRow> {
   });
 
   void _scrollToSelected(Duration duration) {
-    final tab = _selectedTab.currentContext;
+    final tab = _keys[widget.selected]!.currentContext;
     if (tab == null || !tab.mounted) return;
     unawaited(
       Scrollable.ensureVisible(tab, alignment: 0.4, duration: duration),
@@ -124,10 +124,7 @@ class _TabRowState extends State<TabRow> {
           spacing: 4,
           children: [
             for (final tab in widget.tabs)
-              KeyedSubtree(
-                key: tab == widget.selected ? _selectedTab : null,
-                child: _tab(context, tab),
-              ),
+              KeyedSubtree(key: _keys[tab], child: _tab(context, tab)),
           ],
         ),
       ),
@@ -138,39 +135,44 @@ class _TabRowState extends State<TabRow> {
       },
       child: SizedBox(
         height: _height(context),
-        child: !_isTooWide
-            ? tabs
-            : Stack(
-                fit: StackFit.expand,
-                children: [
-                  ShaderMask(
-                    blendMode: BlendMode.dstIn,
-                    shaderCallback: (box) => LinearGradient(
-                      // Only how transparent they are makes a difference.
-                      colors: [tokens.text, tokens.text.withValues(alpha: 0)],
-                      stops: [
-                        (1 - 92 / box.width).clamp(0, 1),
-                        (1 - 52 / box.width).clamp(0, 1),
-                      ],
-                    ).createShader(box),
-                    child: tabs,
-                  ),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: Builder(
-                        builder: (arrow) => GlyphButton(
-                          Glyph.down,
-                          label: AppLocalizations.of(context).allTabs,
-                          size: widget.size == TableSize.narrow ? 40 : 32,
-                          onPressed: () => unawaited(_showAll(arrow)),
-                        ),
-                      ),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            // Also there if nothing has to fade out. Otherwise the tabs would
+            // move to another place in the tree, and Flutter loses track of
+            // them for screen readers if a window covers them.
+            ShaderMask(
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (box) => LinearGradient(
+                // Only how transparent they are makes a difference.
+                colors: [
+                  tokens.text,
+                  tokens.text.withValues(alpha: _isTooWide ? 0 : 1),
+                ],
+                stops: [
+                  (1 - 92 / box.width).clamp(0, 1),
+                  (1 - 52 / box.width).clamp(0, 1),
+                ],
+              ).createShader(box),
+              child: tabs,
+            ),
+            if (_isTooWide)
+              Align(
+                alignment: Alignment.centerRight,
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: Builder(
+                    builder: (arrow) => GlyphButton(
+                      Glyph.down,
+                      label: AppLocalizations.of(context).allTabs,
+                      size: widget.size == TableSize.narrow ? 40 : 32,
+                      onPressed: () => unawaited(_showAll(arrow)),
                     ),
                   ),
-                ],
+                ),
               ),
+          ],
+        ),
       ),
     );
   }

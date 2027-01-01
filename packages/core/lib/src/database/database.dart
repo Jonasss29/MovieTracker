@@ -23,6 +23,33 @@ class AppDatabase extends _$AppDatabase {
   Future<void> saveSetting(String key, String value) => into(settings)
       .insertOnConflictUpdate(SettingsCompanion.insert(key: key, value: value));
 
+  /// All that have not been deleted, the newest first.
+  Future<List<MediaItem>> allItems() =>
+      (select(mediaItems)
+            ..where((row) => row.deletedAt.isNull())
+            ..orderBy([
+              (row) => OrderingTerm.desc(row.createdAt),
+              (row) => OrderingTerm(expression: row.id),
+            ]))
+          .get();
+
+  /// Null if it has been deleted, just as if it had never existed.
+  Future<MediaItem?> findItem(String id) =>
+      (select(mediaItems)
+            ..where((row) => row.id.equals(id) & row.deletedAt.isNull()))
+          .getSingleOrNull();
+
+  /// Oldest first. The ones without a day come before all others.
+  Future<List<Viewing>> viewingsOf(String mediaId) =>
+      (select(viewings)
+            ..where((row) => row.mediaId.equals(mediaId))
+            ..where((row) => row.deletedAt.isNull())
+            ..orderBy([
+              (row) => OrderingTerm(expression: row.completedOn),
+              (row) => OrderingTerm(expression: row.createdAt),
+            ]))
+          .get();
+
   Future<void> saveItem(MediaItem item) =>
       into(mediaItems).insertOnConflictUpdate(
         // Every field has to be listed, even if it is null. Otherwise the old

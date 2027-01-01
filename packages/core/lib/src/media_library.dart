@@ -1,11 +1,10 @@
 import 'dart:async';
 
-import 'package:drift/drift.dart';
 import 'package:movietracker_core/src/data_folder.dart';
 import 'package:movietracker_core/src/database/backup.dart';
 import 'package:movietracker_core/src/database/database.dart';
+import 'package:movietracker_core/src/database/library_change.dart';
 import 'package:movietracker_core/src/database/open_database.dart';
-import 'package:movietracker_core/src/dates.dart';
 import 'package:movietracker_core/src/encryption/bootstrap.dart';
 import 'package:movietracker_core/src/encryption/secret.dart';
 import 'package:movietracker_core/src/item_input.dart';
@@ -69,7 +68,7 @@ class MediaLibrary {
   final DateTime Function() _now;
 
   /// The last changes, each as the steps that take it back. Only in memory.
-  final _history = <List<_Step>>[];
+  final _history = <List<UndoStep>>[];
 
   Future<void> _lastCommand = Future.value();
 
@@ -88,7 +87,7 @@ class MediaLibrary {
   Stream<List<MediaItem>> watchItems() => Stream.multi((listener) {
     Future<void> send() async {
       try {
-        listener.add(await _inOrder(() => guardStorage(_items)));
+        listener.add(await _inOrder(() => guardStorage(_database.allItems)));
       } on StorageException catch (error, stackTrace) {
         listener.addError(error, stackTrace);
       }
@@ -104,12 +103,12 @@ class MediaLibrary {
 
   /// Null if there is no such media item or if it has been deleted.
   Future<MediaItem?> item(String id) =>
-      _inOrder(() => guardStorage(() => _find(id)));
+      _inOrder(() => guardStorage(() => _database.findItem(id)));
 
   /// Every time the user has watched the media item, oldest first. The ones
   /// without a day come before all others.
   Future<List<Viewing>> viewings(String mediaId) =>
-      _inOrder(() => guardStorage(() => _viewings(mediaId)));
+      _inOrder(() => guardStorage(() => _database.viewingsOf(mediaId)));
 
   /// Returns the id of the new media item.
   Future<String> createItem(NewItem input) => _change((change) async {
@@ -154,7 +153,9 @@ class MediaLibrary {
           status,
           today: change.today,
           now: change.now,
-          lastCompletedOn: (await _viewings(id)).lastOrNull?.completedOn,
+          lastCompletedOn: (await _database.viewingsOf(id))
+              .lastOrNull
+              ?.completedOn,
         );
         await change.saveItem(after, before: before);
         return true;
@@ -282,46 +283,23 @@ class MediaLibrary {
     secret: secret,
   );
 
-  Future<List<MediaItem>> _items() =>
-      (_database.select(_database.mediaItems)
-            ..where((row) => row.deletedAt.isNull())
-            ..orderBy([
-              (row) => OrderingTerm.desc(row.createdAt),
-              (row) => OrderingTerm(expression: row.id),
-            ]))
-          .get();
-
-  Future<MediaItem?> _find(String id) =>
-      (_database.select(_database.mediaItems)
-            ..where((row) => row.id.equals(id) & row.deletedAt.isNull()))
-          .getSingleOrNull();
-
   Future<MediaItem> _get(String id) async =>
-      await _find(id) ?? (throw StateError('No such media item'));
-
-  Future<List<Viewing>> _viewings(String mediaId) =>
-      (_database.select(_database.viewings)
-            ..where((row) => row.mediaId.equals(mediaId))
-            ..where((row) => row.deletedAt.isNull())
-            ..orderBy([
-              (row) => OrderingTerm(expression: row.completedOn),
-              (row) => OrderingTerm(expression: row.createdAt),
-            ]))
-          .get();
+      await _database.findItem(id) ?? (throw StateError('No such media item'));
 
   /// Runs [action] as one change that can be undone.
-  Future<T> _change<T>(Future<T> Function(_Change change) action) => _inOrder(
-    () => guardStorage(() async {
-      final change = _Change(_database, _now());
-      final result = await _database.transaction(() => action(change));
-      if (change.steps.isNotEmpty) {
-        _history.add(change.steps);
-        if (_history.length > _undoLimit) _history.removeAt(0);
-        _changes.add(null);
-      }
-      return result;
-    }),
-  );
+  Future<T> _change<T>(Future<T> Function(LibraryChange change) action) =>
+      _inOrder(
+        () => guardStorage(() async {
+          final change = LibraryChange(_database, _now());
+          final result = await _database.transaction(() => action(change));
+          if (change.steps.isNotEmpty) {
+            _history.add(change.steps);
+            if (_history.length > _undoLimit) _history.removeAt(0);
+            _changes.add(null);
+          }
+          return result;
+        }),
+      );
 
   /// Runs one command after the other, so that [_history] has the same order as
   /// the changes in the database.
@@ -329,42 +307,5 @@ class MediaLibrary {
     final result = _lastCommand.then((_) => action());
     _lastCommand = result.then<void>((_) {}, onError: (_) {});
     return result;
-  }
-}
-
-/// The database can be another one than before, see [MediaLibrary._convert].
-typedef _Step = Future<void> Function(AppDatabase database, DateTime now);
-
-/// Saves the parts of one change and remembers how to take them back.
-class _Change {
-  _Change(this._database, this.now) : today = Day.of(now);
-
-  final AppDatabase _database;
-  final DateTime now;
-  final Day today;
-  final steps = <_Step>[];
-
-  /// [before] is missing if [item] is new.
-  Future<void> saveItem(MediaItem item, {MediaItem? before}) async {
-    await _database.saveItem(item.copyWith(updatedAt: now));
-    steps.add(
-      (database, now) => database.saveItem(
-        (before ?? item.copyWith(deletedAt: () => now)).copyWith(
-          updatedAt: now,
-        ),
-      ),
-    );
-  }
-
-  Future<void> addViewing(String mediaId, Day? completedOn) async {
-    final viewing = Viewing(
-      id: newUuid(),
-      mediaId: mediaId,
-      completedOn: completedOn,
-      createdAt: now,
-      updatedAt: now,
-    );
-    await _database.saveViewing(viewing);
-    steps.add((database, now) => database.saveViewing(viewing.deleted(now)));
   }
 }

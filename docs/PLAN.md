@@ -281,7 +281,7 @@ Acht Schritte, jeder ein eigener Pull Request. Schritt 2 hat zwei, weil er sonst
 | 1 | Kern | Kommandos für Stand, nächsten Schritt, Durchgänge und Tags, Termine auswerten, Eingaben verstehen | erledigt |
 | 2a | Fenster und Rahmen | Design-Tokens, Himmel, Titelleiste, Kopfzeile mit Schalter, Tabs, drei Fensterstufen, Fenstergröße und -position merken | erledigt |
 | 2b | Liste, nur lesend | Spalten, Sortierung, Filter nach Tag und Favoriten, Auswahl | erledigt |
-| 3 | Neuer Titel | Fenster mit allen Feldern, Hinweis unten mit „Rückgängig“ | offen |
+| 3 | Neuer Titel | Fenster mit allen Feldern, Hinweis unten mit „Rückgängig“ | erledigt |
 | 4 | Kopieren und Links öffnen | geschützte Zwischenablage und Browser, mit nativem Code für beide Systeme | offen |
 | 5 | Eintrag | Seitenleiste, Fenster teilen, Werte, Durchgänge, Tags | offen |
 | 6 | Schnellaktionen | „+1“, nächster Schritt, Ändern in der Zeile, Löschen, Tasten | offen |
@@ -294,7 +294,7 @@ Acht Schritte, jeder ein eigener Pull Request. Schritt 2 hat zwei, weil er sonst
 
 **Kern** (`packages/core`):
 - **Zusammen rückgängig:** Ein Kommando kann sich an die Änderung davor hängen, wenn beide denselben Eintrag betreffen. Das braucht die Leiste nach „Fertig gesehen“ (SPEC.md §4.4).
-- **Eingaben:** `text_input.dart` versteht, was der Nutzer tippt. Ob ein Wert erlaubt ist, prüft weiter das Kommando. Monatsnamen, „heute“ und „morgen“ übergibt die App, denn im Kern stehen keine Texte.
+- **Eingaben:** `text_input.dart` versteht, was der Nutzer tippt. Ob ein Wert erlaubt ist, prüft weiter das Kommando. Monatsnamen, „gestern“, „heute“ und „morgen“ übergibt die App, denn im Kern stehen keine Texte.
 - **Tags** vergleicht Dart statt SQLite, weil SQLite Groß- und Kleinschreibung nur von A bis Z kennt.
 
 **Fenster und Rahmen** (`app/`):
@@ -302,7 +302,6 @@ Acht Schritte, jeder ein eigener Pull Request. Schritt 2 hat zwei, weil er sonst
 - **Runner:** Ein eigener Kanal `movietracker/window` je System (`window_channel`) setzt das Fenster, färbt die Titelleiste und liest unter Windows die Einstellung für weniger Bewegung. Der Selbsttest ändert die Größe und liest sie zurück.
 - **Himmel:** wird beim Start einmal in einem eigenen Isolate berechnet und dann nur gestreckt ([design/DESIGN.md](design/DESIGN.md) §7).
 - **Was noch nichts tut, fehlt:** Suchfeld, „Fenster teilen“, Menü und „Demnächst“ kommen mit ihrem Schritt. Ihr Platz in der Kopfzeile bleibt frei, damit dann nichts springt.
-- **Vorläufig** ist das kleine Fenster hinter „Neu“ (bis Schritt 3).
 - **Testdaten:** `packages/core/tool/sample_data.dart` füllt einen neuen Ordner unter `.test-artifacts/` mit erfundenen Titeln. Das Skript öffnet nie vorhandene Daten.
 
 **Liste** (`packages/core`, `app/`):
@@ -310,6 +309,14 @@ Acht Schritte, jeder ein eigener Pull Request. Schritt 2 hat zwei, weil er sonst
 - **Filtern und Sortieren** liegen im Kern und laufen in Dart, nicht in SQLite: SQLite kennt weder Umlaute noch Akzente, und die feste Reihenfolge während der Änderungen gibt es nur in der App.
 - **Stelle in der Liste:** wird in Zeilen gemerkt, nicht in Pixeln, weil die Zeilen je nach Fenster verschieden hoch sind.
 - **„Heute“ und „gestern“:** Die App vergleicht jede Minute das Datum. Ein Wecker auf Mitternacht ginge nach dem Ruhezustand nach.
+
+**Neuer Titel** (`app/`):
+- **Kein eigener Bildschirm (Route),** sondern eine Schicht im Hauptfenster. Nur so liegt der Hinweis unten auch nach Strg+Enter darüber. Die Liste darunter bekommt solange weder Tasten noch Vorleseprogramme.
+- **Ein Formular hält alle Eingaben,** auch die, die der gewählte Status gerade nicht zeigt. Geprüft wird mit denselben Regeln wie beim Speichern, sie liegen im Kern.
+- **Entwurf:** steht in `settings`. Gesichert wird er beim Beenden und immer, wenn das Fenster den Fokus verliert. Windows beendet die App beim Herunterfahren, ohne sie zu fragen.
+- **Felder:** `EntryField` ist der Baustein für alle Textfelder. Schritt 5 nutzt ihn im Eintrag weiter, ebenso das Feld für vergangene Tage.
+- **Bis Schritt 4** lässt sich aus Feldern nichts kopieren oder ausschneiden, weil Flutter den Text ungeschützt in die Zwischenablage legt. Auch der Knopf „Einfügen“ neben dem Link kommt dann. Strg+V geht.
+- **Bis Schritt 5** nennt „Gibt es schon“ den vorhandenen Eintrag nur, ohne „Öffnen“.
 - **Kommt später:** Öffnen mit Klick oder Enter (Schritt 5), Ändern in der Zeile und die Knöpfe (Schritt 6), die Marke „neu“ und „in 3 Wochen“ (Schritt 8).
 
 **Links öffnen:** Der Browser darf die Umleitung aus dem Runner nicht erben. Sonst könnte er unter Linux ein leeres Profil in `data/runtime/` anlegen.
@@ -384,7 +391,7 @@ Ideen nach 1.0, noch nicht entschieden:
 - Beenden aus der App: `ServicesBinding.exitApplication` stürzt unter Windows beim Schließen des Fensters ab (Flutter 3.47.8, gemessen). Der Fehlerbildschirm beendet deshalb direkt den Prozess. Schließt der Nutzer das Fenster, geht es: Die App schließt vorher die Datenbank und endet ohne Fehler (unter Windows und Linux geprüft). Für das Update, das die App mit geöffneter Datenbank beendet, braucht es einen sauberen Weg → vor Phase 7
 - Weitere Pakete → jedes einzeln zur Freigabe (`CLAUDE.md`, Harte Regeln). Freigegeben sind `sqlite3`, `drift` und `sodium` (SPIKE-REPORT.md §6), dazu `intl` für die App sowie `flutter_lints`, `test`, `drift_dev` und `build_runner` nur für die Entwicklung. `test` bleibt bei 1.31.1 und `build_runner` bei 2.16.1, neuere Versionen passen nicht zu Flutter 3.47.8
 - Anzeige der Bewertung (0,1er / 0,5er / Sterne) → nach ersten Erfahrungen mit der App
-- Ob wenige Bildvergleiche (6–8 Bilder, nur auf einem System in der CI) vor ungewollten Änderungen am Aussehen warnen → nach Schritt 2b der Phase 4, wenn das Aussehen steht
+- Ob wenige Bildvergleiche (6–8 Bilder, nur auf einem System in der CI) vor ungewollten Änderungen am Aussehen warnen → am Ende von Phase 4, vorher ändert sich das Aussehen noch in mehreren Schritten
 - Ab welcher Version Updates keine Daten mehr verlieren dürfen, und ob Datenbanken veröffentlichter Versionen als Testdaten aufgehoben werden → vor der ersten 0.x-Version. Bis dahin bleibt das Format bei Nummer 1 und darf sich ohne Umstellung ändern, Testdaten können dabei unbrauchbar werden
 - Update: Signaturprüfung mit `sodium`, SHA-256 und Entpacken mit den Mitteln von Dart ausprobieren. Klappt das nicht ohne neues Paket, einzeln zur Freigabe → vor Phase 7
 - Laufzeit aller Tests: erst messen, dann über Abkürzungen entscheiden. Bis dahin gilt §6

@@ -41,6 +41,9 @@ enum InvalidReason {
   /// Only for text that the user has typed, see `text_input.dart`.
   notUnderstood,
 
+  /// The same for a date with a day that is not in the calendar.
+  noSuchDay,
+
   /// A release date that is only a year.
   monthMissing,
 }
@@ -116,8 +119,9 @@ MediaItem buildItem(
   }
   _throwIfAny([
     ...validateItem(item, today),
-    if (isWatched && completedOn != null && completedOn.isAfter(today))
-      (field: ItemField.completedOn, reason: InvalidReason.inFuture),
+    if (isWatched && completedOn != null)
+      if (watchedOnProblem(completedOn, today) case final reason?)
+        (field: ItemField.completedOn, reason: reason),
     for (final name in input.tags) ?_tagProblem(_cleanTagName(name)),
   ]);
   return item.copyWith(
@@ -348,7 +352,7 @@ List<InvalidField> validateItem(
   check(
     ItemField.lastWatchedOn,
     (item) => item.lastWatchedOn,
-    (day) => day.isAfter(today) ? InvalidReason.inFuture : null,
+    (day) => watchedOnProblem(day, today),
   );
   check(
     ItemField.releaseDate,
@@ -363,6 +367,13 @@ List<InvalidField> validateItem(
 /// The first and the last year that can be saved.
 ({int first, int last}) allowedYears(Day today) =>
     (first: _firstYear, last: today.year + _yearsAhead);
+
+/// What is wrong with a [day] on which something was watched.
+InvalidReason? watchedOnProblem(Day day, Day today) => day.isAfter(today)
+    ? InvalidReason.inFuture
+    : isYear(day.year, today)
+    ? null
+    : InvalidReason.outOfRange;
 
 bool isYear(int value, Day today) {
   final (:first, :last) = allowedYears(today);

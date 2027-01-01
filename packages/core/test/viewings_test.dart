@@ -40,7 +40,7 @@ void main() {
       expect(await fixture.viewingDays(item.id), [Day(2020, 1, 1)]);
 
       await expectLater(
-        library.updateViewing(id, fixture.today.next),
+        library.updateViewing(id, fixture.today.plus(1)),
         throwsInvalid({ItemField.completedOn: InvalidReason.inFuture}),
       );
       expect(await fixture.viewingDays(item.id), [Day(2020, 1, 1)]);

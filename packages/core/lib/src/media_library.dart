@@ -265,10 +265,12 @@ class MediaLibrary {
     final viewing = await _getViewing(id);
     final before = await _get(viewing.mediaId);
     if (completedOn == viewing.completedOn) return false;
-    if (completedOn != null && completedOn.isAfter(change.today)) {
-      throw const InvalidItemException([
-        (field: ItemField.completedOn, reason: InvalidReason.inFuture),
-      ]);
+    if (completedOn != null) {
+      if (watchedOnProblem(completedOn, change.today) case final reason?) {
+        throw InvalidItemException([
+          (field: ItemField.completedOn, reason: reason),
+        ]);
+      }
     }
     await change.saveViewing(
       viewing.copyWith(updatedAt: change.now, completedOn: () => completedOn),

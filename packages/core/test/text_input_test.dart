@@ -6,8 +6,8 @@ import 'library_fixture.dart';
 /// As the German app passes them on.
 final _german = DateWords(
   months: const [
-    ['Januar'],
-    ['Februar'],
+    ['Januar', 'Jänner'],
+    ['Februar', 'Feber'],
     ['März', 'Maerz', 'Marz', 'Mrz'],
     ['April'],
     ['Mai'],
@@ -19,9 +19,13 @@ final _german = DateWords(
     ['November'],
     ['Dezember'],
   ],
-  yesterday: 'gestern',
-  today: 'heute',
-  tomorrow: 'morgen',
+  days: const {
+    'vorgestern': -2,
+    'gestern': -1,
+    'heute': 0,
+    'morgen': 1,
+    'übermorgen': 2,
+  },
 );
 
 void main() {
@@ -39,10 +43,11 @@ void main() {
   void refusesAll(
     Object? Function(String text) parse,
     ItemField field,
-    List<String> inputs,
-  ) {
+    List<String> inputs, [
+    InvalidReason reason = InvalidReason.notUnderstood,
+  ]) {
     for (final text in inputs) {
-      expect(() => parse(text), refuses(field), reason: '"$text"');
+      expect(() => parse(text), refuses(field, reason), reason: '"$text"');
     }
   }
 
@@ -177,11 +182,16 @@ void main() {
         '3 27': march,
         '2027-03': march,
         '2027-3': march,
+        '2027/03': march,
+        '2027.3': march,
+        '2027 3': march,
         'März 27': march,
         'März 2027': march,
         'mrz. 27': march,
         '0327': march,
         '032027': march,
+        'Jän 27': ReleaseDate(2027, 1),
+        'Feber': ReleaseDate(2027, 2),
         'Jun': ReleaseDate(2027, 6),
         'Jul': ReleaseDate(2027, 7),
       });
@@ -203,10 +213,15 @@ void main() {
         '140327': day,
         '14032027': day,
         '2027-03-14': day,
+        '2027/03/14': day,
+        '2027.3.14': day,
+        '2027 03 14': day,
         '14. März 2027': day,
         '3/4': ReleaseDate(2027, 4, 3),
         'heute': ReleaseDate(2026, 12, 29),
         ' Morgen ': ReleaseDate(2026, 12, 30),
+        'übermorgen': ReleaseDate(2026, 12, 31),
+        'gestern': ReleaseDate(2026, 12, 28),
       });
     });
 
@@ -230,20 +245,32 @@ void main() {
         () => parse(' 2027 '),
         refuses(ItemField.releaseDate, InvalidReason.monthMissing),
       );
+      // Too early or too late to be a year.
+      refusesAll(parse, ItemField.releaseDate, ['1427', '1879', '2037']);
       // Looks like a year, but there is such a day.
       expect(parse('2012'), ReleaseDate(2027, 12, 20));
     });
 
     test('has to exist', () {
       refusesAll(parse, ItemField.releaseDate, [
+        '32.3.',
+        '30.2.',
+        '3002',
+        '31. April',
+        '31.4.28',
+        '29.2.27',
+        '2027-02-29',
+        '3202',
+        '300227',
+      ], InvalidReason.noSuchDay);
+    });
+
+    test('has to be one', () {
+      refusesAll(parse, ItemField.releaseDate, [
         '0',
         '13',
         '13/27',
-        '32.3.',
-        '30.2.',
-        '29.2.27',
         '2027-13',
-        '3/0',
         'ma',
         'ju',
         'Frühling',
@@ -252,24 +279,16 @@ void main() {
         '14.3.2',
         '3/270',
         'bald',
-        'gestern',
         // Could be two different days.
         '312',
         '14327',
-        '3202',
-        '300227',
         '1403202',
       ]);
     });
 
     test('needs the names of all months', () {
       expect(
-        () => DateWords(
-          months: const [],
-          yesterday: 'yesterday',
-          today: 'today',
-          tomorrow: 'tomorrow',
-        ),
+        () => DateWords(months: const [], days: const {}),
         throwsArgumentError,
       );
     });
@@ -296,6 +315,7 @@ void main() {
         '281126': day,
         '28112026': day,
         '2026-11-28': day,
+        '2026 11 28': day,
         '28. November 2026': day,
         // Saving refuses it, because it is in the future.
         '30.12.26': Day(2026, 12, 30),
@@ -312,6 +332,9 @@ void main() {
         '3012': Day(2025, 12, 30),
         ' Heute ': Day(2026, 12, 29),
         'gestern': Day(2026, 12, 28),
+        'vorgestern': Day(2026, 12, 27),
+        // Saving refuses it as well.
+        'morgen': Day(2026, 12, 30),
       });
       expect(parse('gestern', today: Day(2027, 1, 1)), Day(2026, 12, 31));
       expect(parse('0101', today: Day(2027, 1, 1)), Day(2027, 1, 1));
@@ -323,7 +346,16 @@ void main() {
       expect(parse('29.2.24'), Day(2024, 2, 29));
     });
 
-    test('needs a day that exists', () {
+    test('has to exist', () {
+      refusesAll(parse, field, [
+        '30.2.',
+        '31.4.26',
+        '29.2.25',
+        '2026-02-30',
+      ], InvalidReason.noSuchDay);
+    });
+
+    test('needs a day and a month', () {
       refusesAll(parse, field, [
         '12',
         '12/26',
@@ -333,10 +365,7 @@ void main() {
         '2026-12',
         '1226',
         '122026',
-        '30.2.',
-        '31.4.26',
         '312',
-        'morgen',
         'neulich',
       ]);
     });

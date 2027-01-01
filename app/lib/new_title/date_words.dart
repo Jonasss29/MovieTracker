@@ -7,7 +7,11 @@ DateWords dateWordsOf(AppLocalizations texts) => DateWords(
     for (final month in texts.monthNames.split(';'))
       [for (final name in month.split(',')) name.trim()],
   ],
-  yesterday: texts.yesterday,
-  today: texts.today,
-  tomorrow: texts.tomorrow,
+  days: {
+    texts.dayBeforeYesterday: -2,
+    texts.yesterday: -1,
+    texts.today: 0,
+    texts.tomorrow: 1,
+    texts.dayAfterTomorrow: 2,
+  },
 );

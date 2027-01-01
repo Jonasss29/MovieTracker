@@ -26,12 +26,21 @@ class FakeLibrary implements MediaLibrary {
 
   final settings = <Setting, String>{};
   final items = <MediaItem>[];
+
+  /// By the id of their media item.
+  final tagsOf = <String, List<Tag>>{};
+
+  @override
+  Day today = Day(2026, 12, 29);
+
   final _changes = StreamController<void>.broadcast();
 
   @override
-  Stream<List<MediaItem>> watchItems() => Stream.multi((listener) {
+  Stream<List<TaggedItem>> watchItems() => Stream.multi((listener) {
     void send() => switch (readError) {
-      null => listener.add([...items]),
+      null => listener.add([
+        for (final item in items) TaggedItem(item, tagsOf[item.id] ?? const []),
+      ]),
       final error => listener.addError(error),
     };
     listener.onCancel = _changes.stream.listen((_) => send()).cancel;

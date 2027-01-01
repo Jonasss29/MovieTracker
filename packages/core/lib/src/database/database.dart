@@ -5,6 +5,7 @@ import 'package:movietracker_core/src/media_item.dart';
 import 'package:movietracker_core/src/media_status.dart';
 import 'package:movietracker_core/src/media_type.dart';
 import 'package:movietracker_core/src/tag.dart';
+import 'package:movietracker_core/src/tagged_item.dart';
 import 'package:movietracker_core/src/viewing.dart';
 
 part 'generated/database.g.dart';
@@ -30,7 +31,35 @@ class AppDatabase extends _$AppDatabase {
       .insertOnConflictUpdate(SettingsCompanion.insert(key: key, value: value));
 
   /// All that have not been deleted, the newest first.
-  Future<List<MediaItem>> allItems() =>
+  Future<List<TaggedItem>> allTaggedItems() async {
+    // Reading every tag only once is much faster than a join.
+    final names = {
+      for (final tag in await (select(
+        tags,
+      )..where((row) => row.deletedAt.isNull())).get())
+        tag.id: tag,
+    };
+    final links = <String, List<(DateTime, Tag)>>{};
+    for (final link in await (select(
+      mediaTags,
+    )..where((row) => row.deletedAt.isNull())).get()) {
+      if (names[link.tagId] case final tag?) {
+        (links[link.mediaId] ??= []).add((link.createdAt, tag));
+      }
+    }
+    return [
+      for (final item in await _allItems())
+        TaggedItem(item, _firstAddedFirst(links[item.id] ?? const [])),
+    ];
+  }
+
+  /// Null if it has been deleted, just as if it had never existed.
+  Future<TaggedItem?> findTaggedItem(String id) async {
+    final item = await findItem(id);
+    return item == null ? null : TaggedItem(item, await tagsOf(id));
+  }
+
+  Future<List<MediaItem>> _allItems() =>
       (select(mediaItems)
             ..where((row) => row.deletedAt.isNull())
             ..orderBy([
@@ -145,4 +174,14 @@ class AppDatabase extends _$AppDatabase {
           deletedAt: Value(viewing.deletedAt),
         ),
       );
+}
+
+/// The same order as in [AppDatabase.tagsOf].
+List<Tag> _firstAddedFirst(List<(DateTime, Tag)> links) {
+  final sorted = [...links]
+    ..sort((a, b) {
+      final times = a.$1.compareTo(b.$1);
+      return times != 0 ? times : a.$2.name.compareTo(b.$2.name);
+    });
+  return [for (final (_, tag) in sorted) tag];
 }

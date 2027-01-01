@@ -9,15 +9,15 @@ import 'package:movietracker_core/movietracker_core.dart';
 class MainWindowState extends ChangeNotifier {
   MainWindowState(MediaLibrary library) {
     _subscription = library.watchItems().listen(
-      (items) => _update(() {
-        _items = items;
+      (entries) => _update(() {
+        _items = [for (final entry in entries) entry.item];
         _error = null;
       }),
       onError: (Object error) => _update(() => _error = error),
     );
   }
 
-  late final StreamSubscription<List<MediaItem>> _subscription;
+  late final StreamSubscription<List<TaggedItem>> _subscription;
   List<MediaItem>? _items;
   Object? _error;
   MediaType? _type;

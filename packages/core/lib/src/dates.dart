@@ -31,6 +31,13 @@ class Day implements Comparable<Day> {
 
   bool isAfter(Day other) => compareTo(other) > 0;
 
+  /// How many days it is from [other] to this one.
+  int daysSince(Day other) => DateTime.utc(
+    year,
+    month,
+    day,
+  ).difference(DateTime.utc(other.year, other.month, other.day)).inDays;
+
   @override
   int compareTo(Day other) => _number.compareTo(other._number);
 
@@ -48,7 +55,7 @@ class Day implements Comparable<Day> {
 }
 
 /// When something is released. Often only the month is known.
-class ReleaseDate {
+class ReleaseDate implements Comparable<ReleaseDate> {
   /// Throws an [ArgumentError] if the date does not exist.
   ReleaseDate(this.year, this.month, [this.day]) {
     if (!_exists(year, month, day ?? 1)) throw ArgumentError('No such date');
@@ -102,6 +109,12 @@ class ReleaseDate {
     final first = DateTime.utc(year, month + by);
     return ReleaseDate(first.year, first.month);
   }
+
+  /// In the same month, the one without a day comes last.
+  @override
+  int compareTo(ReleaseDate other) => _number.compareTo(other._number);
+
+  int get _number => (year * 100 + month) * 100 + (day ?? 99);
 
   @override
   bool operator ==(Object other) =>

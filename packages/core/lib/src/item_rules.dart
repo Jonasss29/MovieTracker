@@ -36,6 +36,12 @@ enum InvalidReason {
 
   /// Does not exist for this type or status.
   notApplicable,
+
+  /// Only for text that the user has typed, see `text_input.dart`.
+  notUnderstood,
+
+  /// A release date that is only a year.
+  monthMissing,
 }
 
 typedef InvalidField = ({ItemField field, InvalidReason reason});
@@ -78,11 +84,12 @@ MediaItem buildItem(
   }.contains(status);
   final hasEpisode = type == MediaType.series && (hasStarted || isWaiting);
   final hasRating = isWatched || isWaiting || status == MediaStatus.dropped;
+  final (title, year) = _splitTitle(input.title, input.year, today);
   var item = MediaItem(
     id: id,
     type: type,
-    title: _cleanTitle(input.title),
-    year: input.year,
+    title: title,
+    year: year,
     status: status,
     statusChangedAt: now,
     season: hasEpisode ? input.season : null,
@@ -125,14 +132,20 @@ MediaItem editItem(
   required Day today,
   required DateTime now,
 }) {
-  final ItemEdit(:title, :note, :details, :link, :lastWatchedOn) = edit;
+  final ItemEdit(:note, :details, :link, :lastWatchedOn) = edit;
   var changed = withType(item, edit.type ?? item.type, today: today, now: now);
   if (edit.releaseDate case final releaseDate?) {
     changed = withReleaseDate(changed, releaseDate(), today);
   }
+  var title = changed.title;
+  var year = changed.year;
+  if (edit.year case final newYear?) year = newYear();
+  if (edit.title case final newTitle?) {
+    (title, year) = _splitTitle(newTitle, year, today);
+  }
   changed = changed.copyWith(
-    title: title == null ? null : _cleanTitle(title),
-    year: edit.year,
+    title: title,
+    year: () => year,
     ratingTenths: edit.ratingTenths,
     favorite: edit.favorite,
     note: note == null ? null : () => _cleanNote(note()),
@@ -152,6 +165,42 @@ MediaItem editItem(
 
 void _throwIfAny(List<InvalidField> problems) {
   if (problems.isNotEmpty) throw InvalidItemException(problems);
+}
+
+/// A year at the end of a title.
+typedef TitleYear = ({
+  String title,
+  int year,
+
+  /// Whether it is in brackets. Otherwise it may belong to the title.
+  bool isCertain,
+});
+
+/// Finds the year in `Salt Border (1987)` and `Salt Border 1987`. Returns null
+/// if there is none or if it is not allowed as a year.
+TitleYear? findYear(String title, Day today) {
+  final match = RegExp(
+    r'^(.*\S)(?:\s*\((\d{4})\)|\s+(\d{4}))$',
+    dotAll: true,
+  ).firstMatch(title.trim());
+  if (match == null) return null;
+  final inBrackets = match[2];
+  final year = int.parse(inBrackets ?? match[3]!);
+  return isYear(year, today)
+      ? (title: match[1]!, year: year, isCertain: inBrackets != null)
+      : null;
+}
+
+/// Takes the year out of a title such as `Salt Border (1987)`, unless there
+/// already is another [year] (SPEC.md §2.5).
+(String, int?) _splitTitle(String title, int? year, Day today) {
+  final cleaned = _cleanTitle(title);
+  final found = findYear(cleaned, today);
+  return found != null &&
+          found.isCertain &&
+          (year == null || year == found.year)
+      ? (found.title, found.year)
+      : (cleaned, year);
 }
 
 String _cleanTitle(String title) =>
@@ -194,7 +243,7 @@ List<InvalidField> validateItem(
   InvalidReason? atMost(String text, int length) =>
       text.runes.length > length ? InvalidReason.tooLong : null;
   InvalidReason? year(int value) =>
-      within(value, _firstYear, today.year + _yearsAhead);
+      isYear(value, today) ? null : InvalidReason.outOfRange;
   final isSeries = item.type == MediaType.series;
 
   check(
@@ -265,6 +314,9 @@ List<InvalidField> validateItem(
   );
   return found;
 }
+
+bool isYear(int value, Day today) =>
+    value >= _firstYear && value <= today.year + _yearsAhead;
 
 bool _isLink(String text) {
   if (RegExp(r'[\x00-\x1f\x7f]').hasMatch(text)) return false;

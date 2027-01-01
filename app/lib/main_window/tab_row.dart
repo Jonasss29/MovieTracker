@@ -47,6 +47,9 @@ class _TabRowState extends State<TabRow> {
   final _wheel = _WheelSteps();
   bool _isTooWide = false;
 
+  /// Width of the row for which the selected tab has been brought into view.
+  double? _width;
+
   @override
   void initState() {
     super.initState();
@@ -61,19 +64,28 @@ class _TabRowState extends State<TabRow> {
 
   /// Brings the selected tab into view as soon as it is there.
   void _reveal() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (mounted) _scrollToSelected(motionOf(context));
+  });
+
+  void _scrollToSelected(Duration duration) {
     final tab = _selectedTab.currentContext;
     if (tab == null || !tab.mounted) return;
     unawaited(
-      Scrollable.ensureVisible(tab, alignment: 0.4, duration: motionOf(tab)),
+      Scrollable.ensureVisible(tab, alignment: 0.4, duration: duration),
     );
-  });
+  }
 
   bool _onMetrics(ScrollMetricsNotification notification) {
-    final hidden =
-        notification.metrics.maxScrollExtent - (_isTooWide ? _arrowWidth : 0);
+    final ScrollMetrics(:maxScrollExtent, :viewportDimension) =
+        notification.metrics;
+    final hidden = maxScrollExtent - (_isTooWide ? _arrowWidth : 0);
     if ((hidden > 0) != _isTooWide) {
+      // The room for the arrow changes the metrics once more.
+      _width = null;
       setState(() => _isTooWide = !_isTooWide);
-      _reveal();
+    } else if (viewportDimension != _width) {
+      _width = viewportDimension;
+      _scrollToSelected(Duration.zero);
     }
     return true;
   }
@@ -179,32 +191,35 @@ class _TabRowState extends State<TabRow> {
       onPressed: () => widget.onSelected(tab),
       builder: (context, {required isHovered}) => AnimatedContainer(
         duration: motionOf(context),
-        height: _height(context),
-        padding: EdgeInsets.symmetric(horizontal: isMedium ? 7 : 15),
         decoration: ShapeDecoration(
           color: isSelected ? tokens.tabOn : tokens.tabOn.withValues(alpha: 0),
           shape: const StadiumBorder(),
         ),
-        child: Row(
-          spacing: 5,
-          children: [
-            Text(
-              widget.size == TableSize.wide
-                  ? tab.label(texts)
-                  : tab.shortLabel(texts),
-              style: (isMedium ? tokens.small : tokens.body).copyWith(
-                color: isSelected || isHovered ? tokens.text : tokens.dim,
-                fontWeight: isSelected ? tokens.strong.fontWeight : null,
+        // Not animated, so that the row can scroll to the final place at once.
+        child: Container(
+          height: _height(context),
+          padding: EdgeInsets.symmetric(horizontal: isMedium ? 7 : 15),
+          child: Row(
+            spacing: 5,
+            children: [
+              Text(
+                widget.size == TableSize.wide
+                    ? tab.label(texts)
+                    : tab.shortLabel(texts),
+                style: (isMedium ? tokens.small : tokens.body).copyWith(
+                  color: isSelected || isHovered ? tokens.text : tokens.dim,
+                  fontWeight: isSelected ? tokens.strong.fontWeight : null,
+                ),
               ),
-            ),
-            Text(
-              count,
-              style: tokens.tiny.copyWith(
-                color: isSelected ? tokens.tabOnCount : tokens.dim,
-                fontWeight: isSelected ? tokens.strong.fontWeight : null,
+              Text(
+                count,
+                style: tokens.tiny.copyWith(
+                  color: isSelected ? tokens.tabOnCount : tokens.dim,
+                  fontWeight: isSelected ? tokens.strong.fontWeight : null,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

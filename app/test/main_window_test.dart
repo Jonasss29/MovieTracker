@@ -117,6 +117,28 @@ void main() {
       expect(selected.right, lessThan(420 - 52));
     });
 
+    testWidgets('keep the selected one in view when the window changes', (
+      tester,
+    ) async {
+      final library = FakeLibrary([for (var i = 0; i < 100; i++) 'Title $i']);
+      // Under Linux the window gets its size only after the first frame.
+      await startApp(tester, library, size: const Size(300, 700));
+      tester.view.physicalSize = narrowWindow;
+      await tester.pumpAndSettle();
+      expect(tester.getRect(find.text(texts.tabAll)).left, greaterThan(0));
+
+      tester.view.physicalSize = const Size(630, 700);
+      await tester.pumpAndSettle();
+      for (var i = 0; i < 9; i++) {
+        await press(tester, LogicalKeyboardKey.arrowRight);
+      }
+      tester.view.physicalSize = narrowWindow;
+      await tester.pumpAndSettle();
+      final selected = tester.getRect(find.text(texts.statusDropped));
+      expect(selected.left, greaterThanOrEqualTo(0));
+      expect(selected.right, lessThan(420 - 52));
+    });
+
     testWidgets('need no list if they fit', (tester) async {
       await startApp(tester, mixedLibrary());
 

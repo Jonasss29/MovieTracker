@@ -73,9 +73,11 @@ void main() {
         throwsProblem(DataFolderProblem.inUse),
       );
       expect(foreign.existsSync(), isTrue);
+      expect(DataFolder.isInUse(data), isTrue);
 
       Process.killPid(holder, ProcessSignal.sigkill);
       await other.exitCode;
+      expect(DataFolder.isInUse(data), isFalse);
       DataFolder.open(data).close();
     },
   );
@@ -96,6 +98,12 @@ void main() {
       () => DataFolder.open(data),
       throwsProblem(DataFolderProblem.notWritable),
     );
+  });
+
+  test('looking for another app changes nothing', () {
+    expect(DataFolder.isInUse(''), isFalse);
+    expect(DataFolder.isInUse(data), isFalse);
+    expect(Directory(data).existsSync(), isFalse);
   });
 
   test('knows whether there is any data', () {

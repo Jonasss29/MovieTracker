@@ -51,16 +51,30 @@ class AppDatabase extends _$AppDatabase {
         (links[link.mediaId] ??= []).add((link.createdAt, tag));
       }
     }
+    final watched = <String, List<Viewing>>{};
+    for (final viewing in await _viewings().get()) {
+      (watched[viewing.mediaId] ??= []).add(viewing);
+    }
     return [
       for (final item in await _allItems())
-        TaggedItem(item, _firstAddedFirst(links[item.id] ?? const [])),
+        TaggedItem(
+          item,
+          tags: _firstAddedFirst(links[item.id] ?? const []),
+          viewings: watched[item.id] ?? const [],
+        ),
     ];
   }
 
   /// Null if it has been deleted, just as if it had never existed.
   Future<TaggedItem?> findTaggedItem(String id) async {
     final item = await findItem(id);
-    return item == null ? null : TaggedItem(item, await tagsOf(id));
+    return item == null
+        ? null
+        : TaggedItem(
+            item,
+            tags: await tagsOf(id),
+            viewings: await viewingsOf(id),
+          );
   }
 
   Future<List<MediaItem>> _allItems() =>
@@ -80,14 +94,15 @@ class AppDatabase extends _$AppDatabase {
 
   /// Oldest first. The ones without a day come before all others.
   Future<List<Viewing>> viewingsOf(String mediaId) =>
-      (select(viewings)
-            ..where((row) => row.mediaId.equals(mediaId))
-            ..where((row) => row.deletedAt.isNull())
-            ..orderBy([
-              (row) => OrderingTerm(expression: row.completedOn),
-              (row) => OrderingTerm(expression: row.createdAt),
-            ]))
-          .get();
+      (_viewings()..where((row) => row.mediaId.equals(mediaId))).get();
+
+  /// The ones of all media items, in the order of [viewingsOf].
+  SimpleSelectStatement<$ViewingsTable, Viewing> _viewings() => select(viewings)
+    ..where((row) => row.deletedAt.isNull())
+    ..orderBy([
+      (row) => OrderingTerm(expression: row.completedOn),
+      (row) => OrderingTerm(expression: row.createdAt),
+    ]);
 
   /// Null if it has been deleted, just as if it had never existed.
   Future<Viewing?> findViewing(String id) =>

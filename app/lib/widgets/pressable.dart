@@ -17,6 +17,7 @@ class Pressable extends StatefulWidget {
     this.ringDistance = 3,
     this.shrinks = true,
     this.autofocus = false,
+    this.focus,
     super.key,
   });
 
@@ -44,6 +45,9 @@ class Pressable extends StatefulWidget {
   /// Whether it gets a little smaller while it is pressed.
   final bool shrinks;
   final bool autofocus;
+
+  /// Only needed to give it the focus from outside.
+  final FocusNode? focus;
 
   @override
   State<Pressable> createState() => _PressableState();
@@ -75,6 +79,7 @@ class _PressableState extends State<Pressable> {
       focused: _hasFocus,
       onTap: widget.onPressed,
       child: FocusableActionDetector(
+        focusNode: widget.focus,
         autofocus: widget.autofocus,
         mouseCursor: SystemMouseCursors.click,
         onShowHoverHighlight: (value) => setState(() => _isHovered = value),

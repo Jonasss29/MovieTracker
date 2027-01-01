@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movietracker/app.dart';
 import 'package:movietracker/design/glyph.dart';
+import 'package:movietracker/item_sheet/browser_question.dart';
 import 'package:movietracker/item_sheet/item_sheet.dart';
 import 'package:movietracker/main_window/item_row.dart';
 import 'package:movietracker/main_window/list_filters.dart';
@@ -245,6 +246,44 @@ void main() {
             expectOnlyPseudoLanguage(tester, content: everything);
             await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
           }
+        });
+
+        testWidgets('has room for the question about the browser', (
+          tester,
+        ) async {
+          final library = FakeLibrary()
+            ..settings[Setting.splitWide] = 'true'
+            ..settings[Setting.splitMedium] = 'true'
+            ..add(title, link: 'https://films.example/12');
+          await start(tester, window, () async => library);
+          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+          await tester.pumpAndSettle();
+          final button = find.byWidgetPredicate(
+            (widget) => widget is SecondaryButton && widget.glyph == Glyph.open,
+          );
+          await tester.ensureVisible(button);
+          await tester.pumpAndSettle();
+          await tester.tap(button);
+          await tester.pumpAndSettle();
+          expect(find.byType(BrowserQuestion), findsOneWidget);
+          expectOnlyPseudoLanguage(
+            tester,
+            content: {title, 'films.example', 'https://films.example/12'},
+          );
+
+          // No runner opens anything in a test.
+          await tester.tap(
+            find.descendant(
+              of: find.byType(BrowserQuestion),
+              matching: find.byType(PrimaryButton),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(find.byType(NoticeBar), findsOneWidget);
+          expectOnlyPseudoLanguage(
+            tester,
+            content: {title, 'films.example', 'https://films.example/12'},
+          );
         });
 
         testWidgets('has room for the menus and for filters without a result', (

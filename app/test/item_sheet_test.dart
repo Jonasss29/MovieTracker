@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:movietracker/item_sheet/browser_question.dart';
 import 'package:movietracker/item_sheet/item_sheet.dart';
 import 'package:movietracker/main_window/header.dart';
 import 'package:movietracker/main_window/item_list.dart';
@@ -406,7 +407,7 @@ void main() {
       expect(list.hasFocus, isTrue);
 
       final order = <String>[];
-      for (var i = 0; i < 3; i++) {
+      for (var i = 0; i < 4; i++) {
         await press(tester, LogicalKeyboardKey.tab);
         expect(hasFocus(tester), isTrue);
         order.add(
@@ -420,7 +421,171 @@ void main() {
               .label,
         );
       }
-      expect(order, [texts.unsplitWindow, texts.copyLink, texts.paste]);
+      expect(order, [
+        texts.unsplitWindow,
+        texts.copyLink,
+        texts.paste,
+        texts.openLink,
+      ]);
+    });
+  });
+
+  group('opening the link', () {
+    final question = find.byType(BrowserQuestion);
+    Finder answer(String label) =>
+        find.descendant(of: question, matching: find.text(label));
+
+    void testDesktop(
+      String description,
+      Future<void> Function(WidgetTester tester, FakeClipboard system) test,
+    ) => testWidgets(
+      description,
+      (tester) => test(tester, FakeClipboard(tester.binding)),
+      variant: TargetPlatformVariant.desktop(),
+    );
+
+    /// Two entries, the first one is there with its link.
+    Future<FakeLibrary> start(WidgetTester tester, {Size? size}) async {
+      final entries = FakeLibrary()
+        ..settings.remove(Setting.splitWide)
+        ..add('Salt Border', link: 'https://cinema.example/7')
+        ..add('Night Ferry', link: _link);
+      // The older one comes first.
+      entries.items.sort((a, b) => a.title.compareTo(b.title));
+      await startApp(tester, entries, size: size ?? wideWindow);
+      if (size != null) await press(tester, LogicalKeyboardKey.enter);
+      expect(openTitle(tester), 'Night Ferry');
+      return entries;
+    }
+
+    testDesktop('explains the browser once', (tester, system) async {
+      final entries = await start(tester);
+      await tap(tester, inSheet(texts.openLink));
+      expect(question, findsOneWidget);
+      expect(system.opened, isEmpty);
+
+      await tap(tester, answer(texts.openLink));
+      expect(question, findsNothing);
+      expect(system.opened, [_link]);
+
+      await tap(tester, inSheet(texts.openLink));
+      expect(question, findsNothing);
+      expect(system.opened, [_link, _link]);
+
+      // Also after the next start.
+      await tester.pumpWidget(const SizedBox());
+      await startApp(tester, entries);
+      await tap(tester, inSheet(texts.openLink));
+      expect(system.opened, hasLength(3));
+    });
+
+    testDesktop('works with the keyboard', (tester, system) async {
+      await start(tester);
+      await press(tester, LogicalKeyboardKey.enter);
+      for (var i = 0; i < 4; i++) {
+        await press(tester, LogicalKeyboardKey.tab);
+      }
+      // Whoever holds the key has not read the question yet.
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(question, findsOneWidget);
+      await tester.sendKeyRepeatEvent(LogicalKeyboardKey.enter);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(question, findsOneWidget);
+      expect(system.opened, isEmpty);
+
+      await press(tester, LogicalKeyboardKey.enter);
+      expect(system.opened, [_link]);
+      // The focus is where it was before the question.
+      await press(tester, LogicalKeyboardKey.enter);
+      expect(system.opened, [_link, _link]);
+    });
+
+    for (final (name, close) in <(String, Future<void> Function(WidgetTester))>[
+      ('"${texts.cancel}"', (tester) => tap(tester, named(texts.cancel))),
+      ('Esc', (tester) => press(tester, LogicalKeyboardKey.escape)),
+      (
+        'copying instead',
+        (tester) => press(tester, LogicalKeyboardKey.keyC, control: true),
+      ),
+      (
+        'another entry',
+        (tester) => press(tester, LogicalKeyboardKey.arrowDown),
+      ),
+      ('a smaller window', (tester) => resize(tester, narrowWindow)),
+    ]) {
+      testDesktop('is given up with $name', (tester, system) async {
+        final entries = await start(tester);
+        await tap(tester, inSheet(texts.openLink));
+        expect(question, findsOneWidget);
+        await close(tester);
+        expect(question, findsNothing);
+        expect(system.opened, isEmpty);
+        expect(entries.settings[Setting.browserExplained], isNull);
+
+        // The keys still work, and the next time it asks again.
+        await resize(tester, wideWindow);
+        final before = openTitle(tester);
+        await press(
+          tester,
+          before == 'Night Ferry'
+              ? LogicalKeyboardKey.arrowDown
+              : LogicalKeyboardKey.arrowUp,
+        );
+        expect(openTitle(tester), isNot(before));
+        await tap(tester, inSheet(texts.openLink));
+        expect(question, findsOneWidget);
+      });
+    }
+
+    testDesktop('leaves the entry open with Esc', (tester, system) async {
+      for (final size in [mediumWindow, narrowWindow]) {
+        await tester.pumpWidget(const SizedBox());
+        await start(tester, size: size);
+        await tap(tester, inSheet(texts.openLink));
+        await press(tester, LogicalKeyboardKey.escape);
+        expect(question, findsNothing);
+        expect(sheet, findsOneWidget);
+        await press(tester, LogicalKeyboardKey.escape);
+        expect(sheet, findsNothing);
+      }
+    });
+
+    testDesktop('shows the whole question in a low window', (
+      tester,
+      system,
+    ) async {
+      await start(tester, size: const Size(420, 330));
+      await tester.ensureVisible(inSheet(texts.openLink));
+      await tap(tester, inSheet(texts.openLink));
+      expect(answer(texts.openLink).hitTestable(), findsOneWidget);
+      expect(answer(texts.cancel).hitTestable(), findsOneWidget);
+    });
+
+    testDesktop('says if it has not worked', (tester, system) async {
+      final entries = await start(tester);
+      entries.settings[Setting.browserExplained] = 'true';
+      system.hasBrowser = false;
+      await tap(tester, inSheet(texts.openLink));
+      expect(find.text(texts.linkNotOpened), findsOneWidget);
+
+      await tap(tester, named(texts.copyLinkInstead));
+      expect(system.text, _link);
+      expect(find.text(texts.linkNotOpened), findsNothing);
+
+      system.hasBrowser = true;
+      await tap(tester, inSheet(texts.openLink));
+      expect(system.opened, [_link]);
+    });
+
+    testDesktop('works even if nothing can be saved', (tester, system) async {
+      final entries = await start(tester);
+      entries.saveError = const StorageException(StorageProblem.diskFull);
+      await tap(tester, inSheet(texts.openLink));
+      await tap(tester, answer(texts.openLink));
+      await tap(tester, inSheet(texts.openLink));
+      expect(system.opened, [_link, _link]);
     });
   });
 
@@ -664,7 +829,7 @@ void main() {
         final buttons = inSheet(find.byType(GestureDetector))
             .evaluate()
             .where((it) => (it.widget as GestureDetector).onTap != null);
-        expect(buttons, hasLength(3));
+        expect(buttons, hasLength(4));
         for (final button in buttons) {
           expect(button.size!.shortestSide, greaterThanOrEqualTo(smallest));
         }

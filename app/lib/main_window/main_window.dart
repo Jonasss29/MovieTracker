@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:movietracker/design/glyph.dart';
 import 'package:movietracker/design/scaling.dart';
 import 'package:movietracker/design/sky.dart';
+import 'package:movietracker/desktop/browser.dart';
 import 'package:movietracker/desktop/clipboard.dart';
 import 'package:movietracker/formats.dart';
 import 'package:movietracker/item_sheet/item_sheet.dart';
@@ -72,6 +73,10 @@ class _MainWindowState extends State<MainWindow> {
   /// Null while the window for a new title is closed.
   NewTitleForm? _newTitle;
   bool _isUndoing = false;
+
+  /// The entry whose link waits until the user knows about the browser.
+  String? _questionFor;
+  bool _isBrowserExplained = false;
 
   /// Whether an entry was open before the last change.
   bool _wasOpen = false;
@@ -160,6 +165,10 @@ class _MainWindowState extends State<MainWindow> {
   /// Goes back to the list with the Esc key. False if the user is there
   /// already.
   bool _leaveSheet() {
+    if (_questionFor != null) {
+      _endQuestion();
+      return true;
+    }
     if (_place != SheetPlace.beside) {
       if (!_state.isOpen) return false;
       _state.close();
@@ -176,6 +185,7 @@ class _MainWindowState extends State<MainWindow> {
     // Otherwise the entry would only move above the list.
     if (!isOn) _state.close();
     setState(() {});
+    _endQuestion();
     _keepFocus();
     try {
       await isSaved;
@@ -193,10 +203,13 @@ class _MainWindowState extends State<MainWindow> {
   void _stateChanged() {
     if (_wasOpen && !_state.isOpen) _keepFocus();
     _wasOpen = _state.isOpen;
+    if (_questionFor != _state.selected?.item.id) _endQuestion();
   }
 
   /// Without a place for the focus, no key would work anymore.
   void _keepFocus() => _afterFrame(() {
+    // It goes back by itself to what had it before, if that is still there.
+    FocusManager.instance.applyFocusChangesIfNeeded();
     final area = _isListHidden ? _sheetFocus : _focus;
     if (!area.hasFocus) area.requestFocus();
   });
@@ -338,6 +351,7 @@ class _MainWindowState extends State<MainWindow> {
   }
 
   Future<void> _copyLink(MediaItem item) async {
+    _endQuestion();
     final texts = AppLocalizations.of(context);
     final link = item.link;
     if (link == null) return _notices.show(Notice(texts.noLink));
@@ -350,6 +364,7 @@ class _MainWindowState extends State<MainWindow> {
   }
 
   Future<void> _pasteLink(MediaItem item) async {
+    _endQuestion();
     final link = await _readLink();
     if (link != null) await _saveLink(item, link);
   }
@@ -382,6 +397,55 @@ class _MainWindowState extends State<MainWindow> {
               action: _undoAction(texts),
             )
           : Notice(texts.linkAlreadySaved(title)),
+    );
+  }
+
+  Future<void> _openLink(MediaItem item) async {
+    try {
+      _isBrowserExplained |=
+          await widget.library.setting(Setting.browserExplained) != null;
+    } on Object {
+      // Explaining it once more does no harm.
+    }
+    if (!mounted) return;
+    if (_isBrowserExplained) return _openInBrowser(item);
+    if (_state.selected?.item.id != item.id) return;
+    setState(() => _questionFor = item.id);
+  }
+
+  Future<void> _confirmOpening(MediaItem item) async {
+    _endQuestion();
+    _isBrowserExplained = true;
+    unawaited(_openInBrowser(item));
+    try {
+      await widget.library.saveSetting(Setting.browserExplained, 'true');
+    } on Object {
+      // It is explained again after the next start.
+    }
+  }
+
+  void _endQuestion() {
+    if (_questionFor == null) return;
+    setState(() => _questionFor = null);
+    _keepFocus();
+  }
+
+  Future<void> _openInBrowser(MediaItem item) async {
+    final texts = AppLocalizations.of(context);
+    final link = item.link;
+    if (link == null) return;
+    _notices.clear();
+    if (await openInBrowser(link) || !mounted) return;
+    _notices.show(
+      Notice(
+        texts.linkNotOpened,
+        isProblem: true,
+        action: (
+          label: texts.copyLinkInstead,
+          keys: null,
+          onPressed: () => unawaited(_copyLink(item)),
+        ),
+      ),
     );
   }
 
@@ -528,6 +592,7 @@ class _MainWindowState extends State<MainWindow> {
         : SheetPlace.above;
     if (place != _place) {
       _place = place;
+      _questionFor = null;
       _keepFocus();
     }
     final notice = NoticeBar(
@@ -666,8 +731,14 @@ class _MainWindowState extends State<MainWindow> {
     onClose: () => _place == SheetPlace.beside && splits != null
         ? unawaited(_splitWindow(splits, isOn: false))
         : _state.close(),
-    onCopyLink: _withSelected(_copyLink),
-    onPasteLink: _withSelected(_pasteLink),
+    link: (
+      onCopy: _withSelected(_copyLink),
+      onPaste: _withSelected(_pasteLink),
+      onOpen: _withSelected(_openLink),
+      onConfirm: _withSelected(_confirmOpening),
+      onCancel: _endQuestion,
+    ),
+    isAsking: _questionFor != null,
   );
 
   Widget _content(BuildContext context, TableSize size, WindowSize? splits) {

@@ -12,7 +12,10 @@ enum Setting {
   splitWide('split_wide'),
 
   /// The same for a medium window.
-  splitMedium('split_medium');
+  splitMedium('split_medium'),
+
+  /// Whether the user knows what the browser does with a link (SPEC.md §4.5).
+  browserExplained('browser_explained');
 
   const Setting(this.key);
 

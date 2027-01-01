@@ -18,6 +18,7 @@ class PrimaryButton extends StatelessWidget {
     this.showsLabel = true,
     this.isSmall = false,
     this.height = 38,
+    this.focus,
     super.key,
   });
 
@@ -32,6 +33,7 @@ class PrimaryButton extends StatelessWidget {
   /// See [SecondaryButton.isSmall].
   final bool isSmall;
   final double height;
+  final FocusNode? focus;
 
   @override
   Widget build(BuildContext context) {
@@ -39,6 +41,7 @@ class PrimaryButton extends StatelessWidget {
     return Pressable(
       label: label,
       tooltip: tooltip,
+      focus: focus,
       onPressed: onPressed,
       builder: (context, {required isHovered}) => AnimatedContainer(
         duration: motionOf(context),

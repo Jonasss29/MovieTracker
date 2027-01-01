@@ -420,6 +420,26 @@
   "@replaceLinkHint": {
     "description": "Tooltip of paste in an entry with a link, with its keys."
   },
+  "openLink": "Öffnen",
+  "@openLink": {
+    "description": "Button below the link of an entry, and the one that answers browserQuestion with yes."
+  },
+  "openLinkHint": "Im Browser öffnen",
+  "@openLinkHint": {
+    "description": "Tooltip of openLink."
+  },
+  "browserQuestion": "Im Browser öffnen?",
+  "@browserQuestion": {
+    "description": "Asked once, before the browser gets a link for the first time."
+  },
+  "browserHistory": "Der Browser speichert den Link in seinem Verlauf. Mit einem Browser-Konto kann er auch auf anderen Geräten auftauchen.",
+  "@browserHistory": {
+    "description": "Below browserQuestion."
+  },
+  "browserWithoutHistory": "Ohne Verlauf geht es so: Link kopieren und in ein privates Fenster einfügen.",
+  "@browserWithoutHistory": {
+    "description": "Below browserHistory."
+  },
   "releasedOn": "Erschienen",
   "@releasedOn": {
     "description": "In an entry: name of the day or month when it came out."
@@ -940,6 +960,14 @@
         "type": "String"
       }
     }
+  },
+  "linkNotOpened": "Der Link ließ sich nicht öffnen.",
+  "@linkNotOpened": {
+    "description": "Hint at the bottom when the system has refused to open the browser."
+  },
+  "copyLinkInstead": "Link kopieren",
+  "@copyLinkInstead": {
+    "description": "Action next to linkNotOpened."
   },
   "linkNotCopied": "Der Link konnte nicht kopiert werden.",
   "@linkNotCopied": {

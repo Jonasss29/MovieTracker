@@ -103,7 +103,8 @@ class Settings extends Table {
   bool get isStrict => true;
 }
 
-/// Keys in [Settings] (SPEC.md §9).
+/// Keys in [Settings] that the core uses itself. The others are in `Setting`
+/// (SPEC.md §9).
 abstract final class SettingKey {
   static const deviceId = 'device_id';
 

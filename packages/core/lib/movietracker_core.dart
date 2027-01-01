@@ -20,6 +20,7 @@ export 'src/media_library.dart';
 export 'src/media_status.dart';
 export 'src/media_type.dart';
 export 'src/release_state.dart';
+export 'src/setting.dart';
 export 'src/storage_exception.dart' show StorageException, StorageProblem;
 export 'src/tag.dart';
 export 'src/text_input.dart';

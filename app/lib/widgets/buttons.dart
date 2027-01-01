@@ -67,6 +67,8 @@ class GlyphButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.size = 32,
+    this.isOn,
+    this.colorOn,
     super.key,
   });
 
@@ -77,12 +79,19 @@ class GlyphButton extends StatelessWidget {
   final VoidCallback onPressed;
   final double size;
 
+  /// Null if it cannot be switched on and off.
+  final bool? isOn;
+
+  /// Color of the symbol while it is on.
+  final Color? colorOn;
+
   @override
   Widget build(BuildContext context) {
     final tokens = DesignTokens.of(context);
     return Pressable(
       label: label,
       tooltip: label,
+      isOn: isOn,
       onPressed: onPressed,
       builder: (context, {required isHovered}) => AnimatedContainer(
         duration: motionOf(context),
@@ -95,7 +104,15 @@ class GlyphButton extends StatelessWidget {
               ? tokens.iconHover
               : tokens.iconHover.withValues(alpha: 0),
         ),
-        child: GlyphView(glyph, color: isHovered ? tokens.text : tokens.dim),
+        child: GlyphView(
+          glyph,
+          isFilled: isOn ?? false,
+          color: isOn ?? false
+              ? colorOn ?? tokens.text
+              : isHovered
+              ? tokens.text
+              : tokens.dim,
+        ),
       ),
     );
   }

@@ -251,6 +251,11 @@ class DesignTokens extends ThemeExtension<DesignTokens> {
   /// The current tab, the chosen part of a switch, the most important button.
   TextStyle get strong => body.copyWith(fontWeight: FontWeight.w600);
 
+  /// Values in the columns of the list. All digits have the same width, so that
+  /// they are below each other.
+  TextStyle get value =>
+      body.copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+
   /// Notes, names of fields, small buttons, the header of the table and tabs in
   /// a medium window.
   TextStyle get small => _type(13, line: 18);

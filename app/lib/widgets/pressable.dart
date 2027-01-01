@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:movietracker/design/design_tokens.dart';
 import 'package:movietracker/design/scaling.dart';
+import 'package:movietracker/widgets/focus_ring.dart';
 
 /// Everything that can be pressed, with pointer, keyboard or screen reader.
 /// What it looks like is up to [builder].
@@ -11,6 +12,7 @@ class Pressable extends StatefulWidget {
     required this.builder,
     this.tooltip,
     this.isSelected,
+    this.isOn,
     this.radius = _fullyRound,
     this.ringDistance = 3,
     this.shrinks = true,
@@ -29,6 +31,9 @@ class Pressable extends StatefulWidget {
 
   /// Null if it is a button and not one of several choices.
   final bool? isSelected;
+
+  /// Null if it cannot be switched on and off.
+  final bool? isOn;
 
   /// Corners of the line around it that shows the keyboard focus.
   final double radius;
@@ -61,6 +66,7 @@ class _PressableState extends State<Pressable> {
       button: true,
       label: widget.label,
       selected: widget.isSelected,
+      toggled: widget.isOn,
       inMutuallyExclusiveGroup: widget.isSelected != null,
       onTap: widget.onPressed,
       child: FocusableActionDetector(
@@ -84,7 +90,7 @@ class _PressableState extends State<Pressable> {
             duration: motionOf(context),
             child: CustomPaint(
               foregroundPainter: _isFocused
-                  ? _FocusRing(
+                  ? FocusRing(
                       DesignTokens.of(context).accent,
                       widget.radius,
                       widget.ringDistance,
@@ -104,30 +110,4 @@ class _PressableState extends State<Pressable> {
             child: button,
           );
   }
-}
-
-/// Painted on top, so that the focus never changes the size of anything.
-class _FocusRing extends CustomPainter {
-  const _FocusRing(this.color, this.radius, this.distance);
-
-  final Color color;
-  final double radius;
-  final double distance;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final box = (Offset.zero & size).inflate(distance);
-    final corner = (radius + distance).clamp(0.0, box.shortestSide / 2);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(box, Radius.circular(corner)),
-      Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_FocusRing old) =>
-      old.color != color || old.radius != radius || old.distance != distance;
 }

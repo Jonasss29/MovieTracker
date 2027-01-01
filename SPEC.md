@@ -306,12 +306,12 @@ Der Eintrag ist sofort „Gesehen“, mit einem Durchgang von heute. Eine Leiste
 
 | Aktion | Verhalten |
 |---|---|
-| Kopieren | geschützt, der Link erscheint nicht im Verlauf der Zwischenablage ([SECURITY-CONCEPT.md](docs/SECURITY-CONCEPT.md) §4.3). Ohne Link: „Kein Link gespeichert.“ |
-| Einfügen | ersetzt den Link durch den aus der Zwischenablage. Ist dort keiner: „In der Zwischenablage ist kein Link.“ |
+| Kopieren | geschützt, der Link erscheint nicht im Verlauf der Zwischenablage ([SECURITY-CONCEPT.md](docs/SECURITY-CONCEPT.md) §4.3). Der Hinweis unten nennt den Titel: „‚Salzgrenze‘: Link kopiert“. Ohne Link: „Kein Link gespeichert.“ |
+| Einfügen | ersetzt den Link ohne Rückfrage durch den aus der Zwischenablage. Der Hinweis unten nennt Titel und Domain und bietet „Rückgängig“ an. Ist dort keiner: „In der Zwischenablage ist kein Link.“ Ist es derselbe, ändert sich nichts, und der Hinweis sagt das |
 | Öffnen | im Standardbrowser. Beim ersten Mal vorher ein Hinweis auf Verlauf und Browser-Konto, mit „Öffnen“ und „Abbrechen“ |
 
 - Die App liest die Zwischenablage nur, wenn der Nutzer einfügt.
-- **Jedes Kopieren aus der App ist geschützt**, auch markierter Text aus einem Feld.
+- **Jedes Kopieren aus der App ist geschützt**, auch markierter Text aus einem Feld. Ausschneiden entfernt den Text nur, wenn er auch kopiert wurde.
 - **Neue Folge, neuer Link:** Nach „+1“ bietet der Hinweis unten „Neuen Link einfügen“ an, aber nur bei Einträgen, die schon einen Link haben. Umgekehrt bietet er nach einem neuen Link „Auch Folge +1“ an. Beides gilt dem Eintrag im Hinweis, auch wenn inzwischen ein anderer gewählt ist.
 
 ### 4.6 Löschen
@@ -340,6 +340,7 @@ Ein Fenster, das über „Neu“, Strg+N oder die Schnellsuche aufgeht. Ein Tite
 - Passt der Status nicht zum neuen Typ, gilt dasselbe wie beim Eintrag (§2.2).
 - Bei „Schaue ich“, „Pausiert“ und „Abgebrochen“ ist `last_watched_on` heute.
 - **Gibt es schon:** Bei gleichem Titel und gleichem oder fehlendem Jahr nennt das Fenster den vorhandenen Eintrag, mit „Öffnen“. Speichern bleibt möglich. Ein anderes Jahr ist ein anderer Titel.
+- **Link:** „Einfügen“ neben dem Feld trägt den Link aus der Zwischenablage ein. Ist dort keiner, bleibt das Feld, wie es ist.
 - **Speichern:** Enter oder Knopf. Strg+Enter speichert und lässt das Fenster für den nächsten Titel offen, Typ und Status bleiben. Auch ein Tag (§4.1), der im Feld steht, aber noch nicht bestätigt ist, wird gespeichert.
 - **Danach** bleibt der Tab derselbe. Zeigt er den neuen Eintrag, ist dieser ausgewählt, und der Hinweis unten nennt immer, wo er liegt: „‚Salzgrenze‘ gespeichert unter ‚Merkliste‘“.
 - **Fehler:** Verlässt man ein Feld mit einer falschen Eingabe, wird es markiert und nennt den Grund. Der nächste Buchstabe darin hebt das auf. Ein leerer Titel gilt erst beim Speichern als Fehler. Dann sind alle falschen Felder markiert, und das erste bekommt den Fokus. Wer nur zu einer anderen App wechselt, bekommt nichts markiert.
@@ -554,7 +555,7 @@ Bei jeder Umstellung gilt: Bricht sie an irgendeiner Stelle ab (Absturz, Stromau
 
 - **Reihenfolge beim Start:** Datenordner prüfen und sperren, Reste früherer Starts in `data/runtime/` löschen, `bootstrap.json` lesen, gegebenenfalls entsperren, Datenbank prüfen, Format umstellen, anzeigen.
 - **Datenordner:** `data/` neben dem Ordner der App. `--data-dir <Pfad>` ersetzt ihn für Tests. Der Pfad muss vollständig sein und darf Leerzeichen, Umlaute und andere Sonderzeichen enthalten.
-- **Selbsttest:** Mit `--self-test` startet die App wie gewohnt und beendet sich von selbst. Sie prüft den Datenordner, ändert die Größe ihres Fensters, legt einen Eintrag an, wartet, bis er im Fenster steht, verschlüsselt ihre Testdaten, öffnet sie wieder und legt noch einen an. Die Testdaten liegen im Ordner für temporäre Dateien, den der nächste Start löscht. Das Ergebnis ist nur der Exit-Code (die Zahl, die ein Programm beim Beenden hinterlässt): 0 in Ordnung, 1 unerwarteter Fehler, 10 `--data-dir` ungültig, 11 Datenordner nicht beschreibbar, 12 App läuft schon, 13 abgelehnt, weil im Datenordner schon Daten liegen. Echte Daten fasst er also nie an. Ob die App schon läuft, prüft er zuerst.
+- **Selbsttest:** Mit `--self-test` startet die App wie gewohnt und beendet sich von selbst. Sie prüft den Datenordner, ändert die Größe ihres Fensters, legt einen Eintrag an, wartet, bis er im Fenster steht, verschlüsselt ihre Testdaten, öffnet sie wieder und legt noch einen an. Die Testdaten liegen im Ordner für temporäre Dateien, den der nächste Start löscht. Das Ergebnis ist nur der Exit-Code (die Zahl, die ein Programm beim Beenden hinterlässt): 0 in Ordnung, 1 unerwarteter Fehler, 10 `--data-dir` ungültig, 11 Datenordner nicht beschreibbar, 12 App läuft schon, 13 abgelehnt, weil im Datenordner schon Daten liegen. Echte Daten fasst er also nie an. Ob die App schon läuft, prüft er zuerst. Was dem Nutzer gehört, prüft er nur auf Verlangen: `--self-test=clipboard` kopiert einen erfundenen Link und wartet, bis ein anderes Programm etwas kopiert, `--self-test=<Link>` öffnet diesen Link im Browser.
 - **Temporäre Dateien:** Jeder Start hat einen eigenen Ordner `data/runtime/<Prozessnummer>/`, weil Flutter ihn schon benutzt, bevor der Datenordner gesperrt ist.
 - **Fenstertitel:** immer nur „MovieTracker“.
 - **Größe und Position** werden beim Beenden gespeichert, ebenso „maximiert“. Beim ersten Start steht das Fenster in der Mitte und ist 1280 × 800 groß, höchstens so groß wie der Bildschirm. Kleiner als 400 × 560 geht nicht. Gemeint ist immer der Inhalt ohne Titelleiste und Rahmen. Liegt die gespeicherte Position außerhalb aller Bildschirme, erscheint das Fenster in der Mitte des Hauptbildschirms. Unter Linux mit Wayland bestimmt das System die Position.
@@ -609,7 +610,8 @@ Diese Fehler zeigt ein eigener, einfacher Bildschirm. Die App ändert dabei nich
 |---|---|
 | Speichern schlägt fehl, z. B. Datenträger voll | die Ansicht zeigt wieder den gespeicherten Wert, der Hinweis nennt den Grund und bietet „Erneut versuchen“ an. Ein offenes Fenster „Neuer Titel“ bleibt ausgefüllt stehen |
 | Datenordner nicht mehr erreichbar, z. B. Stick gezogen | ein Balken oben bleibt stehen, bis der Ordner wieder da ist. Änderungen nimmt die App so lange nicht an |
-| Kopieren schlägt fehl | „Der Link konnte nicht kopiert werden.“ Nie so tun, als hätte es geklappt |
+| Kopieren schlägt fehl | „Der Link konnte nicht kopiert werden.“, bei Text aus einem Feld „Der Text konnte nicht kopiert werden.“ Nie so tun, als hätte es geklappt |
+| Ein anderes Programm blockiert die Zwischenablage beim Einfügen | „Die Zwischenablage lässt sich gerade nicht lesen.“ |
 | Browser lässt sich nicht öffnen | Meldung mit „Link kopieren“ |
 | Datum am Rechner springt zurück | nichts geht verloren. Ein Datum, das dadurch in der Zukunft liegt, bleibt stehen |
 | unerwarteter Fehler | kurze Meldung mit Code. Kein Fehlerbericht wird gesendet oder außerhalb des App-Ordners abgelegt |

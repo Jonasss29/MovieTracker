@@ -1,6 +1,6 @@
 # MovieTracker – Umsetzungsplan
 
-> Stand: 2027-01-01 · Status: **Phase 4 läuft** (Kernfunktionen, §6), die Schritte 1 und 2 sind erledigt. Phase 3 ist abgeschlossen. Phase 1 ist mit der Messung auf dem zweiten Gerät ganz abgeschlossen ([SPIKE-REPORT.md](SPIKE-REPORT.md))
+> Stand: 2027-01-01 · Status: **Phase 4 läuft** (Kernfunktionen, §6), die Schritte 1 bis 4 sind erledigt. Phase 3 ist abgeschlossen. Phase 1 ist mit der Messung auf dem zweiten Gerät ganz abgeschlossen ([SPIKE-REPORT.md](SPIKE-REPORT.md))
 > Grundlage: das ursprüngliche Projekt-Briefing (nur lokal, nicht Teil des Repos; Verweise wie „Briefing §6“ beziehen sich darauf). Dieser Plan hält fest, was in der Planungsphase zusätzlich entschieden wurde und in welcher Reihenfolge gebaut wird. Wo er vom Briefing abweicht, steht die Begründung dabei.
 > Sprache der Projektdokumente: Deutsch, Bezeichner englisch im Code-Format. Code, Kommentare, Commits: Englisch.
 
@@ -265,6 +265,7 @@ Sechs Schritte, jeder ein eigener Pull Request:
 | keine Texte im Code | Prüfskript, dazu Tests mit der Pseudo-Sprache (§3.5) |
 | keine Farben direkt im Widget | Prüfskript |
 | Zwischenablage und Netz nur an je einer Stelle | Prüfskript |
+| Textfelder nur als `EntryField`, damit ihr Kopieren geschützt ist | Prüfskript |
 | der erzeugte Code für die Datenbank ist aktuell | Prüfskript: erzeugt ihn neu und vergleicht |
 
 Die Lints, die eine dieser Regeln sichern, lassen sich im Code nicht abschalten, auch das prüft das Skript. Es liegt in `tools/` und braucht kein zusätzliches Paket. Es sucht nach Mustern im Code und findet deshalb nicht jeden Umweg.
@@ -282,8 +283,8 @@ Acht Schritte, jeder ein eigener Pull Request. Schritt 2 hat zwei, weil er sonst
 | 2a | Fenster und Rahmen | Design-Tokens, Himmel, Titelleiste, Kopfzeile mit Schalter, Tabs, drei Fensterstufen, Fenstergröße und -position merken | erledigt |
 | 2b | Liste, nur lesend | Spalten, Sortierung, Filter nach Tag und Favoriten, Auswahl | erledigt |
 | 3 | Neuer Titel | Fenster mit allen Feldern, Hinweis unten mit „Rückgängig“ | erledigt |
-| 4 | Kopieren und Links öffnen | geschützte Zwischenablage und Browser, mit nativem Code für beide Systeme | offen |
-| 5 | Eintrag | Seitenleiste, Fenster teilen, Werte, Durchgänge, Tags | offen |
+| 4 | Kopieren und Links öffnen | geschützte Zwischenablage, Strg+C und Strg+V, nativer Code für beide Systeme, auch für den Browser | erledigt |
+| 5 | Eintrag | Seitenleiste, Fenster teilen, Werte, Durchgänge, Tags, Knopf „Öffnen“ beim Link mit dem Hinweis beim ersten Mal | offen |
 | 6 | Schnellaktionen | „+1“, nächster Schritt, Ändern in der Zeile, Löschen, Tasten | offen |
 | 7 | Schnellsuche | Strg+K | offen |
 | 8 | „Demnächst“ und Abnahme | Tab, Abschnitt „Noch nicht erschienen“ in der Merkliste, Selbsttest über alle Kommandos, Widget-Tests der vier Abläufe | offen |
@@ -315,11 +316,17 @@ Acht Schritte, jeder ein eigener Pull Request. Schritt 2 hat zwei, weil er sonst
 - **Ein Formular hält alle Eingaben,** auch die, die der gewählte Status gerade nicht zeigt. Geprüft wird mit denselben Regeln wie beim Speichern, sie liegen im Kern.
 - **Entwurf:** steht in `settings`, mit jedem Datum auch der Tag, an dem es getippt wurde. Sonst wäre „gestern“ beim nächsten Start ein anderer Tag. Gesichert wird er beim Beenden und immer, wenn das Fenster den Fokus verliert. Windows beendet die App beim Herunterfahren, ohne sie zu fragen.
 - **Felder:** `EntryField` ist der Baustein für alle Textfelder. Schritt 5 nutzt ihn im Eintrag weiter, ebenso das Feld für vergangene Tage.
-- **Bis Schritt 4** lässt sich aus Feldern nichts kopieren oder ausschneiden, weil Flutter den Text ungeschützt in die Zwischenablage legt. Auch der Knopf „Einfügen“ neben dem Link kommt dann. Strg+V geht.
 - **Bis Schritt 5** nennt „Gibt es schon“ den vorhandenen Eintrag nur, ohne „Öffnen“.
 - **Kommt später:** Öffnen mit Klick oder Enter (Schritt 5), Ändern in der Zeile und die Knöpfe (Schritt 6), die Marke „neu“ und „in 3 Wochen“ (Schritt 8).
 
-**Links öffnen:** Der Browser darf die Umleitung aus dem Runner nicht erben. Sonst könnte er unter Linux ein leeres Profil in `data/runtime/` anlegen.
+**Kopieren und Links öffnen** (`app/lib/desktop/`, `desktop_channel` in beiden Runnern):
+- **Eine Stelle für die Zwischenablage:** Nur `clipboard.dart` darf sie benutzen, und Textfelder gibt es nur als `EntryField`. Beides prüft `rules`.
+- **Flutter selbst** fragt bei jedem Textfeld und bei jeder Rückkehr ins Fenster, ob Text in der Zwischenablage liegt, und liest ihn dafür unter Linux ganz. Diese Frage beantwortet die App immer mit Ja, ohne nachzusehen. Deshalb steht „Einfügen“ auch bei leerer Zwischenablage im Menü.
+- **Ausschneiden** entfernt den Text erst, wenn das Kopieren geklappt hat.
+- **Browser:** Er darf die Umleitung aus dem Runner nicht erben, sonst landen seine Dateien in `data/runtime/`, unter Linux sogar ein leeres Profil. Unter Windows öffnet deshalb der Explorer den Link. Unter Linux startet die App `xdg-open` mit den Umgebungsvariablen, die sie selbst beim Start bekommen hat. Nur so findet es auch den Browser, den der Nutzer eingestellt hat.
+- **Ohne Explorer** (andere Oberfläche unter Windows) lässt sich kein Link öffnen. Dann kommt die Meldung aus SPEC.md §13.2.
+- **Prüfen:** `--self-test=clipboard` und `--self-test=<Link>` (SPEC.md §12.1). In der CI laufen beide immer. Auf einem Rechner, an dem jemand arbeitet, prüft `package.dart` das Kopieren nur mit `--clipboard` und öffnet unter Windows nie den Browser. Unter Linux steht ein Skript an der Stelle von `xdg-open`.
+- **Kommt später:** Knopf „Öffnen“ und der Hinweis beim ersten Mal (Schritt 5), Knopf „Link kopieren“ in der Zeile und „Auch Folge +1“ nach einem neuen Link (Schritt 6).
 
 **Abnahme:** Widget-Tests der vier Abläufe; Selbsttest deckt alle Kommandos ab.
 
@@ -328,7 +335,7 @@ Acht Schritte, jeder ein eigener Pull Request. Schritt 2 hat zwei, weil er sonst
 **Vor der ersten 0.x-Version auf GitHub:** Tags `v*` gegen Verschieben und Löschen schützen, unveränderliche Releases (Immutable Releases) einschalten. Releases entstehen deshalb als Entwurf und werden erst veröffentlicht, wenn alle Dateien dabei sind.
 
 ### Phase 5 – Daten
-JSON-Export/-Import, Einstellungen, endgültiges Entfernen, Datenübernahme aus der früheren Version (§2.5).
+JSON-Export/-Import, Einstellungen mit dem automatischen Leeren der Zwischenablage, endgültiges Entfernen, Datenübernahme aus der früheren Version (§2.5).
 
 **Abnahme:** Roundtrip-Test grün.
 

@@ -26,6 +26,7 @@ Im Projektordner, unter Windows und Linux gleich:
 | neuen Ordner `.test-artifacts/sample-600/` mit 600 erfundenen Titeln füllen, unter Windows danach damit starten | `dart run packages/core/tool/sample_data.dart 600`, `tools\start.cmd sample-600` |
 | App bauen | in `app/`: `flutter build windows` oder `linux` |
 | App bauen, prüfen und nach `dist/` packen. Öffnet kurz einige Fenster | `dart run tools/bin/package.dart` |
+| ebenso, prüft auch das geschützte Kopieren. Überschreibt die Zwischenablage und legt nur Text zurück, braucht unter Linux `xclip` | `dart run tools/bin/package.dart --clipboard` |
 | Portabilitätstest mit der gepackten App. Öffnet kurz einige Fenster, fragt unter Windows einmal nach Admin-Rechten | `dart run tools/bin/portability.dart` |
 | unter Windows einen Befehl in WSL ausführen, auf einer Kopie | `wsl -d Ubuntu-22.04 -- bash -l tools/wsl.sh <Befehl>` |
 
@@ -50,7 +51,7 @@ Nicht verhandelbar. Abweichen nur, wenn der Nutzer es ausdrücklich entscheidet.
 1. **Keine Inhalte im Protokoll, auf der Konsole und in Meldungen zu unerwarteten Fehlern** (SPEC §13): keine Titel, Tags, Notizen, Links, Suchbegriffe oder Dateinamen von Exporten. Das Protokoll ist anfangs aus und nimmt nur feste Ereigniscodes an. Kein `print`, kein `debugPrint`.
 2. **Kein Netzzugriff ohne ausdrückliche Zustimmung.** In 1.0 gibt es nur die Suche nach Updates und deren Download (SPEC §12.2). Keine Telemetrie, keine Absturzberichte, nichts im Hintergrund.
 3. **Einstellungen, Protokoll und eigene Caches liegen in der Datenbank**, nicht in losen Dateien. `bootstrap.json` enthält nur, was zum Entsperren nötig ist (SECURITY-CONCEPT §4.1).
-4. **Kopieren nur über die geschützte Funktion**, nie über `Clipboard.setData` (SECURITY-CONCEPT §4.3).
+4. **Kopieren nur über die geschützte Funktion** `copyProtected`, nie über `Clipboard.setData`. Textfelder nur als `EntryField` (SECURITY-CONCEPT §4.3).
 5. **Neutrale Namen:** Der Fenstertitel ist immer nur „MovieTracker“, Exporte heißen nach Datum und Uhrzeit.
 6. **Link kopieren ist der Normalfall**, Öffnen im Browser eine bewusste Aktion.
 

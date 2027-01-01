@@ -174,6 +174,7 @@ void main() {
         '3/27': march,
         '3.2027': march,
         '3 / 2027': march,
+        '3 27': march,
         '2027-03': march,
         '2027-3': march,
         'März 27': march,

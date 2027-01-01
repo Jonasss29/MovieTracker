@@ -1,6 +1,6 @@
 # MovieTracker – Umsetzungsplan
 
-> Stand: 2027-01-01 · Status: **Phase 3 ist abgeschlossen** (Grundgerüst, §6), als Nächstes kommt Phase 4. Phase 1 ist mit der Messung auf dem zweiten Gerät ganz abgeschlossen ([SPIKE-REPORT.md](SPIKE-REPORT.md))
+> Stand: 2027-01-01 · Status: **Phase 4 läuft** (Kernfunktionen, §6), Schritt 1 ist erledigt. Phase 3 ist abgeschlossen. Phase 1 ist mit der Messung auf dem zweiten Gerät ganz abgeschlossen ([SPIKE-REPORT.md](SPIKE-REPORT.md))
 > Grundlage: das ursprüngliche Projekt-Briefing (nur lokal, nicht Teil des Repos; Verweise wie „Briefing §6“ beziehen sich darauf). Dieser Plan hält fest, was in der Planungsphase zusätzlich entschieden wurde und in welcher Reihenfolge gebaut wird. Wo er vom Briefing abweicht, steht die Begründung dabei.
 > Sprache der Projektdokumente: Deutsch, Bezeichner englisch im Code-Format. Code, Kommentare, Commits: Englisch.
 
@@ -56,7 +56,7 @@ Briefing §11.3 baut Schicht für Schicht, Packaging kommt zuletzt. Neu: Zuerst 
 **Grund:** Datenordner-Ermittlung (`<exe>/../data`) und Pfad-Umleitung lassen sich nur im gepackten Layout echt prüfen.
 
 ### 2.2 Eine zentrale Stelle für alle Schreibzugriffe
-Die UI schreibt nie direkt in die DB. Jede Änderung läuft durch eine Schicht mit Kommandos (`updateProgress`, `setStatus`, `deleteItem`, …). Diese Schicht setzt `updated_at`, macht Soft-Deletes (auch für `media_tags`) und ist später der Anknüpfungspunkt für den Sync.
+Die UI schreibt nie direkt in die DB. Jede Änderung läuft durch eine Schicht mit Kommandos (`updateItem`, `setStatus`, `deleteItem`, …). Diese Schicht setzt `updated_at`, macht Soft-Deletes (auch für `media_tags`) und ist später der Anknüpfungspunkt für den Sync.
 **Grund:** Sync-Regeln aus Briefing §5 werden an einer Stelle erzwungen statt in jedem Screen.
 
 ### 2.3 Kern als reines Dart-Paket
@@ -232,7 +232,7 @@ Sechs Schritte, jeder ein eigener Pull Request:
 - **Process Monitor in der CI** kommt bei jedem Lauf frisch von Microsoft, weil es dort nur die neueste Version gibt und sie nicht weitergegeben werden darf. Gestartet wird er nur mit gültiger Signatur von Microsoft. Ist der Download gestört, ist die CI rot.
 
 **Datenbank im Kern** (`packages/core`):
-- **Zugang** nur über `MediaLibrary`. Jedes Kommando wird ganz oder gar nicht gespeichert und merkt sich, wie es sich zurücknehmen lässt. Bisher gibt es anlegen, Felder ändern, Status ändern und löschen. Stand, Durchgänge und Tags folgen in Phase 4 mit ihrer Oberfläche.
+- **Zugang** nur über `MediaLibrary`. Jedes Kommando wird ganz oder gar nicht gespeichert und merkt sich, wie es sich zurücknehmen lässt. In Phase 3 entstanden anlegen, Felder ändern, Status ändern und löschen, der Rest in Phase 4, Schritt 1.
 - **Anlegen und Umstellen** geschehen in einer Datei daneben. Sie ersetzt `movietracker.db` erst, wenn sie vollständig und geprüft ist. Bricht etwas ab, gilt die alte Datei. Vor dem Umstellen entsteht eine Sicherung.
 - **Fehler** kommen übersetzt aus dem Kern, denn SQLite zitiert in seinen Meldungen den Befehl samt Inhalten.
 - **Erzeugter Code:** `drift_dev` schreibt ihn, anders als die Texte aus den ARB-Dateien liegt er im Repo. Der erste Lauf dauert eine halbe bis anderthalb Minuten, und ohne ihn ließe sich nach dem Klonen nichts bauen.
@@ -273,6 +273,28 @@ Die Lints, die eine dieser Regeln sichern, lassen sich im Code nicht abschalten,
 
 ### Phase 4 – Kernfunktionen
 Hauptfenster nach freigegebenem Design, Liste mit „Fenster teilen“, Suche/Filter/Sortierung, Detail/Bearbeiten mit Validierung, Schnellaktionen, Durchgänge, Tags, Schnellerfassung, Tab „Demnächst“, Löschen + Rückgängig, geschütztes Kopieren.
+
+Acht Schritte, jeder ein eigener Pull Request:
+
+| | Schritt | Inhalt | Stand |
+|---|---|---|---|
+| 1 | Kern | Kommandos für Stand, nächsten Schritt, Durchgänge und Tags, Termine auswerten, Eingaben verstehen | erledigt |
+| 2 | Fenster und Liste, nur lesend | Design-Tokens, Himmel, Kopfzeile, Tabs, Sortierung, Filter, drei Fensterstufen, Fenstergröße und -position merken | offen |
+| 3 | Neuer Titel | Fenster mit allen Feldern, Hinweis unten mit „Rückgängig“ | offen |
+| 4 | Kopieren und Links öffnen | geschützte Zwischenablage und Browser, mit nativem Code für beide Systeme | offen |
+| 5 | Eintrag | Seitenleiste, Fenster teilen, Werte, Durchgänge, Tags | offen |
+| 6 | Schnellaktionen | „+1“, nächster Schritt, Ändern in der Zeile, Löschen, Tasten | offen |
+| 7 | Schnellsuche | Strg+K | offen |
+| 8 | „Demnächst“ und Abnahme | Tab, Abschnitt „Noch nicht erschienen“ in der Merkliste, Selbsttest über alle Kommandos, Widget-Tests der vier Abläufe | offen |
+
+- **Kern zuerst, abweichend von §2.1:** Die SPEC beschreibt die Kommandos genau genug, und die Schritte mit Oberfläche werden dadurch kleiner. Was nur das Lesen betrifft (Suche, Filter, Sortierung), entsteht weiter mit seiner Ansicht.
+- **Reihenfolge:** „Neuer Titel“ kommt früh, damit sich die App bald füllen lässt. Das geschützte Kopieren kommt vor dem Eintrag, weil es auch für markierten Text in Feldern gilt.
+- **Nicht in Phase 4:** Tags umbenennen, zusammenführen und löschen sowie das Menü in der Kopfzeile. Beides gehört zu den Einstellungen in Phase 5.
+
+**Kern** (`packages/core`):
+- **Zusammen rückgängig:** Ein Kommando kann sich an die Änderung davor hängen, wenn beide denselben Eintrag betreffen. Das braucht die Leiste nach „Fertig gesehen“ (SPEC.md §4.4).
+- **Eingaben:** `text_input.dart` versteht, was der Nutzer tippt. Ob ein Wert erlaubt ist, prüft weiter das Kommando. Monatsnamen, „heute“ und „morgen“ übergibt die App, denn im Kern stehen keine Texte.
+- **Tags** vergleicht Dart statt SQLite, weil SQLite Groß- und Kleinschreibung nur von A bis Z kennt.
 
 **Links öffnen:** Der Browser darf die Umleitung aus dem Runner nicht erben. Sonst könnte er unter Linux ein leeres Profil in `data/runtime/` anlegen.
 

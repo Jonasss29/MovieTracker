@@ -91,7 +91,8 @@ Zeitpunkte stehen in UTC. Datumsangaben ohne Uhrzeit meinen den Tag am Ort des N
 
 - Einen Termin haben nur Einträge mit „Merkliste“ und „Wartet auf Folgen“.
 - Bei „Gesehen“ ist `last_watched_on` immer das Datum des letzten Durchgangs und nicht einzeln änderbar. Verlässt der Eintrag „Gesehen“, bleiben die Durchgänge.
-- Ändert sich Staffel, Folge oder Position, wird `last_watched_on` heute. Ausgenommen sind eine Folge zurück und Einträge auf der Merkliste.
+- Ändert sich Staffel, Folge oder Position, wird `last_watched_on` heute. Ausgenommen sind eine Folge zurück sowie Einträge mit „Merkliste“ und „Gesehen“: Bei „Gesehen“ berichtigt eine neue Zahl nur den Stand.
+- Hat eine Serie noch keinen Stand und trägt der Nutzer nur die Staffel oder nur die Folge ein, ist das andere 1.
 - Die Position gehört zur Folge. Ändert sich Staffel oder Folge, wird sie geleert. Bei „Gesehen“ und „Wartet auf Folgen“ gibt es keine.
 - **Typ ändern:** Wird aus einer Serie ein Film, fallen Staffel und Folge weg. Aus „Wartet auf Folgen“ wird „Schaue ich“.
 
@@ -99,13 +100,13 @@ Zeitpunkte stehen in UTC. Datumsangaben ohne Uhrzeit meinen den Tag am Ort des N
 
 `viewings`: `id`, `media_id`, `completed_on` (Datum oder leer), `created_at`, `updated_at`, `deleted_at`.
 
-Durchgänge lassen sich bei jedem Status nachtragen, ändern und entfernen. Ein neuer steht zuerst auf heute, das Feld für das Datum ist gleich offen. „Ohne Datum“ ist möglich, ein Datum in der Zukunft nicht. Außerhalb von „Gesehen“ ändert ein nachgetragener Durchgang `last_watched_on` nicht.
+Durchgänge lassen sich bei jedem Status nachtragen, ändern und entfernen. Ein neuer steht zuerst auf heute, das Feld für das Datum ist gleich offen. „Ohne Datum“ ist möglich, ein Datum in der Zukunft nicht. Außerhalb von „Gesehen“ ändert ein nachgetragener Durchgang `last_watched_on` nicht. Bleibt bei „Gesehen“ kein Durchgang übrig, ändert sich der Status nicht, und `last_watched_on` ist leer.
 
 ### 2.4 Tags
 
 `tags`: `id`, `name`, `created_at`, `updated_at`, `deleted_at`. `media_tags`: `media_id`, `tag_id` und dieselben drei Zeitpunkte.
 
-- 1 bis 50 Zeichen, ohne Leerraum am Rand und ohne `#` am Anfang.
+- 1 bis 50 Zeichen, ohne Leerraum am Rand und ohne `#` am Anfang. Mehrfacher Leerraum wird zu einem Leerzeichen.
 - Groß- und Kleinschreibung unterscheidet keine Tags, auch nicht bei Umlauten. Die zuerst benutzte Schreibweise bleibt.
 - Tags, die kein Eintrag mehr hat, tauchen nur noch in der Tag-Verwaltung auf (§9.3).
 
@@ -113,7 +114,7 @@ Durchgänge lassen sich bei jedem Status nachtragen, ändern und entfernen. Ein 
 
 | Feld | Verstanden | Nicht verstanden |
 |---|---|---|
-| Position | `1:23:45`, `47:10` (Minuten und Sekunden), leer | `47`, `1:75:00` |
+| Position | `1:23:45`, `47:10` (Minuten und Sekunden, auch `90:00`), leer | `47`, `1:75:00` |
 | Note | `8`, `8,5`, `8.5`, leer. Mehr als eine Nachkommastelle wird gerundet | `11`, `gut` |
 | Jahr | vierstellig, leer | `87` |
 | Staffel, Folge | ganze Zahl ab 1 | `0`, `1.5` |
@@ -282,9 +283,9 @@ Ein Knopf im Eintrag und in der Zeile, dazu Strg+Enter:
 
 ### 4.4 Fertig gesehen
 
-Der Eintrag ist sofort „Gesehen“, mit einem Durchgang von heute. Eine Leiste unten bietet an, was freiwillig ist: Datum ändern, Note eintragen, bei Serien „Es kommen noch Folgen“. „Passt“ oder Esc schließt sie, „Rückgängig“ nimmt alles seit dem Klick auf einmal zurück. Dasselbe gilt, wenn man den Status von Hand auf „Gesehen“ stellt.
+Der Eintrag ist sofort „Gesehen“, mit einem Durchgang von heute. Eine Leiste unten bietet an, was freiwillig ist: Datum ändern, Note eintragen, bei Serien „Es kommen noch Folgen“. „Passt“ oder Esc schließt sie. „Rückgängig“ und Strg+Z nehmen den Abschluss und alles, was in der Leiste geändert wurde, auf einmal zurück. Dasselbe gilt, wenn man den Status von Hand auf „Gesehen“ stellt.
 
-**„Es kommen noch Folgen“** ersetzt „Gesehen“ durch „Wartet auf Folgen“, ohne Durchgang. Vorgeschlagen wird die nächste Staffel, wählbar ist auch die nächste Folge derselben Staffel. Der Termin kann gleich eingetragen werden. Eine schon eingetippte Note bleibt.
+**„Es kommen noch Folgen“** ersetzt „Gesehen“ durch „Wartet auf Folgen“, ohne Durchgang. Vorgeschlagen wird die nächste Staffel (ohne Stand Staffel 2), wählbar ist auch die nächste Folge derselben Staffel. Der Termin kann gleich eingetragen werden. Eine schon eingetippte Note bleibt.
 
 ### 4.5 Links
 

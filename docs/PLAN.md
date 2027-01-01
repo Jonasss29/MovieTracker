@@ -1,6 +1,6 @@
 # MovieTracker – Umsetzungsplan
 
-> Stand: 2026-12-31 · Status: **Phase 3 läuft** (Grundgerüst), Schritte 1 bis 5 von 6 sind erledigt (§6). Phase 1 ist mit der Messung auf dem zweiten Gerät ganz abgeschlossen ([SPIKE-REPORT.md](SPIKE-REPORT.md))
+> Stand: 2027-01-01 · Status: **Phase 3 ist abgeschlossen** (Grundgerüst, §6), als Nächstes kommt Phase 4. Phase 1 ist mit der Messung auf dem zweiten Gerät ganz abgeschlossen ([SPIKE-REPORT.md](SPIKE-REPORT.md))
 > Grundlage: das ursprüngliche Projekt-Briefing (nur lokal, nicht Teil des Repos; Verweise wie „Briefing §6“ beziehen sich darauf). Dieser Plan hält fest, was in der Planungsphase zusätzlich entschieden wurde und in welcher Reihenfolge gebaut wird. Wo er vom Briefing abweicht, steht die Begründung dabei.
 > Sprache der Projektdokumente: Deutsch, Bezeichner englisch im Code-Format. Code, Kommentare, Commits: Englisch.
 
@@ -216,12 +216,12 @@ Sechs Schritte, jeder ein eigener Pull Request:
 | 3 | Packen | zip und tar.gz, Selbsttest-Modus, Prüfung der Artefakte auf lokale Pfade | erledigt |
 | 4 | Portabilitätstests | Linux mit `bwrap` und `strace`, Windows mit Process Monitor, lokal und in der CI | erledigt |
 | 5 | Datenbank im Kern | Schema, Migrationen, Kommandos, öffnen mit und ohne Schlüssel, Einhüllen. Zwei Pull Requests: erst Datenbank und Kommandos, dann die Verschlüsselung | erledigt |
-| 6 | Erster Durchstich | einen Eintrag anlegen und anzeigen, im gepackten Stand. Dazu die Schrift, die Tests mit der Pseudo-Sprache und die Umleitung für OpenSSL (§8) | offen |
+| 6 | Erster Durchstich | einen Eintrag anlegen und anzeigen, im gepackten Stand. Dazu die Schrift, die Tests mit der Pseudo-Sprache und die Umleitung für OpenSSL | erledigt |
 
 **Packen** (`dart run tools/bin/package.dart`): baut die App, prüft sie, packt sie mit dem `tar` des Systems und startet sie aus dem fertigen Archiv. Erst wenn alles stimmt, liegt es in `dist/`. Im Archiv steckt der Ordner `MovieTracker/` mit `app-windows/` bzw. `app-linux/`, die Lizenz liegt darin. Geprüft wird:
-- **Lokale Pfade:** Alle Dateien werden nach Pfaden des Rechners durchsucht, der gebaut hat. Persönliche Daten kennt der Rechner der CI nicht, und aus dem Repo halten sie die Hooks fern. Ausgenommen sind Pfade, die schon in den fertigen Bibliotheken von Flutter, SQLCipher und Microsoft stehen. Sie stammen von deren Build-Servern. `libsodium.dll` entsteht dagegen auf dem Rechner, der baut, und nennt dessen Ordner. Beim Packen wird dieser Pfad überschrieben.
+- **Lokale Pfade:** Alle Dateien werden nach Pfaden des Rechners durchsucht, der gebaut hat. Persönliche Daten kennt der Rechner der CI nicht, und aus dem Repo halten sie die Hooks fern. Ausgenommen sind Pfade, die schon in den fertigen Bibliotheken von Flutter, SQLCipher und Microsoft stehen. Sie stammen von deren Build-Servern. Dazu eine Stelle in der Schriftdatei, die nur zufällig wie ein Pfad aussieht. `libsodium.dll` entsteht dagegen auf dem Rechner, der baut, und nennt dessen Ordner. Beim Packen wird dieser Pfad überschrieben.
 - **VC++-Laufzeit:** Sie fehlt auf manchen Windows-Rechnern und steckt deshalb in der `.exe`. Braucht eine Datei sie trotzdem, muss sie im Paket liegen. Das gilt für `vcruntime140.dll`, die `libsodium.dll` braucht.
-- **Start:** normal, mit eigenem, ungültigem und nicht beschreibbarem Datenordner, mit einem Ordner voller Daten, als zweite App und nach einem Absturz. Damit ist auch der Runner getestet. Bis auf den laufenden ersten Start benutzt das den Selbsttest (SPEC.md §12.1).
+- **Start:** mit eigenem, ungültigem und nicht beschreibbarem Datenordner, mit einem Ordner voller Daten, mit unpassenden Einstellungen für OpenSSL, normal, als zweite App und nach einem Absturz. Damit ist auch der Runner getestet. Normal und nach einem Absturz startet die App wie beim Nutzer, alles andere prüft der Selbsttest (SPEC.md §12.1). Unter Windows schließt die Prüfung am Ende das Fenster, unter Linux fehlt dafür ein Werkzeug.
 
 **Portabilitätstest** (`dart run tools/bin/portability.dart`): entpackt das Archiv aus `dist/` und spielt alle Startfälle von oben noch einmal durch, diesmal unter Beobachtung. Die App darf nur ihren Datenordner ändern, auch nicht `app-windows/` oder `app-linux/`, und das Netz nicht benutzen.
 - **Linux:** `strace` zeichnet jeden Zugriff auf. In einem zweiten Durchgang macht `bwrap` alles außer den Datenordnern schreibgeschützt, und die App muss trotzdem laufen.
@@ -242,6 +242,13 @@ Sechs Schritte, jeder ein eigener Pull Request:
 - **Umstellungen** (`encrypt`, `decrypt`, `encryptAgain`, `changePassword`, `changeRecoveryKey`) laufen mit geöffneter Bibliothek. Andere Kommandos warten so lange, Rückgängig funktioniert danach weiter. Scheitert eine Umstellung, bleiben die alten Daten offen.
 - **Argon2id, Entsperren und Umschreiben** laufen in eigenen Isolates, damit das Fenster bedienbar bleibt. Der Schlüssel wandert dabei nur im nativen Speicher weiter.
 - **Bauen:** `sodium` übersetzt libsodium beim ersten Bau und braucht dafür unter Linux einen C-Compiler und `make`.
+
+**Erster Durchstich** (`app/`):
+- **Start:** sperrt den Datenordner, legt die Datenbank an oder öffnet sie und zeigt sie an. Gefragt wird noch nicht, die Daten sind also unverschlüsselt (§2.6). Die Fehler aus SPEC.md §13.1 haben eine Meldung, nur „zu wenig Arbeitsspeicher“ nicht, weil das erst beim Entsperren vorkommt. „Sicherung einsetzen“, „Neu beginnen“ und das Entsperren folgen in Phase 6, „Nach Updates suchen“ in Phase 7.
+- **Ansicht:** ein Feld für den Titel, Film oder Serie, eine schlichte Liste. Sie ist als vorläufig gekennzeichnet und wird in Phase 4 durch das Hauptfenster ersetzt.
+- **Liste:** `MediaLibrary.watchItems` schickt sie nach jeder Änderung neu. Mit den Streams von drift ginge das nicht, weil sie enden, wenn eine Umstellung der Verschlüsselung die Datenbank austauscht.
+- **Schrift:** Figtree 2.002 von [Google Fonts](https://github.com/google/fonts/tree/main/ofl/figtree), eine Datei für alle Stärken, mit Lizenztext. Flutter lädt am Desktop kein WOFF2. Die Symbolschrift von Flutter ist nicht dabei, denn Symbole sind selbst gezeichnet ([design/DESIGN.md](design/DESIGN.md) §3).
+- **Pseudo-Sprache:** Die Tests zeigen jede Ansicht und jede Meldung verfremdet und verlängert, auch im kleinsten Fenster mit 200 % Textgröße. Neue Texte kommen von selbst dazu, neue Ansichten nicht.
 
 **Einen Stand vor dem Merge ausprobieren:** Die CI hängt das Archiv für 3 Tage an den Lauf des Pull Requests. Das Repo ist öffentlich, angemeldete GitHub-Nutzer können es laden. Deshalb geschieht das erst nach der Prüfung auf lokale Pfade.
 
@@ -334,9 +341,8 @@ Ideen nach 1.0, noch nicht entschieden:
 
 - Eigenes Symbol statt des Flutter-Symbols → vor der ersten 0.x-Version
 - Aussehen des Fehlerbildschirms beim Start → zusammen mit dem Sperrbildschirm, vor Phase 6
-- Beenden aus der App: `ServicesBinding.exitApplication` stürzt unter Windows beim Schließen des Fensters ab (Flutter 3.47.8, gemessen). Der Fehlerbildschirm beendet deshalb direkt den Prozess. Für das Update, das die App mit geöffneter Datenbank beendet, braucht es einen sauberen Weg → vor Phase 7
+- Beenden aus der App: `ServicesBinding.exitApplication` stürzt unter Windows beim Schließen des Fensters ab (Flutter 3.47.8, gemessen). Der Fehlerbildschirm beendet deshalb direkt den Prozess. Schließt der Nutzer das Fenster, geht es: Die App schließt vorher die Datenbank und endet ohne Fehler (unter Windows und Linux geprüft). Für das Update, das die App mit geöffneter Datenbank beendet, braucht es einen sauberen Weg → vor Phase 7
 - Weitere Pakete → jedes einzeln zur Freigabe (`CLAUDE.md`, Harte Regeln). Freigegeben sind `sqlite3`, `drift` und `sodium` (SPIKE-REPORT.md §6), dazu `intl` für die App sowie `flutter_lints`, `test`, `drift_dev` und `build_runner` nur für die Entwicklung. `test` bleibt bei 1.31.1 und `build_runner` bei 2.16.1, neuere Versionen passen nicht zu Flutter 3.47.8
-- OpenSSL in der fertigen SQLCipher-Bibliothek liest beim ersten Verschlüsseln eine Konfigurationsdatei. Der Ort ist fest eingebaut und liegt außerhalb des App-Ordners (unter Linux gemessen), die Variable `OPENSSL_CONF` des Rechners gilt ebenfalls (unter Windows gemessen). Eine unpassende Datei verhindert das Verschlüsseln, und über sie ließe sich vermutlich fremder Code laden (nicht ausprobiert). Entschieden: Der Runner leitet `OPENSSL_CONF` und `OPENSSL_MODULES` in den Datenordner um → Phase 3, Schritt 6
 - Anzeige der Bewertung (0,1er / 0,5er / Sterne) → nach ersten Erfahrungen mit der App
 - Ob wenige Bildvergleiche (6–8 Bilder, nur auf einem System in der CI) vor ungewollten Änderungen am Aussehen warnen → Phase 4
 - Ab welcher Version Updates keine Daten mehr verlieren dürfen, und ob Datenbanken veröffentlichter Versionen als Testdaten aufgehoben werden → vor der ersten 0.x-Version. Bis dahin bleibt das Format bei Nummer 1 und darf sich ohne Umstellung ändern, Testdaten können dabei unbrauchbar werden

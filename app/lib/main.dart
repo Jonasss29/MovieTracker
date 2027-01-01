@@ -2,8 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:movietracker/app.dart';
+import 'package:movietracker/start/open_library.dart';
 import 'package:movietracker/start/self_test.dart';
-import 'package:movietracker_core/movietracker_core.dart';
 
 /// The runner passes the data folder as first argument and hands on
 /// `--self-test`, see `main.cpp` and `my_application.cc`.
@@ -14,7 +14,7 @@ Future<void> main(List<String> args) async {
   }
   runApp(
     MovieTrackerApp(
-      openDataFolder: () => DataFolder.open(dataDir),
+      openLibrary: () => openLibrary(dataDir),
       // ServicesBinding.exitApplication crashes on Windows (Flutter 3.47.8).
       quit: () => exit(0),
     ),

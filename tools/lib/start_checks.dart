@@ -6,14 +6,21 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:movietracker_tools/clipboard_check.dart';
+
 /// Exit codes of `--self-test`, see `app/lib/start/self_test.dart`.
 const _passed = 0;
+const _unexpectedError = 1;
 const _invalidPath = 10;
 const _notWritable = 11;
 const _inUse = 12;
 const _holdsData = 13;
 
 const _timeLimit = Duration(seconds: 60);
+
+/// Whether nobody uses this computer, so that the checks may overwrite the
+/// clipboard and open the browser.
+final bool isInCi = Platform.environment['CI'] == 'true';
 
 class StartCheckFailed implements Exception {}
 
@@ -40,11 +47,13 @@ String executableIn(Directory root) => _join(
 /// because the others would only wait for their time limit.
 ///
 /// [launcher] is a command that starts the app, for example to watch it, and
-/// [label] tells apart checks that run at the same time.
+/// [label] tells apart checks that run at the same time. Only one of them can
+/// use the [clipboard], which overwrites what is there.
 Future<void> checkStarts(
   Directory root, {
   List<String> launcher = const [],
   String label = '',
+  bool clipboard = false,
 }) async {
   final command = [...launcher, executableIn(root)];
   final folders = dataFolders(root);
@@ -60,12 +69,13 @@ Future<void> checkStarts(
   Future<void> selfTest(
     String name,
     int expected, {
+    String what = '--self-test',
     List<String> options = const [],
     Map<String, String> environment = const {},
   }) async {
     final process = await Process.start(
       command.first,
-      [...command.skip(1), '--self-test', ...options],
+      [...command.skip(1), what, ...options],
       workingDirectory: temp.path,
       environment: environment,
     );
@@ -144,6 +154,63 @@ Future<void> checkStarts(
     },
   );
 
+  if (clipboard) {
+    final (:passed, :details) = await checkClipboard(
+      command,
+      dataDir: folders.own,
+    );
+    report('copying is protected: $details', passed ? null : details);
+  }
+
+  if (Platform.isLinux) {
+    // Takes the place of the program that opens links.
+    final opener = File(_join(folders.used, 'xdg-open'));
+    final seen = File(_join(folders.used, 'seen'));
+    for (final (name, exitCode, expected) in [
+      ('opening a link', 0, _passed),
+      ('a link that does not open', 3, _unexpectedError),
+    ]) {
+      opener.writeAsStringSync(
+        '#!/bin/sh\n{ echo "\$1"; env; } > "${seen.path}"\nexit $exitCode\n',
+      );
+      Process.runSync('chmod', ['+x', opener.path]);
+      await selfTest(
+        name,
+        expected,
+        what: '--self-test=$_link',
+        options: ['--data-dir', folders.own],
+        environment: {
+          'PATH': '${folders.used}:${Platform.environment['PATH']}',
+        },
+      );
+    }
+    final [link, ...variables] = seen.readAsLinesSync();
+    report('the browser gets the link', link == _link ? null : 'it got $link');
+    final redirected = variables.where((line) => line.contains(folders.own));
+    report(
+      'the browser keeps its own folders',
+      redirected.isEmpty ? null : redirected.join(', '),
+    );
+  } else if (isInCi) {
+    // A real browser, because the Explorer starts it.
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final visit = server.first;
+    await selfTest(
+      'opening a link',
+      _passed,
+      what: '--self-test=http://127.0.0.1:${server.port}/',
+      options: ['--data-dir', folders.own],
+    );
+    final hasOpened = await visit
+        .then((request) async {
+          await request.response.close();
+          return true;
+        })
+        .timeout(_timeLimit, onTimeout: () => false);
+    report('the browser opens the link', hasOpened ? null : 'nobody came');
+    await server.close(force: true);
+  }
+
   await selfTest('normal start', _passed);
   report(
     'data next to the app',
@@ -217,6 +284,8 @@ Future<void> checkStarts(
     );
   });
 }
+
+const _link = r'https://example.org/watch?v=1&t=$HOME;%20#"top"';
 
 /// Demands a module that does not exist.
 const _foreignOpenSslSettings = '''

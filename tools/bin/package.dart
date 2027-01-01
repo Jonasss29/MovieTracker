@@ -3,6 +3,10 @@
 ///
 /// The archive lands in `dist/`, but only if it contains no local paths and
 /// the app starts from it. That needs a display and opens a few windows.
+///
+/// With `--clipboard`, it also checks that copying is protected, as it always
+/// does in the CI. That overwrites the clipboard and only puts text back. Linux
+/// needs `xclip` for it.
 library;
 
 import 'dart:io';
@@ -12,7 +16,7 @@ import 'package:movietracker_tools/package_content.dart';
 import 'package:movietracker_tools/project.dart';
 import 'package:movietracker_tools/start_checks.dart';
 
-Future<void> main() async {
+Future<void> main(List<String> options) async {
   if (packedApp.existsSync()) packedApp.deleteSync();
 
   // Flutter leaves files of earlier builds in its output.
@@ -63,7 +67,10 @@ Future<void> main() async {
     ..createSync();
   unpack(archive, unpacked);
   try {
-    await checkStarts(Directory.fromUri(unpacked.uri.resolve('MovieTracker')));
+    await checkStarts(
+      Directory.fromUri(unpacked.uri.resolve('MovieTracker')),
+      clipboard: isInCi || options.contains('--clipboard'),
+    );
   } on StartCheckFailed {
     exit(1);
   }

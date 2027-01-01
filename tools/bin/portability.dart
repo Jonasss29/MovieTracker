@@ -52,6 +52,7 @@ Future<void> _watchOnLinux(Directory work) async {
     app,
     launcher: strace('${logs.path}/app'),
     label: 'strace: ',
+    clipboard: isInCi,
   );
 
   // strace may need a moment longer than the app.
@@ -138,7 +139,7 @@ Future<void> _watchOnWindows(Directory work) async {
     try {
       // Before and after, so that nothing in between can be missing.
       await _changeForbiddenThings(controls.first);
-      await checkStarts(app);
+      await checkStarts(app, clipboard: isInCi);
       await _changeForbiddenThings(controls.last);
     } finally {
       file('stop').createSync();

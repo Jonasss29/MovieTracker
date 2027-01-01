@@ -18,11 +18,12 @@ Ob zusätzlich wenige Bildvergleiche in der CI vor ungewollten Änderungen warne
 **Hier weicht die App vom Entwurf ab:**
 - **Titelleiste:** Der Entwurf zeichnet eine eigene, die App nutzt die eingefärbte Leiste des Systems (§3).
 - **Schmales Fenster mit großer Schrift:** Ab 150 % dürfen Titel über zwei Zeilen gehen, und alle Zeilen sind dafür hoch genug. Der Entwurf kürzt die Titel.
-- **Gedämpfte Schrift** in der gewählten Zeile und in der Zeile unter dem Zeiger ist heller als im Entwurf, damit sie überall lesbar ist (`selectedDim`).
+- **Gedämpfte Schrift** in der gewählten Zeile, in der Zeile unter dem Zeiger und im Eintrag ist heller als im Entwurf, damit sie überall lesbar ist (`selectedDim`).
 - **„Wartet auf“** ist ausgeschrieben, „Staffel 4, Folge 6“ statt „S4 F6“.
 - **„Neuer Titel“** liegt in der App auf Strg+N. Im Entwurf ist es Strg+E, weil der Browser Strg+N belegt.
 - **„Gesehen am“** ist ein Textfeld wie der Termin, mit Erklärung darunter. Der Entwurf nutzt den Kalender des Browsers.
 - **Hinweis unten:** Ist „Neuer Titel“ im schmalen Fenster offen, steht er über dessen Knöpfen statt darauf. In breiteren Fenstern bleibt unter „Neuer Titel“ immer Platz für ihn. Tasten nennt er nur, wo sie gerade wirken, und nicht im schmalen Fenster.
+- **Eintrag über der Liste:** Er ist undurchsichtig. Im Entwurf scheint die Liste verschwommen durch, das kostet viel Rechenleistung.
 - **Cover** sind im Entwurf nur Platzhalter. Für die App werden sie vor Phase 7 neu entworfen.
 
 ## 2. Entscheidungen
@@ -63,7 +64,10 @@ Ob zusätzlich wenige Bildvergleiche in der CI vor ungewollten Änderungen warne
 | mittel | 640 | 600 |
 | schmal | darunter | darunter |
 
-- Bei größerer Textgröße gelten die Stufen für die Breite geteilt durch die Textgröße: Bei 200 % verhält sich ein Fenster mit 1200 wie eines mit 600.
+- **Der Eintrag** steht bei geteiltem Fenster rechts neben Kopfzeile, Tabs und Liste. Sonst liegt er unterhalb der Tabs rechts über der Liste, im schmalen Fenster füllt er alles.
+- **Teilen lässt sich das Fenster ab 812.** Dann bleiben der Liste 400, so viel wie im kleinsten Fenster. Darunter fehlt der Knopf. Ist die Tabelle neben dem Eintrag schmal, steht der Knopf unter den Tabs neben der Auswahlliste zum Sortieren.
+- Ist die Kopfzeile schmaler als 700, zeigt „Neu“ nur das Plus.
+- Bei größerer Textgröße gelten alle diese Breiten für die Breite geteilt durch die Textgröße: Bei 200 % verhält sich ein Fenster mit 1200 wie eines mit 600.
 - Im schmalen Fenster steht der Titel allein in der ersten Zeile, Stand, Jahr und Notiz darunter. Tag-Filter, Favoriten und die Auswahlliste zum Sortieren stehen dort unter den Tabs.
 - Alle Zeilen einer Liste sind gleich hoch. So findet die App jede Stelle sofort, auch bei Tausenden Einträgen.
 - Wird das Fenster breiter oder schmaler, bleibt die oberste Zeile dieselbe.
@@ -125,6 +129,7 @@ Diese Maße sind in jedem Design gleich und stehen im Code dort, wo sie gebrauch
 | Tag im Feld „Tags“ | 26 | 36 |
 | Knöpfe in „Neuer Titel“ | 38 | 38 |
 | Seitenleiste, Breite | 400 | ganzes Fenster |
+| Seitenleiste, Abstand zum Rand des Fensters | 12 | – |
 | „Neuer Titel“, Breite | 520 | ganzes Fenster |
 | Suchfeld, Breite im breiten Fenster | 370 | – |
 

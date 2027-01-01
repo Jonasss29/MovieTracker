@@ -275,7 +275,7 @@ Die Lints, die eine dieser Regeln sichern, lassen sich im Code nicht abschalten,
 ### Phase 4 – Kernfunktionen
 Hauptfenster nach freigegebenem Design, Liste mit „Fenster teilen“, Suche/Filter/Sortierung, Detail/Bearbeiten mit Validierung, Schnellaktionen, Durchgänge, Tags, Schnellerfassung, Tab „Demnächst“, Löschen + Rückgängig, geschütztes Kopieren.
 
-Acht Schritte, jeder ein eigener Pull Request. Schritt 2 hat zwei, weil er sonst zu groß wäre:
+Acht Schritte, jeder ein eigener Pull Request. Die Schritte 2 und 5 haben zwei, weil sie sonst zu groß wären:
 
 | | Schritt | Inhalt | Stand |
 |---|---|---|---|
@@ -284,7 +284,8 @@ Acht Schritte, jeder ein eigener Pull Request. Schritt 2 hat zwei, weil er sonst
 | 2b | Liste, nur lesend | Spalten, Sortierung, Filter nach Tag und Favoriten, Auswahl | erledigt |
 | 3 | Neuer Titel | Fenster mit allen Feldern, Hinweis unten mit „Rückgängig“ | erledigt |
 | 4 | Kopieren und Links öffnen | geschützte Zwischenablage, Strg+C und Strg+V, nativer Code für beide Systeme, auch für den Browser | erledigt |
-| 5 | Eintrag | Seitenleiste, Fenster teilen, Werte, Durchgänge, Tags, Knopf „Öffnen“ beim Link mit dem Hinweis beim ersten Mal | offen |
+| 5a | Eintrag lesen | Seitenleiste mit allen Werten, Fenster teilen, Knöpfe für den Link, „Öffnen“ mit dem Hinweis beim ersten Mal | erledigt |
+| 5b | Eintrag ändern | jeder Wert an Ort und Stelle, Favorit, Tags, Durchgänge, Kasten „Neu erschienen“ | offen |
 | 6 | Schnellaktionen | „+1“, nächster Schritt, Ändern in der Zeile, Löschen, Tasten | offen |
 | 7 | Schnellsuche | Strg+K | offen |
 | 8 | „Demnächst“ und Abnahme | Tab, Abschnitt „Noch nicht erschienen“ in der Merkliste, Selbsttest über alle Kommandos, Widget-Tests der vier Abläufe | offen |
@@ -302,7 +303,7 @@ Acht Schritte, jeder ein eigener Pull Request. Schritt 2 hat zwei, weil er sonst
 - **Erscheinen:** Größe und Position liegen in der Datenbank. Deshalb wartet das erste Bild, bis sie offen ist, höchstens aber eine Sekunde. Danach erscheint das Fenster in der normalen Größe. Lässt sich die Größe nicht lesen oder speichern, startet und endet die App trotzdem.
 - **Runner:** Ein eigener Kanal `movietracker/window` je System (`window_channel`) setzt das Fenster, färbt die Titelleiste und liest unter Windows die Einstellung für weniger Bewegung. Der Selbsttest ändert die Größe und liest sie zurück.
 - **Himmel:** wird beim Start einmal in einem eigenen Isolate berechnet und dann nur gestreckt ([design/DESIGN.md](design/DESIGN.md) §7).
-- **Was noch nichts tut, fehlt:** Suchfeld, „Fenster teilen“, Menü und „Demnächst“ kommen mit ihrem Schritt. Ihr Platz in der Kopfzeile bleibt frei, damit dann nichts springt.
+- **Was noch nichts tut, fehlt:** Suchfeld, Menü und „Demnächst“ kommen mit ihrem Schritt. Ihr Platz in der Kopfzeile bleibt frei, damit dann nichts springt.
 - **Testdaten:** `packages/core/tool/sample_data.dart` füllt einen neuen Ordner unter `.test-artifacts/` mit erfundenen Titeln. Das Skript öffnet nie vorhandene Daten.
 
 **Liste** (`packages/core`, `app/`):
@@ -315,9 +316,8 @@ Acht Schritte, jeder ein eigener Pull Request. Schritt 2 hat zwei, weil er sonst
 - **Kein eigener Bildschirm (Route),** sondern eine Schicht im Hauptfenster. Nur so liegt der Hinweis unten auch nach Strg+Enter darüber. Die Liste darunter bekommt solange weder Tasten noch Vorleseprogramme.
 - **Ein Formular hält alle Eingaben,** auch die, die der gewählte Status gerade nicht zeigt. Geprüft wird mit denselben Regeln wie beim Speichern, sie liegen im Kern.
 - **Entwurf:** steht in `settings`, mit jedem Datum auch der Tag, an dem es getippt wurde. Sonst wäre „gestern“ beim nächsten Start ein anderer Tag. Gesichert wird er beim Beenden und immer, wenn das Fenster den Fokus verliert. Windows beendet die App beim Herunterfahren, ohne sie zu fragen.
-- **Felder:** `EntryField` ist der Baustein für alle Textfelder. Schritt 5 nutzt ihn im Eintrag weiter, ebenso das Feld für vergangene Tage.
-- **Bis Schritt 5** nennt „Gibt es schon“ den vorhandenen Eintrag nur, ohne „Öffnen“.
-- **Kommt später:** Öffnen mit Klick oder Enter (Schritt 5), Ändern in der Zeile und die Knöpfe (Schritt 6), die Marke „neu“ und „in 3 Wochen“ (Schritt 8).
+- **Felder:** `EntryField` ist der Baustein für alle Textfelder. Schritt 5b nutzt ihn im Eintrag weiter, ebenso das Feld für vergangene Tage.
+- **Kommt später:** Ändern in der Zeile und die Knöpfe (Schritt 6), die Marke „neu“ und „in 3 Wochen“ (Schritt 8).
 
 **Kopieren und Links öffnen** (`app/lib/desktop/`, `desktop_channel` in beiden Runnern):
 - **Eine Stelle für die Zwischenablage:** Nur `clipboard.dart` darf sie benutzen, und Textfelder gibt es nur als `EntryField`. Beides prüft `rules`.
@@ -326,7 +326,13 @@ Acht Schritte, jeder ein eigener Pull Request. Schritt 2 hat zwei, weil er sonst
 - **Browser:** Er darf die Umleitung aus dem Runner nicht erben, sonst landen seine Dateien in `data/runtime/`, unter Linux sogar ein leeres Profil. Unter Windows öffnet deshalb der Explorer den Link. Unter Linux startet die App `xdg-open` mit den Umgebungsvariablen, die sie selbst beim Start bekommen hat. Nur so findet es auch den Browser, den der Nutzer eingestellt hat.
 - **Ohne Explorer** (andere Oberfläche unter Windows) lässt sich kein Link öffnen. Dann kommt die Meldung aus SPEC.md §13.2.
 - **Prüfen:** `--self-test=clipboard` und `--self-test=<Link>` (SPEC.md §12.1). In der CI laufen beide immer. Auf einem Rechner, an dem jemand arbeitet, prüft `package.dart` das Kopieren nur mit `--clipboard` und öffnet unter Windows nie den Browser. Unter Linux steht ein Skript an der Stelle von `xdg-open`.
-- **Kommt später:** Knopf „Öffnen“ und der Hinweis beim ersten Mal (Schritt 5), Knopf „Link kopieren“ in der Zeile und „Auch Folge +1“ nach einem neuen Link (Schritt 6).
+- **Kommt später:** Knopf „Link kopieren“ in der Zeile und „Auch Folge +1“ nach einem neuen Link (Schritt 6).
+
+**Eintrag** (`app/lib/item_sheet/`):
+- **Drei Plätze, ein Widget:** neben der Liste, über ihr und statt ihr. Welcher gilt, entscheidet die Breite des Fensters zusammen mit „Fenster teilen“ (`window_size.dart`). Die Liste bleibt dabei an derselben Stelle im Baum der Widgets und behält so ihre Position.
+- **Wie die Liste aussieht,** hängt nur von dem Platz ab, der ihr neben dem Eintrag bleibt, nicht vom Fenster.
+- **Ausgewählt und offen sind zweierlei.** Nur ein offener Eintrag darf außerhalb des Tabs liegen, etwa nach „Öffnen“ bei „Gibt es schon“. Beim Schließen geht die Auswahl dorthin zurück, wo sie war.
+- **Bis Schritt 5b** zeigt der Eintrag nur, was bekannt ist. Leere Werte erscheinen erst, wenn man sie anklicken und ausfüllen kann.
 
 **Abnahme:** Widget-Tests der vier Abläufe; Selbsttest deckt alle Kommandos ab.
 
@@ -392,7 +398,7 @@ Ideen nach 1.0, noch nicht entschieden:
 ## 8. Noch offen (wird in späteren Phasen geklärt)
 
 - Eigenes Symbol statt des Flutter-Symbols → vor der ersten 0.x-Version
-- Kontrast: Ganz unten rechts im Fenster, wo der Lichtschein liegt, fehlen zwei Stellen noch die 4,5 : 1. Gedämpfte Schrift auf einer Fläche in der Seitenleiste erreicht in Blaue Stunde 3,8 und in Violette Stunde 3,7 → mit Schritt 5 der Phase 4. Fehler und Aktionen in der gewählten Zeile erreichen in beiden rund 4,0 → mit Schritt 6, wenn man in der Zeile ändern kann
+- Kontrast: Ganz unten rechts im Fenster, wo der Lichtschein liegt, fehlen zwei Stellen noch die 4,5 : 1. Auf einer Fläche im Kasten des Eintrags erreichen Platzhalter in Feldern 3,6 bis 3,8 und Fehler 4,0 bis 4,1 → mit Schritt 5b der Phase 4, wenn dort Felder stehen. Fehler und Aktionen in der gewählten Zeile erreichen in beiden Designs rund 4,0 → mit Schritt 6, wenn man in der Zeile ändern kann
 - Start: Auf dem PC vergehen unter Windows 1,9 s, bis das Fenster erscheint. 1,7 s davon liegen vor dem ersten Code der App, auch schon vor Phase 4 (gemessen am 2027-01-01, Release-Build). Die Ursache ist nicht untersucht → vor 1.0, vorher auf dem Laptop vergleichen
 - Lange Links: Erlaubt sind 4.096 Zeichen. Ob Windows so lange Links an den Browser weitergibt, ist nicht geprüft, ab etwa 2.000 könnte es scheitern → mit Schritt 5 der Phase 4, zusammen mit dem Knopf „Öffnen“
 - Kopieren und Links öffnen auf echten Linux-Desktops, bisher nur in WSL geprüft: in virtuellen Maschinen mit Mint (X11) und mit Fedora KDE (Wayland und der Zwischenablage-Manager Klipper, der den Link nicht behalten darf). Die gemeinsame Zwischenablage mit Windows muss dabei aus sein, sonst landet der Link dort → vor 1.0

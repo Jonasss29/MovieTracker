@@ -14,7 +14,10 @@ enum Glyph {
   series(['R 3 7 18 12 2', 'm8.5 3 3.5 4 3.5-4']),
   plus(['M12 5v14M5 12h14']),
   down(['m6 9.5 6 6 6-6']),
-  check(['m5 12.5 4.5 4.5L19 7.5']);
+  check(['m5 12.5 4.5 4.5L19 7.5']),
+  star([
+    'm12 3.8 2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z',
+  ]);
 
   const Glyph(this._shapes);
 
@@ -31,28 +34,37 @@ enum Glyph {
 /// Shows a symbol. Says nothing to screen readers, so what it stands for has to
 /// be a label of the widget around it.
 class GlyphView extends StatelessWidget {
-  const GlyphView(this.glyph, {required this.color, this.size = 18, super.key});
+  const GlyphView(
+    this.glyph, {
+    required this.color,
+    this.size = 18,
+    this.isFilled = false,
+    super.key,
+  });
 
   final Glyph glyph;
   final Color color;
   final double size;
+  final bool isFilled;
 
   @override
   Widget build(BuildContext context) => CustomPaint(
     size: Size.square(size * symbolScaleOf(context)),
-    painter: _GlyphPainter(glyph, color),
+    painter: _GlyphPainter(glyph, color, isFilled: isFilled),
   );
 }
 
 class _GlyphPainter extends CustomPainter {
-  const _GlyphPainter(this.glyph, this.color);
+  const _GlyphPainter(this.glyph, this.color, {required this.isFilled});
 
   final Glyph glyph;
   final Color color;
+  final bool isFilled;
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.width / 24);
+    if (isFilled) canvas.drawPath(glyph.path, Paint()..color = color);
     canvas.drawPath(
       glyph.path,
       Paint()
@@ -66,7 +78,7 @@ class _GlyphPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_GlyphPainter old) =>
-      old.glyph != glyph || old.color != color;
+      old.glyph != glyph || old.color != color || old.isFilled != isFilled;
 }
 
 final _token = RegExp(r'[A-Za-z]|-?(?:\d*\.\d+|\d+)');
@@ -100,6 +112,8 @@ Path _parse(String shape) {
       case 'V' || 'v':
         pen = Offset(pen.dx, from.dy + next());
         path.lineTo(pen.dx, pen.dy);
+      case 'Z' || 'z':
+        path.close();
       default:
         throw ArgumentError('Unknown command');
     }

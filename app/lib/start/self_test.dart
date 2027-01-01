@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:movietracker/app.dart';
+import 'package:movietracker/start/open_library.dart';
 import 'package:movietracker_core/movietracker_core.dart';
 
 /// What a start with `--self-test` found out (SPEC.md §12.1). Only the exit
@@ -22,14 +24,16 @@ enum SelfTestResult {
   final int exitCode;
 }
 
-/// Starts the app as usual and completes as soon as its window shows something
-/// or anything goes wrong. Never completes if no window appears, so the caller
-/// has to set a time limit.
+/// Starts the app as usual, but with a library of its own in the folder for
+/// temporary files, and completes as soon as everything has worked or anything
+/// goes wrong. Never completes if no window appears, so the caller has to set
+/// a time limit.
 Future<SelfTestResult> runSelfTest(
   String dataDir, {
-  DataFolder Function(String path) open = DataFolder.open,
+  Future<MediaLibrary> Function(String path) open = openLibrary,
 }) async {
   try {
+    if (DataFolder.isInUse(dataDir)) return SelfTestResult.inUse;
     if (DataFolder.holdsData(dataDir)) return SelfTestResult.holdsData;
   } on FileSystemException {
     return SelfTestResult.unexpectedError;
@@ -46,14 +50,20 @@ Future<SelfTestResult> runSelfTest(
     finish(SelfTestResult.unexpectedError);
     return true;
   };
-  unawaited(
-    _windowIsVisible(binding).then((_) => finish(SelfTestResult.passed)),
-  );
   runApp(
     MovieTrackerApp(
-      openDataFolder: () {
+      openLibrary: () async {
         try {
-          return open(dataDir);
+          final temporary = DataFolder.open(dataDir).temporary;
+          final folder = '$temporary${Platform.pathSeparator}self-test';
+          final library = await open(folder);
+          unawaited(
+            _use(library, folder, binding).then(
+              (_) => finish(SelfTestResult.passed),
+              onError: (_) => finish(SelfTestResult.unexpectedError),
+            ),
+          );
+          return library;
         } on DataFolderException catch (error) {
           finish(switch (error.problem) {
             DataFolderProblem.invalidPath => SelfTestResult.invalidPath,
@@ -61,12 +71,48 @@ Future<SelfTestResult> runSelfTest(
             DataFolderProblem.inUse => SelfTestResult.inUse,
           });
           rethrow;
+        } on Object {
+          finish(SelfTestResult.unexpectedError);
+          rethrow;
         }
       },
       quit: () {},
     ),
   );
   return result.future;
+}
+
+/// Creates media items before and after encrypting [library] in [folder], and
+/// waits until the window shows them. Throws if anything goes wrong.
+Future<void> _use(
+  MediaLibrary library,
+  String folder,
+  WidgetsBinding binding,
+) async {
+  const first = 'Salt Border 100 % 映画';
+  const second = 'Night Ferry 🎬';
+  Future<void> add(String title) => library.createItem(
+    NewItem(title: title, type: MediaType.movie, status: MediaStatus.watchlist),
+  );
+
+  await _windowIsVisible(binding);
+  await add(first);
+  await _windowShows(binding, [first]);
+
+  await library.encrypt(
+    Protection(Password('self-test'), RecoveryKey.generate()),
+  );
+  // Every database that is not encrypted begins with these characters.
+  final start = await File('$folder${Platform.pathSeparator}movietracker.db')
+      .openRead(0, 15)
+      .expand((bytes) => bytes)
+      .toList();
+  if (latin1.decode(start) == 'SQLite format 3') {
+    throw StateError('The data are not encrypted');
+  }
+  await add(second);
+  await _windowShows(binding, [second, first]);
+  await library.close();
 }
 
 Future<void> _windowIsVisible(WidgetsBinding binding) async {
@@ -77,5 +123,20 @@ Future<void> _windowIsVisible(WidgetsBinding binding) async {
   const visible = {AppLifecycleState.resumed, AppLifecycleState.inactive};
   while (!visible.contains(binding.lifecycleState)) {
     await Future<void>.delayed(const Duration(milliseconds: 20));
+  }
+}
+
+/// Waits until a frame contains all [texts].
+Future<void> _windowShows(WidgetsBinding binding, List<String> texts) async {
+  final missing = {...texts};
+  void search(Element element) {
+    if (element.widget case Text(:final data)) missing.remove(data);
+    element.visitChildren(search);
+  }
+
+  while (missing.isNotEmpty) {
+    await binding.endOfFrame;
+    missing.addAll(texts);
+    search(binding.rootElement!);
   }
 }

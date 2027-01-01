@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:movietracker/l10n/generated/app_localizations.dart';
+import 'package:movietracker/storage_problem_text.dart';
 import 'package:movietracker_core/movietracker_core.dart';
 
 /// Tells why the app cannot start (SPEC.md §13.1). Deliberately plain, its
-/// design follows together with the lock screen.
+/// design follows together with the lock screen, and so do the actions that
+/// bring back a backup or start all over.
 class StartErrorScreen extends StatelessWidget {
   const StartErrorScreen({
     required this.error,
@@ -12,27 +14,14 @@ class StartErrorScreen extends StatelessWidget {
     super.key,
   });
 
-  final DataFolderException error;
+  final Object error;
   final VoidCallback onRetry;
   final VoidCallback onQuit;
 
   @override
   Widget build(BuildContext context) {
     final texts = AppLocalizations.of(context);
-    final (title, help) = switch (error.problem) {
-      DataFolderProblem.invalidPath => (
-        texts.dataFolderInvalid,
-        texts.dataFolderInvalidHelp,
-      ),
-      DataFolderProblem.notWritable => (
-        texts.dataFolderNotWritable,
-        texts.dataFolderNotWritableHelp,
-      ),
-      DataFolderProblem.inUse => (
-        texts.dataFolderInUse,
-        texts.dataFolderInUseHelp,
-      ),
-    };
+    final (:title, :detail, :help, :canRetry) = _describe(texts);
     return Scaffold(
       body: Center(
         child: SingleChildScrollView(
@@ -44,22 +33,20 @@ class StartErrorScreen extends StatelessWidget {
               spacing: 16,
               children: [
                 Text(title, style: Theme.of(context).textTheme.titleLarge),
-                if (error.problem == DataFolderProblem.notWritable)
-                  Text(error.path),
+                if (detail != null) Text(detail),
                 Text(help),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    // The command line stays the same, so trying again is
-                    // pointless if it is wrong.
-                    if (error.problem != DataFolderProblem.invalidPath)
+                    if (canRetry)
                       FilledButton(
                         autofocus: true,
                         onPressed: onRetry,
                         child: Text(texts.retry),
                       ),
                     FilledButton.tonal(
+                      autofocus: !canRetry,
                       onPressed: onQuit,
                       child: Text(texts.quit),
                     ),
@@ -72,4 +59,71 @@ class StartErrorScreen extends StatelessWidget {
       ),
     );
   }
+
+  _Description _describe(AppLocalizations texts) => switch (error) {
+    DataFolderException(:final problem, :final path) => switch (problem) {
+      DataFolderProblem.invalidPath => (
+        title: texts.dataFolderInvalid,
+        detail: null,
+        help: texts.dataFolderInvalidHelp,
+        // The command line stays the same.
+        canRetry: false,
+      ),
+      DataFolderProblem.notWritable => (
+        title: texts.dataFolderNotWritable,
+        detail: path,
+        help: texts.dataFolderNotWritableHelp,
+        canRetry: true,
+      ),
+      DataFolderProblem.inUse => (
+        title: texts.dataFolderInUse,
+        detail: null,
+        help: texts.dataFolderInUseHelp,
+        canRetry: true,
+      ),
+    },
+    WrongSecretException() => (
+      title: texts.locked,
+      detail: null,
+      help: texts.lockedHelp,
+      canRetry: false,
+    ),
+    StorageException(:final problem, :final code, :final writtenBy) => (
+      title: storageProblemText(texts, problem),
+      detail: writtenBy != null
+          ? texts.writtenBy(writtenBy)
+          : code != null
+          ? texts.errorCode('$code')
+          : null,
+      help: switch (problem) {
+        StorageProblem.damaged => texts.databaseDamagedHelp,
+        StorageProblem.databaseMissing => texts.databaseMissingHelp,
+        StorageProblem.keysMissing => texts.keysMissingHelp,
+        StorageProblem.newerVersion => texts.newerVersionHelp,
+        StorageProblem.upgradeFailed => texts.upgradeFailedHelp,
+        StorageProblem.diskFull => texts.diskFullHelp,
+        StorageProblem.unavailable => texts.dataFolderUnavailableHelp,
+        StorageProblem.notEnoughMemory ||
+        StorageProblem.unexpected => texts.unexpectedErrorHelp,
+      },
+      canRetry: !const {
+        StorageProblem.damaged,
+        StorageProblem.databaseMissing,
+        StorageProblem.newerVersion,
+      }.contains(problem),
+    ),
+    _ => (
+      title: texts.unexpectedError,
+      detail: null,
+      help: texts.unexpectedErrorHelp,
+      canRetry: true,
+    ),
+  };
 }
+
+typedef _Description = ({
+  String title,
+  String? detail,
+  String help,
+  bool canRetry,
+});

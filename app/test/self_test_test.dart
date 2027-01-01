@@ -2,6 +2,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movietracker/start/self_test.dart';
 
+import 'test_folder.dart';
+
 /// The other results are tested with the packaged app, see
 /// `tools/lib/start_checks.dart`.
 void main() {
@@ -10,7 +12,7 @@ void main() {
     final onPlatformError = tester.platformDispatcher.onError;
 
     final value = await runSelfTest(
-      '',
+      testFolder('self-test').path,
       open: (_) => throw StateError('broken'),
     );
 

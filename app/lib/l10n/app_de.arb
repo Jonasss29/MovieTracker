@@ -1,8 +1,46 @@
 {
   "@@locale": "de",
-  "underConstruction": "Hier entsteht MovieTracker.",
-  "@underConstruction": {
-    "description": "Placeholder of the empty window until the first real screen exists."
+  "provisionalNotice": "Vorläufige Ansicht zum Ausprobieren. Bitte nur Testdaten eintragen: Sie werden unverschlüsselt gespeichert und lassen sich hier noch nicht löschen.",
+  "@provisionalNotice": {
+    "description": "Above the provisional list, until the main window replaces it."
+  },
+  "title": "Titel",
+  "@title": {
+    "description": "Hint in the field for the title of a movie or series."
+  },
+  "movie": "Film",
+  "@movie": {
+    "description": "Kind of an entry."
+  },
+  "series": "Serie",
+  "@series": {
+    "description": "Kind of an entry, a single series."
+  },
+  "addToWatchlist": "Auf die Merkliste",
+  "@addToWatchlist": {
+    "description": "Button that saves the title entered above."
+  },
+  "noItems": "Noch kein Titel gemerkt.",
+  "@noItems": {
+    "description": "Instead of the list as long as it is empty."
+  },
+  "titleMissing": "Bitte einen Titel eingeben.",
+  "@titleMissing": {
+    "description": "Below the field for the title when it is empty."
+  },
+  "titleTooLong": "Der Titel ist zu lang. Erlaubt sind 300 Zeichen.",
+  "@titleTooLong": {
+    "description": "Below the field for the title."
+  },
+  "titleNotSaved": "Der Titel wurde nicht gespeichert. {reason}",
+  "@titleNotSaved": {
+    "description": "Below the field for the title, which keeps its content.",
+    "placeholders": {
+      "reason": {
+        "type": "String",
+        "description": "A whole sentence, for example diskFull."
+      }
+    }
   },
   "retry": "Erneut versuchen",
   "@retry": {
@@ -11,6 +49,15 @@
   "quit": "Beenden",
   "@quit": {
     "description": "Button that closes the app."
+  },
+  "errorCode": "Code {code}",
+  "@errorCode": {
+    "description": "Below the title of an error, for questions about it.",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
   },
   "dataFolderNotWritable": "MovieTracker kann in seinem Datenordner nicht speichern.",
   "@dataFolderNotWritable": {
@@ -35,5 +82,86 @@
   "dataFolderInvalidHelp": "Es wurden keine Daten geöffnet oder geändert. Hinter --data-dir muss ein vollständiger Pfad stehen.",
   "@dataFolderInvalidHelp": {
     "description": "What it means for the data and what helps. --data-dir is a command line option and stays as it is."
+  },
+  "dataFolderUnavailable": "Der Datenordner ist nicht erreichbar.",
+  "@dataFolderUnavailable": {
+    "description": "Title of an error, for example when the USB stick has been unplugged."
+  },
+  "dataFolderUnavailableHelp": "An den Daten wurde nichts geändert. Prüfen, ob der Datenträger noch angeschlossen ist.",
+  "@dataFolderUnavailableHelp": {
+    "description": "What it means for the data and what helps."
+  },
+  "diskFull": "Auf dem Datenträger ist kein Platz mehr.",
+  "@diskFull": {
+    "description": "Title of an error at start, also the reason why something was not saved."
+  },
+  "diskFullHelp": "Die vorhandenen Daten sind in Ordnung. Platz schaffen und es erneut versuchen.",
+  "@diskFullHelp": {
+    "description": "What it means for the data and what helps."
+  },
+  "databaseDamaged": "Die Datenbank ist beschädigt.",
+  "@databaseDamaged": {
+    "description": "Title of the error at start when the database cannot be read."
+  },
+  "databaseDamagedHelp": "An den Dateien wurde nichts geändert. Falls es Sicherungen gibt, liegen sie im Datenordner unter „backups“.",
+  "@databaseDamagedHelp": {
+    "description": "What it means for the data and what helps. backups is the name of a folder."
+  },
+  "databaseMissing": "Die Datenbank fehlt.",
+  "@databaseMissing": {
+    "description": "Title of the error at start when movietracker.db is gone, but bootstrap.json is still there."
+  },
+  "databaseMissingHelp": "Im Datenordner liegt noch bootstrap.json, aber nicht mehr movietracker.db. Es wurde nichts geändert. Die Datei zurücklegen oder eine Sicherung aus dem Ordner „backups“ verwenden.",
+  "@databaseMissingHelp": {
+    "description": "What it means for the data and what helps. File names stay as they are."
+  },
+  "keysMissing": "Die Datenbank lässt sich nicht entsperren.",
+  "@keysMissing": {
+    "description": "Title of the error at start when the database is encrypted and bootstrap.json does not fit."
+  },
+  "keysMissingHelp": "Die passende Datei bootstrap.json fehlt oder ist beschädigt. Es wurde nichts geändert. Die Datei zurücklegen oder eine Sicherung aus dem Ordner „backups“ verwenden.",
+  "@keysMissingHelp": {
+    "description": "What it means for the data and what helps. File names stay as they are."
+  },
+  "newerVersion": "Die Daten stammen aus einer neueren Version von MovieTracker.",
+  "@newerVersion": {
+    "description": "Title of the error at start when a newer app has changed the format of the data."
+  },
+  "newerVersionHelp": "An den Daten wurde nichts geändert. Mit der neueren Version lassen sie sich wieder öffnen.",
+  "@newerVersionHelp": {
+    "description": "What it means for the data and what helps."
+  },
+  "writtenBy": "Zuletzt gespeichert mit Version {version}.",
+  "@writtenBy": {
+    "description": "Below the title of newerVersion.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "upgradeFailed": "Die Daten ließen sich nicht auf das neue Format umstellen.",
+  "@upgradeFailed": {
+    "description": "Title of the error at start when the format could not be changed."
+  },
+  "upgradeFailedHelp": "Sie stehen wieder wie vorher, es ist nichts verloren gegangen.",
+  "@upgradeFailedHelp": {
+    "description": "What it means for the data."
+  },
+  "locked": "Die Daten sind mit einem Passwort geschützt.",
+  "@locked": {
+    "description": "Title of the error at start when the data are encrypted. The app cannot ask for the password yet."
+  },
+  "lockedHelp": "Diese Version von MovieTracker kann sie noch nicht entsperren. Es wurde nichts geändert.",
+  "@lockedHelp": {
+    "description": "What it means for the data."
+  },
+  "unexpectedError": "Es ist ein unerwarteter Fehler aufgetreten.",
+  "@unexpectedError": {
+    "description": "Title of all other errors."
+  },
+  "unexpectedErrorHelp": "An vorhandenen Daten wurde nichts geändert. Hilft ein neuer Versuch nicht, MovieTracker neu starten.",
+  "@unexpectedErrorHelp": {
+    "description": "What it means for the data and what helps."
   }
 }

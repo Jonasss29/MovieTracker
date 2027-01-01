@@ -1,39 +1,51 @@
+import 'dart:async';
+import 'dart:ui' show AppExitResponse;
+
 import 'package:flutter/material.dart';
 import 'package:movietracker/design/design_tokens.dart';
 import 'package:movietracker/l10n/generated/app_localizations.dart';
+import 'package:movietracker/provisional_screen.dart';
 import 'package:movietracker/start/start_error_screen.dart';
 import 'package:movietracker_core/movietracker_core.dart';
 
 class MovieTrackerApp extends StatelessWidget {
   const MovieTrackerApp({
-    required this.openDataFolder,
+    required this.openLibrary,
     required this.quit,
+    this.texts = AppLocalizations.delegate,
     super.key,
   });
 
-  /// Throws a [DataFolderException] if the folder cannot be used.
-  final DataFolder Function() openDataFolder;
+  /// Whatever it throws ends up in the [StartErrorScreen].
+  final Future<MediaLibrary> Function() openLibrary;
 
   /// Ends the app at once. Only for errors at start, when nothing is open yet.
   final VoidCallback quit;
+
+  /// Lets tests replace all texts.
+  final LocalizationsDelegate<AppLocalizations> texts;
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      // The first one for a type wins.
+      localizationsDelegates: [
+        texts,
+        ...AppLocalizations.localizationsDelegates,
+      ],
       supportedLocales: AppLocalizations.supportedLocales,
       theme: DesignTokens.blueHour.toTheme(),
-      home: _Start(openDataFolder: openDataFolder, quit: quit),
+      home: _Start(openLibrary: openLibrary, quit: quit),
     );
   }
 }
 
 /// Opens the data before anything else is shown (SPEC.md §12.1).
 class _Start extends StatefulWidget {
-  const _Start({required this.openDataFolder, required this.quit});
+  const _Start({required this.openLibrary, required this.quit});
 
-  final DataFolder Function() openDataFolder;
+  final Future<MediaLibrary> Function() openLibrary;
   final VoidCallback quit;
 
   @override
@@ -41,50 +53,53 @@ class _Start extends StatefulWidget {
 }
 
 class _StartState extends State<_Start> {
-  DataFolderException? _error;
+  late final AppLifecycleListener _lifecycle;
+  MediaLibrary? _library;
+  Object? _error;
+  bool _isOpening = false;
 
   @override
   void initState() {
     super.initState();
-    _open();
+    _lifecycle = AppLifecycleListener(onExitRequested: _close);
+    unawaited(_open());
   }
 
-  void _open() {
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  Future<void> _open() async {
+    // A second attempt at the same time would find the folder in use.
+    if (_isOpening) return;
+    _isOpening = true;
     try {
-      widget.openDataFolder();
-      _error = null;
-    } on DataFolderException catch (error) {
+      _library = await widget.openLibrary();
+    } on Object catch (error) {
       _error = error;
     }
+    _isOpening = false;
+    if (mounted) setState(() {});
+  }
+
+  /// The system asks before it closes the window.
+  Future<AppExitResponse> _close() async {
+    await _library?.close();
+    return AppExitResponse.exit;
   }
 
   @override
   Widget build(BuildContext context) {
+    final library = _library;
     final error = _error;
-    return error == null
-        ? const _PlaceholderScreen()
-        : StartErrorScreen(
-            error: error,
-            onRetry: () => setState(_open),
-            onQuit: widget.quit,
-          );
-  }
-}
-
-class _PlaceholderScreen extends StatelessWidget {
-  const _PlaceholderScreen();
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = DesignTokens.of(context);
-    return Scaffold(
-      backgroundColor: tokens.skyTop,
-      body: Center(
-        child: Text(
-          AppLocalizations.of(context).underConstruction,
-          style: TextStyle(color: tokens.text),
-        ),
-      ),
+    if (library != null) return ProvisionalScreen(library: library);
+    if (error == null) return const Scaffold();
+    return StartErrorScreen(
+      error: error,
+      onRetry: () => unawaited(_open()),
+      onQuit: widget.quit,
     );
   }
 }

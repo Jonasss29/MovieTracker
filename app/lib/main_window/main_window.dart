@@ -5,27 +5,43 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:movietracker/design/glyph.dart';
+import 'package:movietracker/design/scaling.dart';
 import 'package:movietracker/design/sky.dart';
 import 'package:movietracker/l10n/generated/app_localizations.dart';
 import 'package:movietracker/main_window/empty_view.dart';
 import 'package:movietracker/main_window/header.dart';
+import 'package:movietracker/main_window/item_column.dart';
 import 'package:movietracker/main_window/item_list.dart';
 import 'package:movietracker/main_window/list_filters.dart';
 import 'package:movietracker/main_window/main_window_state.dart';
 import 'package:movietracker/main_window/media_tab.dart';
-import 'package:movietracker/main_window/provisional_new_title.dart';
 import 'package:movietracker/main_window/tab_row.dart';
 import 'package:movietracker/main_window/table_size.dart';
+import 'package:movietracker/new_title/new_title_draft.dart';
+import 'package:movietracker/new_title/new_title_form.dart';
+import 'package:movietracker/new_title/new_title_window.dart';
+import 'package:movietracker/notice/notice.dart';
+import 'package:movietracker/notice/notice_bar.dart';
 import 'package:movietracker/storage_problem_text.dart';
 import 'package:movietracker/widgets/buttons.dart';
 import 'package:movietracker_core/movietracker_core.dart';
 
 /// Everything the user sees while the data are open (SPEC.md §3).
 class MainWindow extends StatefulWidget {
-  const MainWindow({required this.library, required this.sky, super.key});
+  const MainWindow({
+    required this.library,
+    required this.sky,
+    required this.drafts,
+    this.draft,
+    super.key,
+  });
 
   final MediaLibrary library;
   final ui.Image? sky;
+  final DraftKeeper drafts;
+
+  /// What was in the window for a new title when the app was closed.
+  final NewTitleDraft? draft;
 
   @override
   State<MainWindow> createState() => _MainWindowState();
@@ -40,8 +56,26 @@ class _MainWindowState extends State<MainWindow> {
   /// Height of a row in the current window.
   double _rowExtent = 1;
 
+  final _notices = NoticeBoard();
+
+  /// Null while the window for a new title is closed.
+  NewTitleForm? _newTitle;
+  bool _isUndoing = false;
+  bool _hasStarted = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_hasStarted) return;
+    _hasStarted = true;
+    widget.drafts.current = () => _newTitle?.draft;
+    if (widget.draft case final draft?) _newTitle = _formWith(draft);
+  }
+
   @override
   void dispose() {
+    widget.drafts.current = null;
+    _notices.dispose();
     _state.dispose();
     _scroll.dispose();
     _focus.dispose();
@@ -121,55 +155,255 @@ class _MainWindowState extends State<MainWindow> {
     }
   }
 
-  void _openNewTitle() =>
-      unawaited(showProvisionalNewTitle(context, widget.library));
+  NewTitleForm _formWith(NewTitleDraft draft) => NewTitleForm(
+    draft,
+    AppLocalizations.of(context),
+    today: () => widget.library.today,
+  );
+
+  void _openNewTitle([NewTitleDraft? draft]) {
+    if (_newTitle != null) return;
+    _notices.clear();
+    setState(
+      () => _newTitle = _formWith(
+        draft ?? NewTitleDraft(type: _state.filter.type ?? MediaType.movie),
+      ),
+    );
+  }
+
+  void _closeNewTitle() {
+    // Nobody brings it back from the database anymore.
+    unawaited(widget.drafts.discard());
+    setState(() => _newTitle = null);
+    // Only then the list can have the focus again.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _newTitle == null) _focus.requestFocus();
+    });
+  }
+
+  void _cancelNewTitle() {
+    final form = _newTitle;
+    if (form == null || form.isSaving) return;
+    final draft = form.draft;
+    _closeNewTitle();
+    if (!draft.isFilled) return _notices.clear();
+    final texts = AppLocalizations.of(context);
+    _notices.show(
+      Notice(
+        texts.titleDiscarded,
+        action: (
+          label: texts.bringBack,
+          keys: null,
+          onPressed: () => _openNewTitle(draft),
+        ),
+      ),
+    );
+  }
+
+  /// With [thenNext], the window stays open for the next title.
+  Future<void> _saveNewTitle({bool thenNext = false}) async {
+    final form = _newTitle;
+    if (form == null || form.isSaving) return;
+    final item = form.read();
+    // Makes room for what is wrong.
+    if (item == null) return _notices.clear();
+    final texts = AppLocalizations.of(context);
+    form.isSaving = true;
+    final String id;
+    try {
+      id = await widget.library.createItem(item);
+    } on InvalidItemException catch (error) {
+      // The day has changed since it was checked.
+      if (mounted) form.complain(form.firstOf(error.fields));
+      return;
+    } on Object catch (error) {
+      if (!mounted) return;
+      return _showProblem(
+        texts.titleNotSaved(errorText(texts, error)),
+        retry: () => _saveNewTitle(thenNext: thenNext),
+      );
+    } finally {
+      form.isSaving = false;
+    }
+    if (!mounted) return;
+    if (thenNext) {
+      unawaited(widget.drafts.discard());
+      form.startAgain();
+    } else {
+      _closeNewTitle();
+    }
+    _notices.show(
+      Notice(
+        texts.titleSaved(
+          _shorten(texts, item.title.trim()),
+          statusText(texts, item.status),
+        ),
+        action: _undoAction(texts),
+      ),
+    );
+    if (await _state.selectCreated(id) && mounted) _reveal();
+  }
+
+  Future<void> _undo() async {
+    if (_isUndoing) return;
+    _isUndoing = true;
+    final texts = AppLocalizations.of(context);
+    try {
+      final hasUndone = await widget.library.undo();
+      if (!mounted) return;
+      _notices.show(Notice(hasUndone ? texts.undone : texts.nothingToUndo));
+    } on Object catch (error) {
+      if (!mounted) return;
+      _showProblem(texts.notUndone(errorText(texts, error)), retry: _undo);
+    } finally {
+      _isUndoing = false;
+    }
+  }
+
+  NoticeAction _undoAction(AppLocalizations texts) => (
+    label: texts.undo,
+    keys: texts.undoKeys,
+    onPressed: () => unawaited(_undo()),
+  );
+
+  void _showProblem(String text, {required Future<void> Function() retry}) =>
+      _notices.show(
+        Notice(
+          text,
+          isProblem: true,
+          action: (
+            label: AppLocalizations.of(context).retry,
+            keys: null,
+            onPressed: () => unawaited(retry()),
+          ),
+        ),
+      );
+
+  /// The keys that work everywhere in the window.
+  KeyEventResult _onKey(FocusNode _, KeyEvent event) {
+    bool isPressed(LogicalKeyboardKey key, {bool control = false}) =>
+        SingleActivator(
+          key,
+          control: control,
+          includeRepeats: false,
+        ).accepts(event, HardwareKeyboard.instance);
+
+    if (isPressed(LogicalKeyboardKey.keyZ, control: true)) {
+      // There it takes back what has been typed.
+      if (_isTyping) return KeyEventResult.ignored;
+      unawaited(_undo());
+    } else if (_newTitle == null) {
+      return KeyEventResult.ignored;
+    } else if (isPressed(LogicalKeyboardKey.escape)) {
+      _cancelNewTitle();
+    } else if (isPressed(LogicalKeyboardKey.enter, control: true) ||
+        isPressed(LogicalKeyboardKey.numpadEnter, control: true)) {
+      unawaited(_saveNewTitle(thenNext: true));
+    } else {
+      return KeyEventResult.ignored;
+    }
+    return KeyEventResult.handled;
+  }
+
+  /// Whether a field for text has the focus.
+  bool get _isTyping =>
+      FocusManager.instance.primaryFocus?.context
+          ?.findAncestorStateOfType<EditableTextState>() !=
+      null;
 
   @override
-  Widget build(BuildContext context) {
-    SingleActivator control(LogicalKeyboardKey key) =>
-        SingleActivator(key, control: true, includeRepeats: false);
-    return Sky(
-      image: widget.sky,
-      child: Material(
-        type: MaterialType.transparency,
-        child: CallbackShortcuts(
-          bindings: {
-            control(LogicalKeyboardKey.keyN): _openNewTitle,
-            control(LogicalKeyboardKey.digit1): () => _showType(null),
-            control(LogicalKeyboardKey.digit2): () =>
-                _showType(MediaType.movie),
-            control(LogicalKeyboardKey.digit3): () =>
-                _showType(MediaType.series),
-            const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
-                _stepTab(-1),
-            const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
-                _stepTab(1),
-            for (final (key, step) in [
-              (LogicalKeyboardKey.arrowUp, () => -1),
-              (LogicalKeyboardKey.arrowDown, () => 1),
-              (LogicalKeyboardKey.pageUp, () => -_rowsPerPage),
-              (LogicalKeyboardKey.pageDown, () => _rowsPerPage),
-              (LogicalKeyboardKey.home, () => -_state.visible.length),
-              (LogicalKeyboardKey.end, () => _state.visible.length),
-            ])
-              SingleActivator(key): () => _moveSelection(step()),
-          },
-          // Takes the keys as long as nothing else has the focus.
-          child: Focus(
-            focusNode: _focus,
-            autofocus: true,
-            child: LayoutBuilder(
-              builder: (context, constraints) => ListenableBuilder(
-                listenable: _state,
-                builder: (context, _) => _content(
-                  context,
-                  TableSize.of(context, constraints.maxWidth),
-                ),
-              ),
-            ),
+  Widget build(BuildContext context) => Sky(
+    image: widget.sky,
+    child: Material(
+      type: MaterialType.transparency,
+      child: Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        onKeyEvent: _onKey,
+        // Gets the focus when a field loses it, so that the keys still work.
+        child: FocusScope(
+          child: LayoutBuilder(
+            builder: (context, constraints) =>
+                _layers(context, TableSize.of(context, constraints.maxWidth)),
           ),
         ),
       ),
+    ),
+  );
+
+  Widget _layers(BuildContext context, TableSize size) {
+    final form = _newTitle;
+    final isNarrow = size == TableSize.narrow;
+    final notice = NoticeBar(
+      _notices,
+      isNarrow: isNarrow,
+      showsKeys: form == null && !isNarrow,
+      onUsed: () => form == null ? _takeFocus() : form.goTo(ItemField.title),
+    );
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        ExcludeFocus(
+          excluding: form != null,
+          child: _shortcuts(
+            ListenableBuilder(
+              listenable: _state,
+              builder: (context, _) => _content(context, size),
+            ),
+          ),
+        ),
+        AnimatedSwitcher(
+          duration: motionOf(context),
+          layoutBuilder: (current, previous) =>
+              Stack(fit: StackFit.expand, children: [...previous, ?current]),
+          child: form == null
+              ? const SizedBox()
+              : NewTitleWindow(
+                  key: ObjectKey(form),
+                  form,
+                  entries: () => _state.entries,
+                  isNarrow: isNarrow,
+                  onSave: () => unawaited(_saveNewTitle()),
+                  onSaveAndNext: () => unawaited(_saveNewTitle(thenNext: true)),
+                  onCancel: _cancelNewTitle,
+                  notice: isNarrow ? notice : null,
+                ),
+        ),
+        if (form == null || !isNarrow)
+          Positioned(
+            left: 12,
+            right: 12,
+            bottom: 18,
+            child: Center(child: notice),
+          ),
+      ],
+    );
+  }
+
+  /// The keys for the list, which do not work while a window covers it.
+  Widget _shortcuts(Widget child) {
+    SingleActivator control(LogicalKeyboardKey key) =>
+        SingleActivator(key, control: true, includeRepeats: false);
+    return CallbackShortcuts(
+      bindings: {
+        control(LogicalKeyboardKey.keyN): _openNewTitle,
+        control(LogicalKeyboardKey.digit1): () => _showType(null),
+        control(LogicalKeyboardKey.digit2): () => _showType(MediaType.movie),
+        control(LogicalKeyboardKey.digit3): () => _showType(MediaType.series),
+        const SingleActivator(LogicalKeyboardKey.arrowLeft): () => _stepTab(-1),
+        const SingleActivator(LogicalKeyboardKey.arrowRight): () => _stepTab(1),
+        for (final (key, step) in [
+          (LogicalKeyboardKey.arrowUp, () => -1),
+          (LogicalKeyboardKey.arrowDown, () => 1),
+          (LogicalKeyboardKey.pageUp, () => -_rowsPerPage),
+          (LogicalKeyboardKey.pageDown, () => _rowsPerPage),
+          (LogicalKeyboardKey.home, () => -_state.visible.length),
+          (LogicalKeyboardKey.end, () => _state.visible.length),
+        ])
+          SingleActivator(key): () => _moveSelection(step()),
+      },
+      // Takes the keys as long as nothing else has the focus.
+      child: Focus(focusNode: _focus, autofocus: true, child: child),
     );
   }
 
@@ -250,12 +484,7 @@ class _MainWindowState extends State<MainWindow> {
   Widget _list(BuildContext context, TableSize size) {
     final texts = AppLocalizations.of(context);
     if (_state.error case final error?) {
-      return EmptyView(
-        title: texts.listNotRead,
-        text: error is StorageException
-            ? storageProblemText(texts, error.problem)
-            : texts.unexpectedError,
-      );
+      return EmptyView(title: texts.listNotRead, text: errorText(texts, error));
     }
     if (!_state.isReady) return const SizedBox();
     if (_state.isEmpty) {
@@ -299,6 +528,15 @@ class _MainWindowState extends State<MainWindow> {
       onSelected: _select,
     );
   }
+}
+
+/// A notice has to stay short. The whole title is in the list.
+String _shorten(AppLocalizations texts, String title) {
+  const length = 60;
+  final characters = title.characters;
+  return characters.length <= length
+      ? title
+      : texts.shortened(characters.take(length).toString().trim());
 }
 
 /// Lets a list that was gone, because another tab is empty, begin at [start].

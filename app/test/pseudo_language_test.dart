@@ -6,8 +6,13 @@ import 'package:movietracker/design/glyph.dart';
 import 'package:movietracker/main_window/item_row.dart';
 import 'package:movietracker/main_window/list_filters.dart';
 import 'package:movietracker/main_window/media_tab.dart';
+import 'package:movietracker/new_title/new_title_form.dart';
+import 'package:movietracker/new_title/new_title_window.dart';
+import 'package:movietracker/notice/notice_bar.dart';
 import 'package:movietracker/start/start_error_screen.dart';
 import 'package:movietracker/widgets/buttons.dart';
+import 'package:movietracker/widgets/choice_button.dart';
+import 'package:movietracker/widgets/entry_field.dart';
 import 'package:movietracker/widgets/pressable.dart';
 import 'package:movietracker_core/movietracker_core.dart';
 
@@ -15,6 +20,7 @@ import 'fake_library.dart';
 import 'fake_window.dart';
 import 'packed_font.dart';
 import 'pseudo_language.dart';
+import 'window_steps.dart' show press;
 
 const _sizes = {
   'a normal window': (Size(1280, 800), 1.0),
@@ -239,33 +245,189 @@ void main() {
         expectOnlyPseudoLanguage(tester, content: titles);
       });
 
-      for (final MapEntry(key: problem, value: (title, error)) in {
-        'a missing title': ('', null),
-        'a title that is too long': ('x' * 301, null),
-        'a title that is not saved': (
-          'Salt Border',
-          const StorageException(StorageProblem.diskFull),
-        ),
-      }.entries) {
-        testWidgets('has room for $problem', (tester) async {
+      group('with the window for a new title', () {
+        const title = 'Salt Border and the Night Ferry 2049';
+        const tags = ['a tag with a very long name of 50 characters, yes', 'b'];
+        const entered = {
+          ItemField.title: title,
+          ItemField.season: '12',
+          ItemField.episode: '124',
+          ItemField.position: '99:59:59',
+          ItemField.rating: '10',
+          ItemField.releaseDate: '30.9.2027',
+          ItemField.completedOn: '28.9.2026',
+          ItemField.link: 'https://example.org/a/very/long/way/to/the/movie',
+          ItemField.tags: 'another',
+          ItemField.note: 'a note that is a little longer than the others',
+          ItemField.details: 'some\nlines\nof\ntext\nand\neven\nmore',
+        };
+        final content = {
+          ...entered.values,
+          ...tags,
+          tags.join(', '),
+          // Suggested for the tag that has been typed.
+          'another one',
+          'another two',
+        };
+
+        Future<NewTitleForm> open(
+          WidgetTester tester, {
+          FakeLibrary? library,
+          bool isFilled = true,
+        }) async {
           await start(
             tester,
             window,
-            () async => FakeLibrary()..saveError = error,
+            () async =>
+                library ??
+                (FakeLibrary()
+                  ..add(title, tags: [...tags, 'another one', 'another two'])),
           );
-          await tester.ensureVisible(find.byType(PrimaryButton).last);
-          await tester.tap(find.byType(PrimaryButton).last);
+          await press(tester, LogicalKeyboardKey.keyN, control: true);
+          final form = tester
+              .widget<NewTitleWindow>(find.byType(NewTitleWindow))
+              .form;
+          if (isFilled) {
+            form.type = MediaType.series;
+            entered.forEach(form.setText);
+            tags.forEach(form.addTag);
+            form.setText(ItemField.tags, entered[ItemField.tags]!);
+          }
           await tester.pumpAndSettle();
+          return form;
+        }
 
-          await tester.enterText(find.byType(TextField), title);
-          await tester.testTextInput.receiveAction(TextInputAction.done);
-          await tester.pumpAndSettle();
+        final shown = find.descendant(
+          of: find.byType(NewTitleWindow),
+          matching: find.byType(EntryField),
+        );
 
-          expectOnlyPseudoLanguage(tester, content: {title});
-          final field = tester.widget<TextField>(find.byType(TextField));
-          expect(field.decoration!.errorText, startsWith('['));
+        for (final isFilled in [true, false]) {
+          testWidgets(
+            'has room for ${isFilled ? 'all' : 'empty'} fields of every status',
+            (tester) async {
+              final form = await open(tester, isFilled: isFilled);
+
+              for (final status in MediaStatus.values) {
+                if (!status.isAllowedFor(form.type)) continue;
+                form.status = status;
+                await tester.pumpAndSettle();
+                expectOnlyPseudoLanguage(tester, content: content);
+                expect(shown, findsNWidgets(6 + form.extraFields.length));
+                for (final button in [
+                  find.byType(PrimaryButton).last,
+                  find.byType(SecondaryButton).first,
+                ]) {
+                  await tester.ensureVisible(button);
+                  await tester.pumpAndSettle();
+                  expect(button.hitTestable(), findsOneWidget);
+                }
+              }
+            },
+          );
+        }
+
+        testWidgets('has room for everything that can be wrong', (
+          tester,
+        ) async {
+          final form = await open(tester);
+          for (final (status, field, reasons) in [
+            for (final field in [
+              ItemField.title,
+              ItemField.year,
+              ItemField.link,
+              ItemField.tags,
+              ItemField.note,
+              ItemField.details,
+              ItemField.releaseDate,
+            ])
+              (MediaStatus.watchlist, field, InvalidReason.values),
+            for (final field in [
+              ItemField.season,
+              ItemField.episode,
+              ItemField.position,
+              ItemField.rating,
+            ])
+              (MediaStatus.dropped, field, [InvalidReason.outOfRange]),
+            (MediaStatus.watched, ItemField.completedOn, InvalidReason.values),
+          ]) {
+            form.status = status;
+            for (final reason in reasons) {
+              form.complain((field: field, reason: reason));
+              await tester.pumpAndSettle();
+              expect(find.byType(ProblemText), findsOneWidget);
+              expectOnlyPseudoLanguage(tester, content: content);
+              // Moves into view without any help.
+              expect(
+                find.byType(ProblemText).hitTestable(),
+                findsOneWidget,
+                reason: '$field, $reason',
+              );
+            }
+          }
         });
-      }
+
+        testWidgets('has room for suggestions and the menu', (tester) async {
+          final form = await open(tester);
+          form.focusOf(ItemField.tags).requestFocus();
+          await tester.pumpAndSettle();
+          expect(find.textContaining('another two'), findsOneWidget);
+          expectOnlyPseudoLanguage(tester, content: content);
+
+          form.focusOf(ItemField.title).requestFocus();
+          final menu = find.byType(ChoiceButton<MediaStatus>);
+          await tester.ensureVisible(menu);
+          await tester.pumpAndSettle();
+          await tester.tap(menu);
+          await tester.pumpAndSettle();
+          expectOnlyPseudoLanguage(tester, content: content);
+        });
+
+        testWidgets('has room for the hints at the bottom', (tester) async {
+          final library = FakeLibrary()
+            ..saveError = const StorageException(StorageProblem.diskFull);
+          await open(tester, library: library);
+
+          final seen = <String>{};
+          void expectHint() {
+            final text = tester
+                .widget<Text>(
+                  find
+                      .descendant(
+                        of: find.byType(NoticeBar),
+                        matching: find.byType(Text),
+                      )
+                      .first,
+                )
+                .data!;
+            expect(seen.add(text), isTrue, reason: 'Still the same: $text');
+            expectOnlyPseudoLanguage(tester, content: content);
+            expect(
+              find
+                  .descendant(
+                    of: find.byType(NoticeBar),
+                    matching: find.byType(TextAction),
+                  )
+                  .hitTestable(),
+              findsOneWidget,
+            );
+          }
+
+          await press(tester, LogicalKeyboardKey.enter, control: true);
+          expectHint();
+          library.saveError = null;
+          await press(tester, LogicalKeyboardKey.enter, control: true);
+          expectHint();
+
+          await tester.enterText(shown.first, title);
+          await press(tester, LogicalKeyboardKey.escape);
+          expectHint();
+
+          library.saveError = const StorageException(StorageProblem.diskFull);
+          await press(tester, LogicalKeyboardKey.keyZ, control: true);
+          expectHint();
+        });
+      });
 
       testWidgets('has room for a list that cannot be read', (tester) async {
         await start(

@@ -24,6 +24,9 @@ class FakeLibrary implements MediaLibrary {
 
   bool isClosed = false;
 
+  /// Everything that has been given to [createItem].
+  final created = <NewItem>[];
+
   final settings = <Setting, String>{};
   final items = <MediaItem>[];
 
@@ -50,16 +53,28 @@ class FakeLibrary implements MediaLibrary {
   @override
   Future<String> createItem(NewItem input) async {
     if (saveError case final error?) throw error;
-    final reason = input.title.trim().isEmpty
-        ? InvalidReason.missing
-        : input.title.length > 300
-        ? InvalidReason.tooLong
-        : null;
-    if (reason != null) {
-      throw InvalidItemException([(field: ItemField.title, reason: reason)]);
-    }
-    add(input.title, type: input.type, status: input.status);
+    final problems = validateNewItem(input, today: today);
+    if (problems.isNotEmpty) throw InvalidItemException(problems);
+    created.add(input);
+    add(
+      input.title,
+      type: input.type,
+      status: input.status,
+      year: input.year,
+      tags: input.tags,
+    );
     return items.first.id;
+  }
+
+  /// Takes back what [createItem] has done.
+  @override
+  Future<bool> undo() async {
+    if (saveError case final error?) throw error;
+    if (created.isEmpty) return false;
+    created.removeLast();
+    items.removeAt(0);
+    _changes.add(null);
+    return true;
   }
 
   @override

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:movietracker/design/design_tokens.dart';
 import 'package:movietracker/design/glyph.dart';
 import 'package:movietracker/design/scaling.dart';
+import 'package:movietracker/formats.dart';
 import 'package:movietracker/l10n/generated/app_localizations.dart';
 import 'package:movietracker/main_window/item_column.dart';
 import 'package:movietracker/main_window/table_size.dart';
@@ -228,7 +229,7 @@ class _ItemRowState extends State<ItemRow> {
     final texts = AppLocalizations.of(context);
     return [
       _item.title,
-      _item.type == MediaType.movie ? texts.movie : texts.series,
+      typeText(texts, _item.type),
       if (_item.favorite) texts.favorite,
       if (_item.year != null && !widget.columns.contains(ItemColumn.year))
         '${_item.year}',

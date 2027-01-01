@@ -1,9 +1,5 @@
 {
   "@@locale": "de",
-  "provisionalNotice": "Vorläufiges Fenster zum Ausprobieren. Bitte nur Testdaten eintragen: Sie werden unverschlüsselt gespeichert und lassen sich noch nicht löschen.",
-  "@provisionalNotice": {
-    "description": "In the provisional window for a new title."
-  },
   "both": "Beides",
   "@both": {
     "description": "Movies and series together, one of three choices with movies and seriesPlural."
@@ -366,27 +362,377 @@
   "@series": {
     "description": "Kind of an entry, a single series."
   },
-  "addToWatchlist": "Auf die Merkliste",
-  "@addToWatchlist": {
-    "description": "Button that saves the title entered above."
+  "newTitleHeading": "Neuer Titel",
+  "@newTitleHeading": {
+    "description": "Heading of the window for a new title."
+  },
+  "fieldType": "Typ",
+  "@fieldType": {
+    "description": "Field: movie or series."
+  },
+  "fieldSeason": "Staffel",
+  "@fieldSeason": {
+    "description": "Field: number of the season."
+  },
+  "fieldEpisode": "Folge",
+  "@fieldEpisode": {
+    "description": "Field: number of the episode."
+  },
+  "fieldPosition": "Position",
+  "@fieldPosition": {
+    "description": "Field: place in the movie or in the current episode."
+  },
+  "positionFormat": "h:mm:ss",
+  "@positionFormat": {
+    "description": "Hint in the empty field fieldPosition: hours, minutes and seconds."
+  },
+  "ratingFormat": "0–10",
+  "@ratingFormat": {
+    "description": "Hint in the empty field columnRating."
+  },
+  "fieldReleased": "Erscheint",
+  "@fieldReleased": {
+    "description": "Field: when a title on the watchlist comes out."
+  },
+  "fieldContinues": "Geht weiter",
+  "@fieldContinues": {
+    "description": "Field: when the next episodes of a series come out."
+  },
+  "ifKnown": "falls bekannt",
+  "@ifKnown": {
+    "description": "Hint in the empty fields fieldReleased and fieldContinues."
+  },
+  "fieldLink": "Link",
+  "@fieldLink": {
+    "description": "Field: web address where the title can be watched."
+  },
+  "linkFormat": "https:// …",
+  "@linkFormat": {
+    "description": "Hint in the empty field fieldLink."
+  },
+  "fieldNote": "Notiz",
+  "@fieldNote": {
+    "description": "Field: one line, also shown in the list."
+  },
+  "noteHint": "kurz, steht auch in der Liste",
+  "@noteHint": {
+    "description": "Hint in the empty field fieldNote."
+  },
+  "fieldDetails": "Sonstiges",
+  "@fieldDetails": {
+    "description": "Field: as much text as the user likes, only shown in the entry."
+  },
+  "detailsHint": "Alles Weitere",
+  "@detailsHint": {
+    "description": "Hint in the empty field fieldDetails."
+  },
+  "oneLess": "{field} minus eins",
+  "@oneLess": {
+    "description": "Button next to a number.",
+    "placeholders": {
+      "field": {
+        "type": "String",
+        "description": "Name of the field, such as fieldSeason."
+      }
+    }
+  },
+  "oneMore": "{field} plus eins",
+  "@oneMore": {
+    "description": "Button next to a number.",
+    "placeholders": {
+      "field": {
+        "type": "String",
+        "description": "Name of the field, such as fieldSeason."
+      }
+    }
+  },
+  "addTag": "Tag hinzufügen",
+  "@addTag": {
+    "description": "Hint in the empty field for tags."
+  },
+  "createTag": "„{name}“ neu anlegen",
+  "@createTag": {
+    "description": "Last one of the suggestions for a tag.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "removeTag": "{name} entfernen",
+  "@removeTag": {
+    "description": "Button next to a tag.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "yearFromTitle": "{year} wird als Jahr gespeichert.",
+  "@yearFromTitle": {
+    "description": "Below a title that ends with a year in brackets.",
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "yearInTitle": "Gehört {year} zum Titel?",
+  "@yearInTitle": {
+    "description": "Below a title that ends with a year without brackets.",
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "yearNotInTitle": "Nein, das ist das Jahr",
+  "@yearNotInTitle": {
+    "description": "Answer to yearInTitle that moves the number into the field for the year."
+  },
+  "alreadyThere": "Gibt es schon: {entry}.",
+  "@alreadyThere": {
+    "description": "Below a title that has been saved before.",
+    "placeholders": {
+      "entry": {
+        "type": "String",
+        "description": "Type, year and status, separated by commas."
+      }
+    }
+  },
+  "typeFromYear": "{type} von {year}",
+  "@typeFromYear": {
+    "description": "Part of alreadyThere.",
+    "placeholders": {
+      "type": {
+        "type": "String",
+        "description": "movie or series."
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "dayInWords": "{date}",
+  "@dayInWords": {
+    "description": "What the app has understood, below a field for a date.",
+    "placeholders": {
+      "date": {
+        "type": "DateTime",
+        "format": "EEEE, d. MMMM yyyy",
+        "isCustomDateFormat": "true"
+      }
+    }
+  },
+  "monthInWords": "{date}, Tag offen",
+  "@monthInWords": {
+    "description": "What the app has understood, below a field for a date. Only the month is known.",
+    "placeholders": {
+      "date": {
+        "type": "DateTime",
+        "format": "MMMM yyyy",
+        "isCustomDateFormat": "true"
+      }
+    }
+  },
+  "alreadyReleased": "{date}, schon erschienen",
+  "@alreadyReleased": {
+    "description": "The same for a date that is over.",
+    "placeholders": {
+      "date": {
+        "type": "String",
+        "description": "dayInWords or monthInWords."
+      }
+    }
+  },
+  "releaseDateExamples": "z. B. 3/27, März oder 14.3.27",
+  "@releaseDateExamples": {
+    "description": "Below an empty field for a release date. Only forms that the app understands."
+  },
+  "dayExamples": "z. B. 28.12., 28 12 26 oder gestern",
+  "@dayExamples": {
+    "description": "Below a field for a day that has been, as long as the app does not understand it."
+  },
+  "dayUnknown": "Datum unbekannt",
+  "@dayUnknown": {
+    "description": "Below an empty field for a day that has been."
+  },
+  "tomorrow": "morgen",
+  "@tomorrow": {
+    "description": "A word that the fields for dates understand, as well as today and yesterday."
+  },
+  "monthNames": "Januar; Februar; März, Maerz, Marz, Mrz; April; Mai; Juni; Juli; August; September; Oktober; November; Dezember",
+  "@monthNames": {
+    "description": "What the fields for dates understand, never shown. Twelve months separated by semicolons, other spellings of the same one by commas. Shorter forms with at least three letters work on their own."
+  },
+  "save": "Speichern",
+  "@save": {
+    "description": "Button that saves a new title and closes the window."
+  },
+  "saveAndNext": "Speichern + nächster",
+  "@saveAndNext": {
+    "description": "Button that saves a new title and lets the window stay open."
+  },
+  "saveAndNextHint": "Speichert und lässt das Fenster für den nächsten Titel offen",
+  "@saveAndNextHint": {
+    "description": "Tooltip of saveAndNext."
+  },
+  "saveAndNextKeys": "Strg+Enter",
+  "@saveAndNextKeys": {
+    "description": "Keys of saveAndNext."
+  },
+  "cancel": "Abbrechen",
+  "@cancel": {
+    "description": "Button that closes a window without saving."
   },
   "titleMissing": "Bitte einen Titel eingeben.",
   "@titleMissing": {
-    "description": "Below the field for the title when it is empty."
+    "description": "Below the field for the title."
   },
   "titleTooLong": "Der Titel ist zu lang. Erlaubt sind 300 Zeichen.",
   "@titleTooLong": {
     "description": "Below the field for the title."
   },
+  "yearInvalid": "Bitte ein Jahr von {first} bis {last} eingeben.",
+  "@yearInvalid": {
+    "description": "Below a field for a year or a date.",
+    "placeholders": {
+      "first": {
+        "type": "String",
+        "description": "A year."
+      },
+      "last": {
+        "type": "String",
+        "description": "A year."
+      }
+    }
+  },
+  "numberInvalid": "Bitte eine Zahl von 1 bis 9999 eingeben.",
+  "@numberInvalid": {
+    "description": "Below the fields for season and episode."
+  },
+  "positionInvalid": "Bitte mit Doppelpunkt eingeben, zum Beispiel 1:23:45 oder 47:10.",
+  "@positionInvalid": {
+    "description": "Below the field for the position."
+  },
+  "ratingInvalid": "Bitte eine Zahl von 0 bis 10 eingeben, zum Beispiel 8,5.",
+  "@ratingInvalid": {
+    "description": "Below the field for the rating."
+  },
+  "noteTooLong": "Die Notiz ist zu lang. Erlaubt sind 500 Zeichen. Längeres passt in „Sonstiges“.",
+  "@noteTooLong": {
+    "description": "Below the field for the note."
+  },
+  "detailsTooLong": "Der Text ist zu lang. Erlaubt sind 20.000 Zeichen.",
+  "@detailsTooLong": {
+    "description": "Below the field fieldDetails."
+  },
+  "linkInvalid": "Das ist kein Link. Er muss mit https:// oder http:// beginnen.",
+  "@linkInvalid": {
+    "description": "Below the field for the link."
+  },
+  "linkTooLong": "Der Link ist zu lang. Erlaubt sind 4.096 Zeichen.",
+  "@linkTooLong": {
+    "description": "Below the field for the link."
+  },
+  "releaseDateInvalid": "Bitte mindestens den Monat eingeben, zum Beispiel 3/27, März oder 14.3.27.",
+  "@releaseDateInvalid": {
+    "description": "Below a field for a release date."
+  },
+  "monthMissing": "Der Monat fehlt noch, zum Beispiel 3/{year}.",
+  "@monthMissing": {
+    "description": "Below a field for a release date that only contains a year.",
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "dayInvalid": "Bitte Tag und Monat eingeben, zum Beispiel 28.12. Liegt der Tag länger als ein Jahr zurück, auch das Jahr.",
+  "@dayInvalid": {
+    "description": "Below a field for a day that has been."
+  },
+  "dayInFuture": "Das Datum liegt in der Zukunft.",
+  "@dayInFuture": {
+    "description": "Below a field for a day that has been."
+  },
+  "tagMissing": "Bitte einen Namen für den Tag eingeben.",
+  "@tagMissing": {
+    "description": "Below the field for tags."
+  },
+  "tagTooLong": "Der Tag ist zu lang. Erlaubt sind 50 Zeichen.",
+  "@tagTooLong": {
+    "description": "Below the field for tags."
+  },
+  "titleSaved": "„{title}“ gespeichert unter „{status}“",
+  "@titleSaved": {
+    "description": "Hint at the bottom after saving a new title.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String",
+        "description": "One of the names that begin with status."
+      }
+    }
+  },
+  "shortened": "{start}…",
+  "@shortened": {
+    "description": "The beginning of a title that is too long for titleSaved.",
+    "placeholders": {
+      "start": {
+        "type": "String"
+      }
+    }
+  },
   "titleNotSaved": "Der Titel wurde nicht gespeichert. {reason}",
   "@titleNotSaved": {
-    "description": "Below the field for the title, which keeps its content.",
+    "description": "Hint at the bottom with retry.",
     "placeholders": {
       "reason": {
         "type": "String",
-        "description": "A whole sentence, for example diskFull."
+        "description": "A whole sentence, such as diskFull."
       }
     }
+  },
+  "titleDiscarded": "Der neue Titel wurde verworfen.",
+  "@titleDiscarded": {
+    "description": "Hint at the bottom after closing the window for a new title without saving."
+  },
+  "bringBack": "Zurückholen",
+  "@bringBack": {
+    "description": "Action of titleDiscarded that opens the window again."
+  },
+  "undo": "Rückgängig",
+  "@undo": {
+    "description": "Action of a hint at the bottom. Takes the last change back."
+  },
+  "undoKeys": "Strg+Z",
+  "@undoKeys": {
+    "description": "Keys of undo."
+  },
+  "undone": "Rückgängig gemacht",
+  "@undone": {
+    "description": "Hint at the bottom after undo."
+  },
+  "nothingToUndo": "Es gibt nichts zum Rückgängigmachen.",
+  "@nothingToUndo": {
+    "description": "Hint at the bottom if undo has nothing to take back."
+  },
+  "notUndone": "Die letzte Änderung ließ sich nicht zurücknehmen. {reason}",
+  "@notUndone": {
+    "description": "Hint at the bottom with retry.",
+    "placeholders": {
+      "reason": {
+        "type": "String",
+        "description": "A whole sentence, such as diskFull."
+      }
+    }
+  },
+  "closeNotice": "Hinweis schließen",
+  "@closeNotice": {
+    "description": "Button in a hint at the bottom that says what has failed."
   },
   "retry": "Erneut versuchen",
   "@retry": {
@@ -509,9 +855,5 @@
   "unexpectedErrorHelp": "An vorhandenen Daten wurde nichts geändert. Hilft ein neuer Versuch nicht, MovieTracker neu starten.",
   "@unexpectedErrorHelp": {
     "description": "What it means for the data and what helps."
-  },
-  "closeNotice": "Hinweis schließen",
-  "@closeNotice": {
-    "description": "Button in a hint at the bottom that says what has failed."
   }
 }

@@ -51,7 +51,10 @@ class Pressable extends StatefulWidget {
 
 class _PressableState extends State<Pressable> {
   bool _isHovered = false;
-  bool _isFocused = false;
+  bool _hasFocus = false;
+
+  /// Only if the focus is there because of the keyboard.
+  bool _showsFocus = false;
   bool _isPressed = false;
 
   void _setPressed(bool value) {
@@ -68,12 +71,15 @@ class _PressableState extends State<Pressable> {
       selected: widget.isSelected,
       toggled: widget.isOn,
       inMutuallyExclusiveGroup: widget.isSelected != null,
+      focusable: true,
+      focused: _hasFocus,
       onTap: widget.onPressed,
       child: FocusableActionDetector(
         autofocus: widget.autofocus,
         mouseCursor: SystemMouseCursors.click,
         onShowHoverHighlight: (value) => setState(() => _isHovered = value),
-        onShowFocusHighlight: (value) => setState(() => _isFocused = value),
+        onFocusChange: (value) => setState(() => _hasFocus = value),
+        onShowFocusHighlight: (value) => setState(() => _showsFocus = value),
         actions: {
           ActivateIntent: CallbackAction<ActivateIntent>(
             onInvoke: (_) => widget.onPressed(),
@@ -89,7 +95,7 @@ class _PressableState extends State<Pressable> {
             scale: _isPressed ? pressedScale : 1,
             duration: motionOf(context),
             child: CustomPaint(
-              foregroundPainter: _isFocused
+              foregroundPainter: _showsFocus
                   ? FocusRing(
                       DesignTokens.of(context).accent,
                       widget.radius,

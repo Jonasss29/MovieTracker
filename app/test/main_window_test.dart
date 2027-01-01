@@ -250,16 +250,14 @@ void main() {
     for (var i = 0; i < 17; i++) {
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();
-      order.add(
-        tester
-            .getSemantics(
-              find.byElementPredicate(
-                (element) =>
-                    element == FocusManager.instance.primaryFocus!.context,
-              ),
-            )
-            .label,
+      final focused = tester.getSemantics(
+        find.byElementPredicate(
+          (element) => element == FocusManager.instance.primaryFocus!.context,
+        ),
       );
+      order.add(focused.label);
+      // Screen readers have to know it, too.
+      expect(focused.flagsCollection.isFocused.toBoolOrNull(), isTrue);
     }
 
     expect(order, [

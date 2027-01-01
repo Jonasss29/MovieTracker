@@ -184,6 +184,25 @@ dev_dependencies:
         'the clipboard is only allowed in the protected copy function',
         ["Clipboard.getData('text/plain');", 'final ClipboardData data;'],
       );
+      accepts('app/lib/desktop/clipboard.dart', [
+        "Clipboard.getData('text/plain');",
+      ]);
+      reports(
+        _widget,
+        'fields for text have to be an EntryField, which copies with '
+        'protection',
+        [
+          'TextField(controller: title)',
+          'const TextFormField();',
+          'CupertinoSearchTextField()',
+          'SelectionArea(child: child)',
+          'SelectableText(path)',
+        ],
+      );
+      accepts(_widget, [
+        'TextFieldTapRegion(child: child)',
+        'findAncestorStateOfType<EditableTextState>()',
+      ]);
     });
 
     test('there is no network access', () {

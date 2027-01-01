@@ -7,6 +7,9 @@
 
 static const char kOption[] = "--data-dir";
 
+// Lives as long as the app, so it is never released.
+static gchar** environment = nullptr;
+
 // data/ next to the folder of the app.
 static gchar* default_data_dir() {
   g_autofree gchar* exe = g_file_read_link("/proc/self/exe", nullptr);
@@ -32,7 +35,10 @@ static gchar* find_data_dir(int argc, char** argv, const gchar* default_dir) {
   return g_canonicalize_filename(path, nullptr);
 }
 
+gchar** original_environment() { return environment; }
+
 gchar* prepare_data_dir(int argc, char** argv) {
+  environment = g_get_environ();
   g_autofree gchar* default_dir = default_data_dir();
   gchar* data_dir = find_data_dir(argc, argv, default_dir);
   const gboolean valid = *data_dir != '\0';

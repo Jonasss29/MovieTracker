@@ -88,13 +88,14 @@ Beim ersten Start fragt die App, ob die Daten mit einem Passwort geschützt werd
 
 ### 4.3 Zwischenablage
 
-Gilt für jedes Kopieren aus der App, auch für markierten Text aus einem Feld. Die normale Kopierfunktion von Flutter wird dafür ersetzt.
+Gilt für jedes Kopieren aus der App, auch für markierten Text aus einem Feld. Die normale Kopierfunktion von Flutter wird dafür ersetzt: Die App fängt ab, was Flutter selbst in die Zwischenablage legen will, und kopiert es geschützt.
 
 | Maßnahme | Technik |
 |---|---|
 | Kein Verlauf / Cloud-Sync (Windows) | Kopieren über nativen Runner-Code mit den Formaten `ExcludeClipboardContentFromMonitorProcessing`, `CanIncludeInClipboardHistory = 0`, `CanUploadToCloudClipboard = 0`. Text erscheint nachweislich nicht im Verlauf; Cloud-Sync ungeprüft |
 | Hinweis an Zwischenablage-Manager (Linux) | Zusätzlicher Typ `x-kde-passwordManagerHint: secret` (wird u. a. von KDE Klipper beachtet) |
-| Automatisches Leeren | Optional nach X Sekunden, nur wenn die Zwischenablage noch den kopierten Wert enthält. Unter Linux mit einem Leerzeichen überschreiben statt nur leeren, sonst kann ein Zwischenablage-Manager den alten Text festhalten |
+| Lesen nur beim Einfügen | Flutter prüft von sich aus bei jedem Textfeld, ob Text in der Zwischenablage liegt, und liest ihn dafür unter Linux ganz. Die App fängt diese Frage ab und antwortet, ohne nachzusehen |
+| Automatisches Leeren (Phase 5) | Optional nach X Sekunden, nur wenn die Zwischenablage noch den kopierten Wert enthält. Unter Linux mit einem Leerzeichen überschreiben statt nur leeren, sonst kann ein Zwischenablage-Manager den alten Text festhalten |
 
 ### 4.4 Bildschirm
 
@@ -109,6 +110,9 @@ Gilt für jedes Kopieren aus der App, auch für markierten Text aus einem Feld. 
 
 ### 4.5 Links öffnen
 Standardaktion ist **Kopieren**. „Öffnen“ ist eine bewusste Aktion. Beim ersten Mal erscheint ein Hinweis, dass der Browser den Link im Verlauf speichert und ggf. in ein Browser-Konto synchronisiert.
+
+- **Nur `http://` und `https://`.** Alles andere lehnt schon der Runner ab, weil es ein Programm starten könnte.
+- **Der Browser erbt nichts von der App.** Mit der Umleitung aus §4.2 lägen seine Dateien im Datenordner. Unter Windows öffnet deshalb der Explorer den Link, unter Linux startet die App `xdg-open` mit den Umgebungsvariablen von vor der Umleitung.
 
 ### 4.6 Exporte
 
@@ -204,8 +208,9 @@ Ablauf aus Sicht des Nutzers: [SPEC.md](../SPEC.md) §12.2.
 | Grafiktreiber-Caches | Windows: AMD-Treiber legt einen Shader-Cache in `%LOCALAPPDATA%\AMD\DxCache` ab (kein Inhalt), nicht umleitbar. NVIDIA und Intel ungeprüft. Linux: umleitbar | dokumentieren |
 | Grafiktreiber-Einträge in der Registry | AMD-Treiber speichert bei jedem Start den vollen Pfad der `.exe` unter `HKCU\Software\AMD\HKIDs` (kein Inhalt), nicht umleitbar | dokumentieren |
 | Fremde Zwischenablage-Manager | Halten sich nicht zwingend an die Hinweise (§4.3), v. a. unter Linux | automatisches Leeren; dokumentieren |
-| Jedes Programm kann die Zwischenablage lesen | Solange der Link dort liegt | kurze Leerungszeit; Hinweis |
+| Jedes Programm kann die Zwischenablage lesen | Solange der Link dort liegt. Unter Windows bleibt er auch nach dem Beenden der App, unter Linux verschwindet er normalerweise mit ihr | kurze Leerungszeit; Hinweis |
 | Browser-Verlauf und Browser-Sync | Nach „Link öffnen“ außerhalb der Kontrolle der App | Kopieren als Standard, Hinweis beim Öffnen |
+| Link in der Liste der laufenden Programme | Nach „Link öffnen“ steht er in der Befehlszeile von `xdg-open` und meist auch des Browsers. Unter Linux können sie oft auch andere Nutzer des Rechners lesen | dokumentieren |
 | Verbindung zu GitHub beim Update | Im Netzwerk und evtl. im DNS-Cache des Rechners erkennbar, GitHub sieht die IP-Adresse (kein Inhalt) | nur nach Zustimmung, Hinweis vorher |
 | Aufnahmeschutz nur unter Windows | Unter Linux (insb. X11) kann jedes Programm den Bildschirm lesen | dokumentieren |
 
@@ -237,6 +242,7 @@ Ablauf aus Sicht des Nutzers: [SPEC.md](../SPEC.md) §12.2.
 - **Log-Test**: Canaries tauchen in keinem Log auf
 - **Roundtrip-Tests**: Verschlüsselung an/aus/an, Passwort ändern, alles neu verschlüsseln, Wiederherstellungsschlüssel, Sicherung einsetzen, Export/Import
 - **Abbruch-Test**: Umstellung an jeder Stelle abbrechen → alter oder neuer Stand lässt sich öffnen. Geprüft wird eine Kopie des Ordners vor jedem Dateischritt, dazu halb geschriebene Dateien, vertauschte Schritte und ein Fehler in jedem Schritt. Einen echten Stromausfall ersetzt das nicht
-- **Zwischenablage-Test** (Windows): kopierter Link und kopierter Text aus einem Feld erscheinen nicht im Zwischenablage-Verlauf
+- **Zwischenablage-Test**: Ein zweites Programm sieht sich an, was die App kopiert hat. Unter Windows müssen alle drei Formate aus §4.3 dabei sein, und ist der Verlauf eingeschaltet, darf der Link dort nicht erscheinen. Eine Gegenprobe ohne Schutz muss erscheinen. Unter Linux muss der Hinweis dabei sein. Dass auch Textfelder diesen Weg nehmen, prüfen Widget-Tests
+- **Browser-Test**: Der Link kommt an. Unter Linux enthält keine Umgebungsvariable des gestarteten Programms den Datenordner
 - **Manipulations-Test**: veränderte Seite in `movietracker.db` bzw. veränderte `bootstrap.json` → sauberer Fehler, kein Datenverlust
 - **Update-Test**: falsche Signatur, veränderte Datei, falsche Plattform, ältere Version, Abbruch an jeder Stelle → alte Version läuft, `data/` ist unverändert. Ohne Zustimmung kein Netzwerkzugriff

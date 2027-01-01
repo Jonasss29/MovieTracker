@@ -15,6 +15,7 @@ import 'package:movietracker_core/src/media_status.dart';
 import 'package:movietracker_core/src/setting.dart';
 import 'package:movietracker_core/src/storage_exception.dart';
 import 'package:movietracker_core/src/tag.dart';
+import 'package:movietracker_core/src/tagged_item.dart';
 import 'package:movietracker_core/src/uuid.dart';
 import 'package:movietracker_core/src/viewing.dart';
 
@@ -79,9 +80,9 @@ class MediaLibrary {
 
   Future<void> _lastCommand = Future.value();
 
-  /// Fires after every change. Streams of the database itself would end when
-  /// [_convert] replaces it.
-  final _changes = StreamController<void>.broadcast();
+  /// Sends the id of the media item after every change. Streams of the database
+  /// itself would end when [_convert] replaces it.
+  final _changes = StreamController<String>.broadcast();
 
   /// Waits for running commands.
   Future<void> close() => _inOrder(() async {
@@ -89,19 +90,38 @@ class MediaLibrary {
     await _changes.close();
   });
 
+  /// The day on the clock of the library, which all commands use.
+  Day get today => Day.of(_now());
+
   /// All media items that have not been deleted, the newest first: once at the
   /// beginning and again after every change, until the library is closed.
-  Stream<List<MediaItem>> watchItems() => Stream.multi((listener) {
-    Future<void> send() async {
+  Stream<List<TaggedItem>> watchItems() => Stream.multi((listener) {
+    // Null if the last attempt to read them has failed.
+    List<TaggedItem>? entries;
+
+    // Reading everything again after every change would take too long.
+    Future<List<TaggedItem>> read(String? changedId) async {
+      final known = entries;
+      entries = null;
+      return entries = known == null || changedId == null
+          ? await _database.allTaggedItems()
+          : _withChange(
+              known,
+              changedId,
+              await _database.findTaggedItem(changedId),
+            );
+    }
+
+    Future<void> send([String? changedId]) async {
       try {
-        listener.add(await _inOrder(() => guardStorage(_database.allItems)));
+        listener.add(await _inOrder(() => guardStorage(() => read(changedId))));
       } on StorageException catch (error, stackTrace) {
         listener.addError(error, stackTrace);
       }
     }
 
     final changes = _changes.stream.listen(
-      (_) => unawaited(send()),
+      (id) => unawaited(send(id)),
       onDone: listener.close,
     );
     listener.onCancel = changes.cancel;
@@ -298,8 +318,7 @@ class MediaLibrary {
           await step(_database, now);
         }
       });
-      _history.removeLast();
-      _changes.add(null);
+      _changes.add(_history.removeLast().mediaId);
       return true;
     }),
   );
@@ -462,7 +481,7 @@ class MediaLibrary {
         _history.add((mediaId: mediaId, steps: steps));
         if (_history.length > _undoLimit) _history.removeAt(0);
       }
-      _changes.add(null);
+      _changes.add(mediaId);
       return result;
     }),
   );
@@ -474,4 +493,23 @@ class MediaLibrary {
     _lastCommand = result.then<void>((_) {}, onError: (_) {});
     return result;
   }
+}
+
+/// Replaces the media item [id] by [changed], which is null if it is gone.
+List<TaggedItem> _withChange(
+  List<TaggedItem> entries,
+  String id,
+  TaggedItem? changed,
+) {
+  final others = [
+    for (final entry in entries)
+      if (entry.item.id != id) entry,
+  ];
+  if (changed == null) return others;
+  // The newest first, just like in the database.
+  final index = others.indexWhere((other) {
+    final times = changed.item.createdAt.compareTo(other.item.createdAt);
+    return times > 0 || times == 0 && id.compareTo(other.item.id) < 0;
+  });
+  return others..insert(index < 0 ? others.length : index, changed);
 }

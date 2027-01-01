@@ -15,6 +15,7 @@ export 'src/item_rules.dart'
         ItemField,
         TitleYear,
         findYear;
+export 'src/item_sort.dart';
 export 'src/media_item.dart';
 export 'src/media_library.dart';
 export 'src/media_status.dart';
@@ -23,5 +24,6 @@ export 'src/release_state.dart';
 export 'src/setting.dart';
 export 'src/storage_exception.dart' show StorageException, StorageProblem;
 export 'src/tag.dart';
+export 'src/tagged_item.dart';
 export 'src/text_input.dart';
 export 'src/viewing.dart';

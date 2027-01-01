@@ -17,10 +17,12 @@ void main() {
 
     final library = await MediaLibrary.open(folder, appVersion: '0');
     addTearDown(library.close);
-    final items = await library.watchItems().first;
+    final entries = await library.watchItems().first;
+    final items = [for (final entry in entries) entry.item];
     expect(items, hasLength(60));
     expect({for (final item in items) item.type}, MediaType.values.toSet());
     expect({for (final item in items) item.status}, MediaStatus.values.toSet());
     expect(items.first.createdAt.toLocal(), end);
+    expect(usedTags(entries), hasLength(greaterThan(5)));
   });
 }

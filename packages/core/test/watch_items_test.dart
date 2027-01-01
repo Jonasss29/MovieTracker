@@ -3,15 +3,16 @@ import 'dart:async';
 import 'package:movietracker_core/movietracker_core.dart';
 import 'package:test/test.dart';
 
+import 'entries.dart';
 import 'library_fixture.dart';
 
 void main() {
   late LibraryFixture fixture;
-  late StreamIterator<List<MediaItem>> lists;
+  late StreamIterator<List<TaggedItem>> lists;
 
   Future<List<String>> nextTitles() async {
     expect(await lists.moveNext(), isTrue);
-    return [for (final item in lists.current) item.title];
+    return titles(lists.current);
   }
 
   setUp(() async {
@@ -49,6 +50,46 @@ void main() {
     expect(await nextTitles(), ['First']);
     await fixture.library.addTag(item.id, 'Krimi');
     expect(await nextTitles(), ['First']);
+    expect(lists.current.single.tags.single.name, 'Krimi');
+  });
+
+  test('the list after every change is the same as if read again', () async {
+    Future<void> expectTheSame() async {
+      expect(await lists.moveNext(), isTrue);
+      final again = await fixture.library.watchItems().first;
+      List<Object?> parts(List<TaggedItem> entries) => [
+        for (final TaggedItem(:item, :tags) in entries)
+          (item, [for (final tag in tags) tag.name].join('|')),
+      ];
+      expect(parts(lists.current), parts(again));
+    }
+
+    await expectTheSame();
+    final ids = <String>[];
+    for (var i = 0; i < 4; i++) {
+      // Some at the same time, so that the id decides about their order.
+      if (i.isEven) fixture.wait(const Duration(seconds: 1));
+      final item = await fixture.add(title: '$i', tags: ['b', 'a', 'c$i']);
+      ids.add(item.id);
+      await expectTheSame();
+    }
+    final library = fixture.library;
+    final tag = (await library.tags(ids[1])).first;
+    for (final change in <Future<Object?> Function()>[
+      () => library.updateItem(ids[2], const ItemEdit(title: 'Other')),
+      () => library.addTag(ids[0], 'A first one'),
+      () => library.removeTag(ids[1], tag.id),
+      () => library.takeNextStep(ids[3]),
+      () => library.deleteItem(ids[1]),
+      () => library.deleteItem(ids[3]),
+      library.undo,
+      library.undo,
+      library.undo,
+      library.undo,
+    ]) {
+      await change();
+      await expectTheSame();
+    }
   });
 
   test('sends nothing if nothing has changed', () async {

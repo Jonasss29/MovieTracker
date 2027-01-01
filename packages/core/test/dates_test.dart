@@ -28,6 +28,14 @@ void main() {
     expect(Day(2026, 12, 31).next, Day(2027, 1, 1));
   });
 
+  test('the days between two days are counted in the calendar', () {
+    // With a change to summer time in between, which has only 23 hours.
+    expect(Day(2027, 3, 29).daysSince(Day(2027, 3, 27)), 2);
+    expect(Day(2027, 1, 1).daysSince(Day(2026, 12, 29)), 3);
+    expect(Day(2026, 12, 29).daysSince(Day(2027, 1, 1)), -3);
+    expect(Day(2026, 12, 29).daysSince(Day(2026, 12, 29)), 0);
+  });
+
   test('release dates move by days or by months', () {
     for (final (date, next) in [
       (ReleaseDate(2027, 2, 28), ReleaseDate(2027, 3, 1)),

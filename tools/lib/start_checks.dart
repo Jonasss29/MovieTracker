@@ -194,20 +194,26 @@ Future<void> checkStarts(
   } else if (isInCi) {
     // A real browser, because the Explorer starts it.
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    final visit = server.first;
-    await selfTest(
-      'opening a link',
-      _passed,
-      what: '--self-test=http://127.0.0.1:${server.port}/',
-      options: ['--data-dir', folders.own],
-    );
-    final hasOpened = await visit
-        .then((request) async {
-          await request.response.close();
-          return true;
-        })
-        .timeout(_timeLimit, onTimeout: () => false);
-    report('the browser opens the link', hasOpened ? null : 'nobody came');
+    final visited = <String>{};
+    server.listen((request) {
+      visited.add(request.requestedUri.toString());
+      request.response.close().ignore();
+    });
+    final start = 'http://127.0.0.1:${server.port}/';
+    for (final (name, link) in [
+      ('a link', start),
+      // As long as the app allows (SPEC.md §2.3).
+      ('the longest link', start.padRight(4096, 'x')),
+    ]) {
+      await selfTest(
+        'opening $name',
+        _passed,
+        what: '--self-test=$link',
+        options: ['--data-dir', folders.own],
+      );
+      final hasOpened = await _becomes(() async => visited.contains(link));
+      report('the browser opens $name', hasOpened ? null : 'nobody came');
+    }
     await server.close(force: true);
   }
 

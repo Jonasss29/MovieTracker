@@ -120,18 +120,28 @@ Durchgänge lassen sich bei jedem Status nachtragen, ändern und entfernen. Ein 
 | Staffel, Folge | ganze Zahl ab 1 | `0`, `1.5` |
 | Link | `http://…` und `https://…` mit Rechnernamen | `stream.example`, `javascript:…` |
 | Termin | s. unten | Jahr allein: „Der Monat fehlt noch, zum Beispiel 3/2027.“ |
+| Gesehen am | s. unten, leer = unbekannt | Monat oder Jahr allein, ein Tag in der Zukunft |
 
 **Termin** (angenommen, heute ist der 29.12.2026):
 
 | Eingabe | Bedeutung |
 |---|---|
 | `3`, `März`, `mrz` | März 2027 |
-| `3/27`, `3.2027`, `2027-03`, `März 27` | März 2027 |
-| `14.3.`, `14/3`, `14. März` | 14.03.2027 |
-| `14.3.27`, `14 3 2027`, `2027-03-14` | 14.03.2027 |
+| `3/27`, `3.2027`, `3 27`, `0327`, `2027-03`, `März 27` | März 2027 |
+| `14.3.`, `14/3`, `14 3`, `1403`, `14. März` | 14.03.2027 |
+| `14.3.27`, `14 3 2027`, `140327`, `2027-03-14` | 14.03.2027 |
 | `heute`, `morgen` | dieser Tag |
 
-Fehlt das Jahr, ist das nächste mögliche gemeint. Zwei Zahlen sind Tag und Monat, wenn die zweite höchstens 12 ist, sonst Monat und Jahr. Unter dem Feld steht beim Tippen, was die App verstanden hat. ↑ und ↓ gehen um einen Monat oder, bei bekanntem Tag, um einen Tag weiter.
+Fehlt das Jahr, ist das nächste mögliche gemeint. Zwei Zahlen sind Tag und Monat, wenn die zweite höchstens 12 ist, sonst Monat und Jahr.
+
+**Gesehen am** versteht dieselben Formen mit Tag, dazu `gestern` statt `morgen`. Fehlt das Jahr, ist der letzte solche Tag gemeint, aber nur innerhalb der letzten zwölf Monate: Am 29.12.2026 ist `28.12.` gestern und `30.12.` ein Tag im Jahr 2025. Liegt der Tag länger zurück, etwa `29.2.`, verlangt das Feld das Jahr.
+
+**Für beide gilt:**
+- Leerzeichen trennen so gut wie Punkte. Ganz ohne Trennzeichen sind es genau 4, 6 oder 8 Ziffern, mit Tag und Monat in je zwei Ziffern.
+- Unter dem Feld steht beim Tippen, was die App verstanden hat.
+- ↑ und ↓ gehen um einen Monat oder, bei bekanntem Tag, um einen Tag weiter, bei „Gesehen am“ höchstens bis heute.
+
+**Staffel und Folge** haben − und +, ↑ und ↓ tun dasselbe. Wer so zu einer anderen Staffel geht, beginnt dort bei Folge 1.
 
 **Jahr im Titel:** Aus „Salzgrenze (1987)“ werden Titel und Jahr, wenn noch kein anderes Jahr eingetragen ist. Bei „Salzgrenze 1987“ fragt das Fenster „Neuer Titel“ nach, weil die Zahl zum Titel gehören kann.
 
@@ -322,13 +332,15 @@ Ein Fenster, das über „Neu“, Strg+N oder die Schnellsuche aufgeht. Ein Tite
 | Gesehen | Gesehen am (heute, leer = unbekannt), Note |
 | Abgebrochen | Staffel und Folge (Serie), Position, Note |
 
-- Staffel und Folge beginnen bei 1. Gespeichert wird nur, was das Fenster beim gewählten Status zeigt.
+- Staffel und Folge beginnen bei 1. Gespeichert wird nur, was das Fenster beim gewählten Status zeigt. Wer den Status wieder zurückstellt, findet seine Eingaben noch vor.
+- Passt der Status nicht zum neuen Typ, gilt dasselbe wie beim Eintrag (§2.2).
 - Bei „Schaue ich“, „Pausiert“ und „Abgebrochen“ ist `last_watched_on` heute.
 - **Gibt es schon:** Bei gleichem Titel und gleichem oder fehlendem Jahr nennt das Fenster den vorhandenen Eintrag, mit „Öffnen“. Speichern bleibt möglich. Ein anderes Jahr ist ein anderer Titel.
-- **Speichern:** Enter oder Knopf. Strg+Enter speichert und lässt das Fenster für den nächsten Titel offen, Typ und Status bleiben.
+- **Speichern:** Enter oder Knopf. Strg+Enter speichert und lässt das Fenster für den nächsten Titel offen, Typ und Status bleiben. Auch ein Tag (§4.1), der im Feld steht, aber noch nicht bestätigt ist, wird gespeichert.
+- **Danach** bleibt der Tab derselbe. Zeigt er den neuen Eintrag, ist dieser ausgewählt, und der Hinweis unten nennt immer, wo er liegt: „‚Salzgrenze‘ gespeichert unter ‚Merkliste‘“.
 - **Fehler:** Das erste falsche Feld bekommt Grund und Fokus, alles andere bleibt stehen.
 - **Abbrechen:** Esc, „Abbrechen“ oder ein Klick daneben schließen das Fenster. War etwas ausgefüllt, bietet der Hinweis unten „Zurückholen“ an.
-- **Unterbrochen:** Wird die App gesperrt oder beendet, während das Fenster ausgefüllt ist, hebt sie den Entwurf in der Datenbank auf. Nach dem Entsperren oder beim nächsten Start ist das Fenster wieder offen. Gespeichert oder verworfen wird der Entwurf sofort gelöscht.
+- **Unterbrochen:** Wird die App gesperrt oder beendet, während das Fenster ausgefüllt ist, hebt sie den Entwurf in der Datenbank auf. Nach dem Entsperren oder beim nächsten Start ist das Fenster wieder offen. Damit der Entwurf auch ein Herunterfahren und die meisten Abstürze übersteht, sichert ihn die App schon, sobald ihr Fenster den Fokus verliert. Gespeichert oder verworfen wird der Entwurf sofort gelöscht.
 
 ---
 
@@ -358,6 +370,7 @@ Strg+K öffnet sie von überall.
 ## 7. Hinweise und Rückgängig
 
 - Nach jeder Änderung steht unten für 6 Sekunden, was passiert ist, mit „Rückgängig“. Es ist immer nur ein Hinweis zu sehen. Solange der Zeiger darauf steht oder der Fokus darin liegt, bleibt er.
+- Ließ sich etwas nicht speichern, nennt der Hinweis den Grund, bietet „Erneut versuchen“ an und bleibt stehen, bis man ihn schließt oder ein anderer kommt.
 - Strg+Z nimmt bis zu 200 Änderungen nacheinander zurück, auch wenn der Hinweis schon weg ist. In einem Textfeld wirkt Strg+Z auf den Text.
 - Was zusammengehört, wird zusammen zurückgenommen, z. B. ein Statuswechsel samt Durchgang.
 - Rückgängig ist selbst eine Änderung und bekommt ein neues `updated_at`.

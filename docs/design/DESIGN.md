@@ -21,6 +21,8 @@ Ob zusätzlich wenige Bildvergleiche in der CI vor ungewollten Änderungen warne
 - **Gedämpfte Schrift** in der gewählten Zeile und in der Zeile unter dem Zeiger ist heller als im Entwurf, damit sie überall lesbar ist (`selectedDim`).
 - **„Wartet auf“** ist ausgeschrieben, „Staffel 4, Folge 6“ statt „S4 F6“.
 - **„Neuer Titel“** liegt in der App auf Strg+N. Im Entwurf ist es Strg+E, weil der Browser Strg+N belegt.
+- **„Gesehen am“** ist ein Textfeld wie der Termin, mit Erklärung darunter. Der Entwurf nutzt den Kalender des Browsers.
+- **Hinweis unten:** Ist „Neuer Titel“ im schmalen Fenster offen, steht er über dessen Knöpfen statt darauf. In breiteren Fenstern bleibt unter „Neuer Titel“ immer Platz für ihn. Tasten nennt er nur, wo sie gerade wirken, und nicht im schmalen Fenster.
 - **Cover** sind im Entwurf nur Platzhalter. Für die App werden sie vor Phase 7 neu entworfen.
 
 ## 2. Entscheidungen
@@ -117,7 +119,13 @@ Diese Maße sind in jedem Design gleich und stehen im Code dort, wo sie gebrauch
 | „+1“ | 40 × 28 | 42 × 36 |
 | Tag-Filter, Auswahlliste zum Sortieren | 34 | 40 |
 | Symbolknopf (Symbol 18) | 32 | 40 |
+| Textfeld | 34 | 40 |
+| Titel und Jahr in „Neuer Titel“ | 40 | 40 |
+| − und + neben einer Zahl | 30 | 36 |
+| Tag im Feld „Tags“ | 26 | 36 |
+| Knöpfe in „Neuer Titel“ | 38 | 38 |
 | Seitenleiste, Breite | 400 | ganzes Fenster |
+| „Neuer Titel“, Breite | 520 | ganzes Fenster |
 | Suchfeld, Breite im breiten Fenster | 370 | – |
 
 Knöpfe, Suchfeld, Tabs und Tags sind ganz rund. Bei größerer Textgröße wächst in allen Höhen nur der Text, der Rand darum bleibt.

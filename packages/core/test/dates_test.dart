@@ -23,6 +23,23 @@ void main() {
     expect(Day(2027, 1, 1).isAfter(Day(2027, 1, 1)), isFalse);
   });
 
+  test('a day knows the one after it', () {
+    expect(Day(2027, 2, 28).next, Day(2027, 3, 1));
+    expect(Day(2026, 12, 31).next, Day(2027, 1, 1));
+  });
+
+  test('release dates move by days or by months', () {
+    for (final (date, next) in [
+      (ReleaseDate(2027, 2, 28), ReleaseDate(2027, 3, 1)),
+      (ReleaseDate(2026, 12, 31), ReleaseDate(2027, 1, 1)),
+      (ReleaseDate(2027, 3), ReleaseDate(2027, 4)),
+      (ReleaseDate(2026, 12), ReleaseDate(2027, 1)),
+    ]) {
+      expect(date.next, next);
+      expect(next.previous, date);
+    }
+  });
+
   test('release dates keep whether the day is known', () {
     expect('${ReleaseDate.tryParse('2027-03')}', '2027-03');
     expect('${ReleaseDate.tryParse('2027-03-14')}', '2027-03-14');

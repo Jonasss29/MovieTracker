@@ -149,6 +149,20 @@ void main() {
     expect(await fixture.viewingDays(planned.id), isEmpty);
   });
 
+  test('the year comes from the title if it is empty', () async {
+    final item = await fixture.add(title: 'Salt Border (1987)');
+    expect((item.title, item.year), ('Salt Border', 1987));
+
+    final same = await fixture.add(title: 'Salt Border (1987)', year: 1987);
+    expect((same.title, same.year), ('Salt Border', 1987));
+
+    final other = await fixture.add(title: 'Salt Border (1987)', year: 2020);
+    expect((other.title, other.year), ('Salt Border (1987)', 2020));
+
+    final bare = await fixture.add(title: 'Salt Border 1987');
+    expect((bare.title, bare.year), ('Salt Border 1987', null));
+  });
+
   test('the year comes from the release date if it is empty', () async {
     final date = ReleaseDate(2027, 3);
 

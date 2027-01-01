@@ -88,6 +88,24 @@ void main() {
       expect(await fixture.item(before.id), before);
     });
 
+    test('take the year from the title if there is no other one', () async {
+      final item = await fixture.add();
+      const edit = ItemEdit(title: 'Night Ferry (1987)');
+
+      var after = await update(item, edit);
+      expect((after.title, after.year), ('Night Ferry', 1987));
+
+      after = await update(after, ItemEdit(year: () => 2020));
+      after = await update(after, edit);
+      expect((after.title, after.year), ('Night Ferry (1987)', 2020));
+
+      after = await update(
+        after,
+        ItemEdit(title: edit.title, year: () => null),
+      );
+      expect((after.title, after.year), ('Night Ferry', 1987));
+    });
+
     test('are refused with the reason, and nothing is saved', () async {
       final before = await fixture.add(year: 1987);
 

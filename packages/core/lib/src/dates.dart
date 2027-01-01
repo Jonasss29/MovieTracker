@@ -11,6 +11,8 @@ class Day implements Comparable<Day> {
     return Day(local.year, local.month, local.day);
   }
 
+  Day._utc(DateTime date) : this(date.year, date.month, date.day);
+
   /// Reads `YYYY-MM-DD`.
   static Day? tryParse(String text) {
     final match = RegExp(r'^(\d{4})-(\d\d)-(\d\d)$').firstMatch(text);
@@ -24,6 +26,8 @@ class Day implements Comparable<Day> {
   final int year;
   final int month;
   final int day;
+
+  Day get next => Day._utc(DateTime.utc(year, month, day + 1));
 
   bool isAfter(Day other) => compareTo(other) > 0;
 
@@ -50,6 +54,12 @@ class ReleaseDate {
     if (!_exists(year, month, day ?? 1)) throw ArgumentError('No such date');
   }
 
+  ReleaseDate.onDay(Day day) : this(day.year, day.month, day.day);
+
+  /// Returns null if the date does not exist.
+  static ReleaseDate? tryFrom(int year, int month, [int? day]) =>
+      _exists(year, month, day ?? 1) ? ReleaseDate(year, month, day) : null;
+
   /// Reads `YYYY-MM` and `YYYY-MM-DD`.
   static ReleaseDate? tryParse(String text) {
     final onlyMonth = text.length == 7;
@@ -68,6 +78,29 @@ class ReleaseDate {
     return day != null
         ? !Day(year, month, day).isAfter(today)
         : today.year * 12 + today.month > year * 12 + month;
+  }
+
+  /// Whether the day, or the whole month, is over.
+  bool isBefore(Day today) {
+    final day = this.day;
+    return day != null
+        ? today.isAfter(Day(year, month, day))
+        : isReleasedOn(today);
+  }
+
+  /// One day further or, if only the month is known, one month.
+  ReleaseDate get next => _moved(1);
+
+  /// The opposite of [next].
+  ReleaseDate get previous => _moved(-1);
+
+  ReleaseDate _moved(int by) {
+    final day = this.day;
+    if (day != null) {
+      return ReleaseDate.onDay(Day._utc(DateTime.utc(year, month, day + by)));
+    }
+    final first = DateTime.utc(year, month + by);
+    return ReleaseDate(first.year, first.month);
   }
 
   @override

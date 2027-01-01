@@ -32,8 +32,8 @@ class ItemSheet extends StatefulWidget {
     required this.today,
     required this.focus,
     required this.onClose,
-    required this.onCopyLink,
-    required this.onPasteLink,
+    required this.link,
+    required this.isAsking,
     super.key,
   });
 
@@ -51,8 +51,10 @@ class ItemSheet extends StatefulWidget {
   /// The one of the sheet as a whole, where the keyboard arrives first.
   final FocusNode focus;
   final VoidCallback onClose;
-  final VoidCallback onCopyLink;
-  final VoidCallback onPasteLink;
+  final LinkActions link;
+
+  /// See [ProgressBox.isAsking].
+  final bool isAsking;
 
   @override
   State<ItemSheet> createState() => _ItemSheetState();
@@ -209,8 +211,8 @@ class _ItemSheetState extends State<ItemSheet> {
               color: widget.place == SheetPlace.above
                   ? tokens.raised
                   : tokens.surface,
-              onCopyLink: widget.onCopyLink,
-              onPasteLink: widget.onPasteLink,
+              link: widget.link,
+              isAsking: widget.isAsking,
             ),
           ),
           inset(ItemValues(entry, today: widget.today, isNarrow: _isFull)),

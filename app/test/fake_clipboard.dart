@@ -2,8 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movietracker/desktop/desktop_channel.dart';
 
-/// Stands in for the clipboard of the system and for the runner, which tests do
-/// not have.
+/// Stands in for the clipboard and the browser of the system and for the runner,
+/// which tests do not have.
 class FakeClipboard {
   FakeClipboard(TestWidgetsFlutterBinding binding) {
     final messenger = binding.defaultBinaryMessenger;
@@ -13,9 +13,16 @@ class FakeClipboard {
     ) => messenger.setMockMethodCallHandler(channel, handler);
 
     answer(desktopChannel, (call) async {
-      if (call.method != 'copy' || isBlocked) return false;
-      text = call.arguments as String;
-      return true;
+      final argument = call.arguments as String;
+      switch (call.method) {
+        case 'copy' when !isBlocked:
+          text = argument;
+          return true;
+        case 'openLink' when hasBrowser:
+          opened.add(argument);
+          return true;
+      }
+      return false;
     });
     answer(SystemChannels.platform, (call) async {
       switch (call.method) {
@@ -39,4 +46,8 @@ class FakeClipboard {
 
   /// Whether another program does not let go of it.
   bool isBlocked = false;
+
+  /// The links that the browser has got.
+  final opened = <String>[];
+  bool hasBrowser = true;
 }

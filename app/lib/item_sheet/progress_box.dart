@@ -2,9 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:movietracker/design/design_tokens.dart';
 import 'package:movietracker/design/glyph.dart';
 import 'package:movietracker/formats.dart';
+import 'package:movietracker/item_sheet/browser_question.dart';
 import 'package:movietracker/l10n/generated/app_localizations.dart';
 import 'package:movietracker/widgets/buttons.dart';
 import 'package:movietracker_core/movietracker_core.dart';
+
+/// What the user can do with the link of an entry.
+typedef LinkActions = ({
+  VoidCallback onCopy,
+  VoidCallback onPaste,
+  VoidCallback onOpen,
+
+  /// Answers the [BrowserQuestion].
+  VoidCallback onConfirm,
+  VoidCallback onCancel,
+});
 
 /// Where the user is in the movie or series, and the link to go on with
 /// (SPEC.md §4.1).
@@ -13,16 +25,18 @@ class ProgressBox extends StatelessWidget {
     this.item, {
     required this.isNarrow,
     required this.color,
-    required this.onCopyLink,
-    required this.onPasteLink,
+    required this.link,
+    required this.isAsking,
     super.key,
   });
 
   final MediaItem item;
   final bool isNarrow;
   final Color color;
-  final VoidCallback onCopyLink;
-  final VoidCallback onPasteLink;
+  final LinkActions link;
+
+  /// Whether the browser has to be explained first.
+  final bool isAsking;
 
   @override
   Widget build(BuildContext context) {
@@ -42,6 +56,12 @@ class ProgressBox extends StatelessWidget {
             Text(_progress(texts), style: tokens.heading),
             _host(texts, tokens),
             _buttons(texts),
+            if (isAsking)
+              BrowserQuestion(
+                isNarrow: isNarrow,
+                onOpen: link.onConfirm,
+                onCancel: link.onCancel,
+              ),
           ],
         ),
       ),
@@ -98,7 +118,7 @@ class ProgressBox extends StatelessWidget {
             glyph: Glyph.copy,
             isSmall: true,
             height: height,
-            onPressed: onCopyLink,
+            onPressed: link.onCopy,
           ),
         SecondaryButton(
           label: texts.paste,
@@ -108,8 +128,17 @@ class ProgressBox extends StatelessWidget {
           glyph: Glyph.paste,
           isSmall: true,
           height: height,
-          onPressed: onPasteLink,
+          onPressed: link.onPaste,
         ),
+        if (item.link != null)
+          SecondaryButton(
+            label: texts.openLink,
+            tooltip: texts.openLinkHint,
+            glyph: Glyph.open,
+            isSmall: true,
+            height: height,
+            onPressed: link.onOpen,
+          ),
       ],
     );
   }

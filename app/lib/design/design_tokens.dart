@@ -137,7 +137,8 @@ class DesignTokens extends ThemeExtension<DesignTokens> {
   /// Less important text.
   final Color dim;
 
-  /// [dim] in the selected row and in the one below the pointer.
+  /// [dim] in the selected row, in the one below the pointer and in the entry,
+  /// where the background is brighter.
   final Color selectedDim;
 
   /// Hints in empty fields.

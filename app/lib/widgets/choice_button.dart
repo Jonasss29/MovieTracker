@@ -69,6 +69,8 @@ class ChoiceButton<T extends Object> extends StatelessWidget {
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
+          // Only if the button is wider than it has to be.
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           spacing: 5,
           children: [
             Flexible(

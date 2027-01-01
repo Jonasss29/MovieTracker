@@ -56,6 +56,7 @@ class DesignTokens extends ThemeExtension<DesignTokens> {
       offset: Offset(0, 16),
     ),
     this.fontFamily = 'Figtree',
+    this.keyRadius = 4,
     this.fieldRadius = 11,
     this.rowRadius = 12,
     this.cardRadius = 14,
@@ -228,6 +229,8 @@ class DesignTokens extends ThemeExtension<DesignTokens> {
 
   final String fontFamily;
 
+  /// Around the name of a key.
+  final double keyRadius;
   final double fieldRadius;
   final double rowRadius;
 
@@ -270,11 +273,17 @@ class DesignTokens extends ThemeExtension<DesignTokens> {
   /// The current episode in the entry, and the heading of an empty view.
   TextStyle get heading => _type(17, line: 24, weight: FontWeight.w600);
 
+  /// Heading of a window, such as the one for a new title.
+  TextStyle get windowHeading => _type(23, line: 28, weight: FontWeight.w500);
+
+  /// The fields for title and year in the window for a new title.
+  TextStyle get largeField => _type(16, line: 22);
+
   /// Title in the entry. Long ones are smaller.
   TextStyle titleOf(int length) => length < 35
       ? _type(27, line: 32, weight: FontWeight.w500)
       : length < 65
-      ? _type(23, line: 28, weight: FontWeight.w500)
+      ? windowHeading
       : _type(19, line: 24, weight: FontWeight.w600);
 
   /// The design shows its font at 101 %. Every [line] has a whole and even

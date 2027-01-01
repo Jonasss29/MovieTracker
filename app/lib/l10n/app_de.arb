@@ -509,5 +509,9 @@
   "unexpectedErrorHelp": "An vorhandenen Daten wurde nichts geändert. Hilft ein neuer Versuch nicht, MovieTracker neu starten.",
   "@unexpectedErrorHelp": {
     "description": "What it means for the data and what helps."
+  },
+  "closeNotice": "Hinweis schließen",
+  "@closeNotice": {
+    "description": "Button in a hint at the bottom that says what has failed."
   }
 }

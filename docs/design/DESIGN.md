@@ -6,7 +6,8 @@
 
 | Quelle | Rolle |
 |---|---|
-| Dieses Dokument | **verbindlich** für Farben, Maße, Schrift und die Gestaltungsregeln. Sobald das Hauptfenster sie braucht (Phase 4), stehen die Werte als Design-Tokens im Code, und §5 und §6 verweisen nur noch dorthin. Bis dahin enthält der Code nur die Werte, die er schon benutzt, und dieses Dokument gilt |
+| Dieses Dokument | **verbindlich** für die Gestaltungsregeln, den Himmel und die Maße in §6 |
+| [design_tokens.dart](../../app/lib/design/design_tokens.dart) | **verbindlich** für Farben, Schrift, Rundungen und Zeilenhöhen beider Designs, mit der Bedeutung jedes Werts |
 | [SPEC.md](../../SPEC.md) | **verbindlich** für das Verhalten: Abläufe, Felder, Tasten, Fehlerfälle |
 | [prototype/index.html](prototype/index.html) | klickbarer Entwurf **zum Nachsehen**, nicht verbindlich. Er wird bei späteren Änderungen nicht nachgezogen |
 
@@ -60,7 +61,8 @@ Ob zusätzlich wenige Bildvergleiche in der CI vor ungewollten Änderungen warne
 
 - Bei größerer Textgröße gelten die Stufen für die Breite geteilt durch die Textgröße: Bei 200 % verhält sich ein Fenster mit 1200 wie eines mit 600.
 - Im schmalen Fenster steht der Titel allein in der ersten Zeile, Stand, Jahr und Notiz darunter.
-- Im schmalen Fenster passen nicht alle Tabs nebeneinander. Ein Pfeil öffnet die Liste aller Tabs, ein Punkt daran zeigt, dass etwas neu erschienen ist.
+- Passen nicht alle Tabs nebeneinander, öffnet ein Pfeil die Liste aller Tabs. Im schmalen Fenster ist das immer so, im mittleren je nach Breite und Länge der Zahlen. Ein Punkt am Pfeil zeigt, dass etwas neu erschienen ist.
+- Unterhalb des breiten Fensters heißt der Tab „Wartet auf Folgen“ kurz „Wartet“. Im mittleren ist die Schrift der Tabs außerdem so klein wie die einer Notiz.
 - Im mittleren Fenster entfällt „Strg K“ im Suchfeld, damit „Suchen oder merken“ ganz lesbar bleibt.
 
 **Bedienung**
@@ -92,77 +94,18 @@ Prozentwerte beziehen sich auf Breite und Höhe des Fensters.
 
 ## 5. Farben
 
-Schreibweise wie in Flutter: `AARRGGBB`, die ersten zwei Stellen sind die Deckkraft (in CSS stehen sie hinten).
-
-| Token | Bedeutung | Blaue Stunde | Violette Stunde |
-|---|---|---|---|
-| `text` | Schrift | `FFEDF1F8` | `FFF1EFF7` |
-| `dim` | Schrift, gedämpft | `FFB6C3DA` | `FFC1B8D8` |
-| `selectedDim` | gedämpfte Schrift in der gewählten Zeile | `FFB6C3DA` | `FFCFC6E4` |
-| `placeholder` | Platzhalter in Feldern | `FFB3BED0` | `FFC1B8D8` |
-| `accent` | wichtigster Knopf, Fokus, Aktion im Hinweis | `FFF0C6A2` | `FFCBB9FF` |
-| `onAccent` | Schrift darauf | `FF33200F` | `FF231645` |
-| `accentHover` | wichtigster Knopf unter dem Zeiger | `FFFFDCC0` | `FFDFD3FF` |
-| `news` | neu Erschienenes | `FFB7D2FF` | `FFA9E5D6` |
-| `onNews` | Schrift darauf | `FF0D2145` | `FF0B332A` |
-| `favourite` | Favoritenstern | `FFEFD38F` | `FFECCA86` |
-| `error` | Fehlertext | `FFFFB9AE` | `FFFFADB9` |
-| `danger` | Löschen, zweite Stufe | `FF8A2A38` | `FF8A2A38` |
-| `onDanger` | Schrift darauf | `FFFFFFFF` | `FFFFFFFF` |
-| `selected` | gewählte Zeile | `26A9C4F0` | `33A48BF5` |
-| `rowHover` | Zeile unter dem Zeiger | `0BFFFFFF` | `0BFFFFFF` |
-| `surface` | Fläche, z. B. Kasten „Stand“ | `0CFFFFFF` | `0CFFFFFF` |
-| `sheet` | feste Seitenleiste | `0DFFFFFF` | `0DFFFFFF` |
-| `raised` | Knöpfe und Felder | `16FFFFFF` | `16FFFFFF` |
-| `raisedHover` | dasselbe unter dem Zeiger | `29FFFFFF` | `29FFFFFF` |
-| `iconHover` | Symbolknopf unter dem Zeiger | `21FFFFFF` | `21FFFFFF` |
-| `wideButton` | breiter Knopf in der Seitenleiste | `1AFFFFFF` | `1AFFFFFF` |
-| `wideButtonHover` | dasselbe unter dem Zeiger | `2EFFFFFF` | `2EFFFFFF` |
-| `segmentOn` | aktive Stellung im Schalter | `26FFFFFF` | `26FFFFFF` |
-| `tabOn` | aktiver Tab | `1CFFFFFF` | `3DA48BF5` |
-| `tabOnCount` | Zahl am aktiven Tab | `FFB6C3DA` | `FFD9CCFF` |
-| `line` | Trennlinie | `17FFFFFF` | `17FFFFFF` |
-| `miniLine` | Rand von „+1“ | `3DFFFFFF` | `3DFFFFFF` |
-| `selectedMiniLine` | dasselbe in der gewählten Zeile | `3DFFFFFF` | `99A48BF5` |
-| `dashes` | gestrichelte Linie unter änderbaren Werten | `FF415A83` | `FF55487B` |
-| `scrollThumb` | Bildlaufleiste | `FF354A6B` | `FF463B65` |
-| `ground` | Grund ohne Himmel, z. B. Eintrag im schmalen Fenster | `FF14203A` | `FF1C1735` |
-| `header` | Kopfzeile der Tabelle | `F514213A` | `F51D1836` |
-| `glass` | schwebende Seitenleiste, Fenster, Schnellsuche | `F71A2742` | `F7231D40` |
-| `popup` | Menüs und Vorschläge | `FF28395C` | `FF382F5C` |
-| `popupLine` | Rand davon | `24FFFFFF` | `24FFFFFF` |
-| `toast` | Hinweis unten | `F7283A5E` | `F7382F5C` |
-| `toastLine` | Rand davon | `2EFFFFFF` | `2EFFFFFF` |
-| `veil` | Abdunkeln hinter einem Fenster | `A6050A14` | `A607050F` |
-| `skyTop` | Himmel oben, zugleich Titelleiste | `FF0C1526` | `FF110E20` |
-| `skyMiddle` | Himmel Mitte | `FF12203A` | `FF1A1631` |
-| `skyBottom` | Himmel unten | `FF1A2C4E` | `FF282049` |
-| `skyHorizon` | heller Horizont | `9933507F` | `9954408C` |
-| `skyGlow` | Lichtschein | `80A0644A` | `80A4587F` |
-
-Der Hinweis unten hat einen Schatten: 16 px nach unten, 44 px weich, Schwarz mit 73 % Deckkraft. Seine Aktion, z. B. „Rückgängig“, steht in `accent`.
+Alle Werte stehen in [design_tokens.dart](../../app/lib/design/design_tokens.dart), jeder mit seiner Bedeutung. Was in beiden Designs gleich ist, steht dort nur einmal.
 
 ## 6. Schrift und Maße
 
-**Schrift:** Figtree (SIL Open Font License 1.1, Lizenztext liegt bei der Schriftdatei), um 1 % vergrößert. Ziffern in Tabellen sind gleich breit.
-
-| Verwendung | Größe / Stärke | Zeilenhöhe |
-|---|---|---|
-| Text, Titel in der Liste, Knöpfe | 14,5 / 400 | 20 |
-| aktiver Tab, aktive Stellung, wichtigster Knopf | 14,5 / 600 | 20 |
-| Notiz, Kopfzeile der Tabelle, Feldnamen, kleine Knöpfe | 13 / 400 | 18 |
-| Zahl am Tab, „2 neu“ | 12 / 400, 12 / 600 | 18 |
-| Stand im Eintrag | 17 / 600 | 24 |
-| Titel im Eintrag | 27 / 500 | 32 |
-| … ab 35 Zeichen | 23 / 500 | 28 |
-| … ab 65 Zeichen | 19 / 600 | 24 |
+**Schrift:** Figtree (SIL Open Font License 1.1, Lizenztext liegt bei der Schriftdatei). Größen, Zeilenhöhen der Schrift, Rundungen und Höhen der Listenzeilen stehen ebenfalls in [design_tokens.dart](../../app/lib/design/design_tokens.dart).
 
 Zeilenhöhen sind immer ganze, gerade Pixel. Flutter setzt Text auf ganze Pixel, bei anderen Höhen sitzt er bis zu 1,5 px zu tief.
 
+Diese Maße sind in jedem Design gleich und stehen im Code dort, wo sie gebraucht werden:
+
 | Maß | breit, mittel | schmal |
 |---|---|---|
-| Zeile der Liste | 42 | 54 |
-| Kopfzeile der Tabelle | 32 | entfällt |
 | Suchfeld, „Neu“ | 38 | 38 |
 | Schalter Beides / Filme / Serien | 38 | 46 |
 | Tab | 38 | 42 |
@@ -172,14 +115,7 @@ Zeilenhöhen sind immer ganze, gerade Pixel. Flutter setzt Text auf ganze Pixel,
 | Seitenleiste, Breite | 400 | ganzes Fenster |
 | Suchfeld, Breite im breiten Fenster | 370 | – |
 
-| Rundung | px |
-|---|---|
-| Knöpfe, Suchfeld, Tabs, Tags | ganz rund |
-| Felder | 11 |
-| Zeile der Liste | 12 |
-| Kasten im Eintrag | 14 |
-| Seitenleiste, Menüs | 16 |
-| Fenster, Schnellsuche, Hinweis unten | 18 |
+Knöpfe, Suchfeld, Tabs und Tags sind ganz rund. Bei größerer Textgröße wächst in allen Höhen nur der Text, der Rand darum bleibt.
 
 ## 7. Erkenntnisse aus der Gegenprobe in Flutter
 

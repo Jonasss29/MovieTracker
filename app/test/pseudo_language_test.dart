@@ -353,7 +353,7 @@ void main() {
           ]) {
             form.status = status;
             for (final reason in reasons) {
-              form.complain((field: field, reason: reason));
+              form.complain([(field: field, reason: reason)]);
               await tester.pumpAndSettle();
               expect(find.byType(ProblemText), findsOneWidget);
               expectOnlyPseudoLanguage(tester, content: content);
@@ -364,6 +364,7 @@ void main() {
                 reason: '$field, $reason',
               );
             }
+            form.textChanged(field);
           }
         });
 

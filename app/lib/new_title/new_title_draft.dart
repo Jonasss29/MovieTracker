@@ -12,6 +12,7 @@ class NewTitleDraft {
     this.favorite = false,
     this.tags = const [],
     this.texts = const {},
+    this.typedOn = const {},
   });
 
   /// Reads what [encode] has written. Null if it is anything else.
@@ -19,6 +20,7 @@ class NewTitleDraft {
     try {
       final map = jsonDecode(text!) as Map<String, dynamic>;
       final texts = map['texts']! as Map<String, dynamic>;
+      final typedOn = map['typedOn']! as Map<String, dynamic>;
       return NewTitleDraft(
         type: MediaType.values.byName(map['type']! as String),
         status: MediaStatus.values.byName(map['status']! as String),
@@ -27,6 +29,10 @@ class NewTitleDraft {
         texts: {
           for (final MapEntry(key: name, value: text) in texts.entries)
             ItemField.values.byName(name): text as String,
+        },
+        typedOn: {
+          for (final MapEntry(key: name, value: day) in typedOn.entries)
+            ItemField.values.byName(name): Day.tryParse(day as String)!,
         },
       );
     } on Object {
@@ -43,6 +49,10 @@ class NewTitleDraft {
   /// has been typed, but not added yet.
   final Map<ItemField, String> texts;
 
+  /// On which day the dates were typed. Without it, nobody would know later
+  /// what `yesterday` was.
+  final Map<ItemField, Day> typedOn;
+
   /// Whether anything would be lost without it. Choosing another type or
   /// status does not count.
   bool get isFilled => favorite || tags.isNotEmpty || texts.isNotEmpty;
@@ -55,6 +65,10 @@ class NewTitleDraft {
     'texts': {
       for (final MapEntry(key: field, value: text) in texts.entries)
         field.name: text,
+    },
+    'typedOn': {
+      for (final MapEntry(key: field, value: day) in typedOn.entries)
+        field.name: '$day',
     },
   });
 }

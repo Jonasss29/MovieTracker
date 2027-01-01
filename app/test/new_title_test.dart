@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;
 import 'package:flutter_test/flutter_test.dart' as flutter;
+import 'package:movietracker/new_title/date_words.dart';
 import 'package:movietracker/new_title/new_title_window.dart';
+import 'package:movietracker/new_title/problem_text.dart';
 import 'package:movietracker/widgets/entry_field.dart';
 import 'package:movietracker_core/movietracker_core.dart';
 
@@ -26,6 +28,7 @@ void main() {
   setUpAll(loadPackedFont);
 
   final window = find.byType(NewTitleWindow);
+  final problems = find.byType(ProblemText);
 
   Future<void> open(
     WidgetTester tester,
@@ -463,7 +466,7 @@ void main() {
       await open(tester, FakeLibrary());
 
       await enter(tester, texts.fieldReleased, 'nonsense');
-      expect(find.text(texts.releaseDateExamples), findsOneWidget);
+      expect(find.text('z. B. 2/27, Februar oder 14.2.27'), findsOneWidget);
       await enter(tester, texts.fieldReleased, '14 3 27');
       expect(
         find.text(texts.dayInWords(DateTime.utc(2027, 3, 14))),
@@ -481,6 +484,63 @@ void main() {
         ),
         findsOneWidget,
       );
+    });
+
+    testWidgets('of watching say when they are still to come', (tester) async {
+      await open(tester, FakeLibrary());
+      await choose(tester, MediaStatus.watchlist, texts.statusWatched);
+
+      await enter(tester, texts.columnWatchedOn, 'nonsense');
+      expect(find.text('z. B. 25.12., 25 12 26 oder gestern'), findsOneWidget);
+      await enter(tester, texts.columnWatchedOn, '30.12.1026');
+      expect(find.text('z. B. 25.12., 25 12 26 oder gestern'), findsOneWidget);
+      await enter(tester, texts.columnWatchedOn, '31.12.26');
+      expect(
+        find.text(texts.dayAhead(texts.dayInWords(DateTime.utc(2026, 12, 31)))),
+        findsOneWidget,
+      );
+
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      expect(textIn(tester, texts.columnWatchedOn), '29.12.2026');
+    });
+
+    test('have examples that are always right', () {
+      final words = dateWordsOf(texts);
+      List<String> examplesIn(String text) =>
+          text.replaceFirst('z. B. ', '').split(RegExp(', | oder '));
+      for (var i = 0; i < 1000; i++) {
+        final today = Day(2026, 12, 29).plus(i);
+        final release = withReleaseExamples(texts.releaseDateExamples, today);
+        for (final example in examplesIn(release)) {
+          final date = parseReleaseDate(example, today: today, words: words)!;
+          expect(date.isReleasedOn(today), isFalse, reason: '$today: $example');
+          expect(date.compareTo(ReleaseDate.onDay(today.plus(93))), isNegative);
+        }
+        for (final example in examplesIn(dayExamples(texts, today))) {
+          final day = parseDay(
+            ItemField.completedOn,
+            example,
+            today: today,
+            words: words,
+          )!;
+          expect(today.daysSince(day), anyOf(1, 4), reason: '$today: $example');
+        }
+      }
+    });
+
+    testWidgets('mean the same after midnight', (tester) async {
+      final library = FakeLibrary();
+      await open(tester, library);
+      await choose(tester, MediaStatus.watchlist, texts.statusWatched);
+      await enter(tester, texts.title, 'Salt Border');
+      library.today = Day(2026, 12, 30);
+      await press(tester, LogicalKeyboardKey.enter, control: true);
+      expect(library.created.last.completedOn, Day(2026, 12, 29));
+
+      // The next title begins with the new day.
+      await enter(tester, texts.title, 'Night Ferry');
+      await submit(tester);
+      expect(library.created.last.completedOn, Day(2026, 12, 30));
     });
 
     testWidgets('of the release go on with the arrow keys', (tester) async {
@@ -693,7 +753,47 @@ void main() {
   });
 
   group('a mistake', () {
-    testWidgets('is explained at the first field that has one', (tester) async {
+    testWidgets('is explained as soon as the user leaves the field', (
+      tester,
+    ) async {
+      await open(tester, FakeLibrary());
+      // Nothing is wrong with a title that is still missing.
+      await press(tester, LogicalKeyboardKey.tab);
+      expect(problems, findsNothing);
+
+      for (final text in ['3', '30', '30.', '30.2', '30.2.']) {
+        await enter(tester, texts.fieldReleased, text);
+        expect(problems, findsNothing, reason: text);
+      }
+      await press(tester, LogicalKeyboardKey.tab);
+      expect(find.text(texts.noSuchDay), findsOneWidget);
+      expect(hasFocus(tester, texts.fieldReleased), isFalse);
+
+      // Another field does not change that, but the next key in this one does.
+      await enter(tester, texts.title, 'Salt Border');
+      expect(find.text(texts.noSuchDay), findsOneWidget);
+      await enter(tester, texts.fieldReleased, '30.');
+      expect(problems, findsNothing);
+      await enter(tester, texts.fieldReleased, '30.3.');
+      await press(tester, LogicalKeyboardKey.tab);
+      expect(problems, findsNothing);
+    });
+
+    testWidgets('can wait while the user is in another app', (tester) async {
+      await open(tester, FakeLibrary());
+      await enter(tester, texts.fieldLink, 'example');
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pumpAndSettle();
+      expect(hasFocus(tester, texts.fieldLink), isFalse);
+      expect(problems, findsNothing);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(hasFocus(tester, texts.fieldLink), isTrue);
+      expect(problems, findsNothing);
+    });
+
+    testWidgets('of several ones leads to the first', (tester) async {
       final library = FakeLibrary();
       await open(tester, library);
       await enter(tester, texts.fieldReleased, '2027');
@@ -702,14 +802,15 @@ void main() {
 
       expect(window, findsOneWidget);
       expect(find.text(texts.titleMissing), findsOneWidget);
-      expect(find.text(texts.linkInvalid), findsNothing);
+      expect(find.text(texts.monthMissingOrYear('2027')), findsOneWidget);
+      expect(find.text(texts.linkInvalid), findsOneWidget);
       expect(hasFocus(tester, texts.title), isTrue);
 
       tester.testTextInput.enterText('Salt Border');
       await tester.pumpAndSettle();
       expect(find.text(texts.titleMissing), findsNothing);
+      expect(find.text(texts.linkInvalid), findsOneWidget);
       await submit(tester);
-      expect(find.text(texts.monthMissing('2027')), findsOneWidget);
       expect(hasFocus(tester, texts.fieldReleased), isTrue);
 
       // The whole text is selected, so typing replaces it.
@@ -728,7 +829,14 @@ void main() {
     for (final (status, field, text, problem) in [
       (null, texts.title, 'x' * 301, texts.titleTooLong),
       (null, texts.columnYear, '1799', texts.yearInvalid('1880', '2036')),
-      (null, texts.fieldReleased, 'soon', texts.releaseDateInvalid),
+      (
+        null,
+        texts.fieldReleased,
+        'soon',
+        'Bitte mindestens den Monat eingeben, zum Beispiel 2/27, Februar oder '
+            '14.2.27.',
+      ),
+      (null, texts.fieldReleased, '3/99', texts.yearInvalid('1880', '2036')),
       (null, texts.fieldNote, 'x' * 501, texts.noteTooLong),
       (null, texts.fieldDetails, 'x' * 20001, texts.detailsTooLong),
       (
@@ -737,15 +845,35 @@ void main() {
         'https://example.org/${'x' * 4096}',
         texts.linkTooLong,
       ),
+      (
+        texts.statusAwaitingEpisodes,
+        texts.fieldContinues,
+        '2027',
+        texts.monthMissing('2027'),
+      ),
       (texts.statusWatching, texts.fieldSeason, '0', texts.numberInvalid),
       (texts.statusWatching, texts.fieldPosition, '90', texts.positionInvalid),
       (texts.statusWatched, texts.columnRating, '11', texts.ratingInvalid),
-      (texts.statusWatched, texts.columnWatchedOn, '32.1.', texts.dayInvalid),
+      (texts.statusWatched, texts.columnWatchedOn, '32.1.', texts.noSuchDay),
+      (
+        texts.statusWatched,
+        texts.columnWatchedOn,
+        '12/26',
+        'Bitte Tag und Monat eingeben, zum Beispiel 25.12. Liegt der Tag '
+            'länger als ein Jahr zurück, auch das Jahr. Ist er unbekannt, das '
+            'Feld leer lassen.',
+      ),
       (
         texts.statusWatched,
         texts.columnWatchedOn,
         '30.12.26',
         texts.dayInFuture,
+      ),
+      (
+        texts.statusWatched,
+        texts.columnWatchedOn,
+        '1.1.1850',
+        texts.yearInvalid('1880', '2026'),
       ),
     ]) {
       testWidgets('is explained: $problem', (tester) async {
@@ -815,6 +943,25 @@ void main() {
       });
     }
 
+    testWidgets('does not complain anymore', (tester) async {
+      await open(tester, FakeLibrary());
+      for (final close in <Future<void> Function()>[
+        () => tester.sendKeyEvent(LogicalKeyboardKey.escape),
+        () => tester.tap(named(texts.cancel)),
+        () => tester.tapAt(const Offset(5, 400)),
+      ]) {
+        await enter(tester, texts.fieldLink, 'example.org');
+        await close();
+        for (var i = 0; i < 5; i++) {
+          expect(problems, findsNothing);
+          await tester.pump(const Duration(milliseconds: 20));
+        }
+        await tester.pumpAndSettle();
+        expect(window, findsNothing);
+        await tap(tester, named(texts.bringBack));
+      }
+    });
+
     testWidgets('cannot be done twice while it fades out', (tester) async {
       await open(tester, FakeLibrary());
       await enter(tester, texts.title, 'Salt Border');
@@ -852,6 +999,69 @@ void main() {
       expect(library.created.single.type, MediaType.series);
       expect(library.created.single.tags, ['not added']);
       expect(library.settings[Setting.newTitle], isNull);
+    });
+
+    for (final (status, label, typed, day, later) in [
+      // Not touched: the day on which the window was opened.
+      (texts.statusWatched, null, 'heute', Day(2026, 12, 29), '29.12.2026'),
+      (
+        texts.statusWatched,
+        texts.columnWatchedOn,
+        'gestern',
+        Day(2026, 12, 28),
+        '28.12.2026',
+      ),
+      // Would be the one of the next year by now.
+      (
+        texts.statusWatched,
+        texts.columnWatchedOn,
+        '30.12.',
+        Day(2025, 12, 30),
+        '30.12.2025',
+      ),
+      (
+        texts.statusWatched,
+        texts.columnWatchedOn,
+        '28.12.',
+        Day(2026, 12, 28),
+        '28.12.',
+      ),
+    ]) {
+      testWidgets('keeps the day of "$typed"', (tester) async {
+        final library = FakeLibrary();
+        await open(tester, library);
+        await choose(tester, MediaStatus.watchlist, status);
+        if (label != null) await enter(tester, label, typed);
+        await enter(tester, texts.title, 'Salt Border');
+        Future<void> restart() async {
+          await tester.binding.handleRequestAppExit();
+          await tester.pumpWidget(const SizedBox());
+          await startApp(tester, library);
+        }
+
+        await restart();
+        expect(textIn(tester, texts.columnWatchedOn), typed);
+        library.today = Day(2026, 12, 31);
+        await restart();
+        expect(textIn(tester, texts.columnWatchedOn), later);
+        library.today = Day(2027, 1, 2);
+        await restart();
+        await submit(tester);
+        expect(library.created.single.completedOn, day);
+      });
+    }
+
+    testWidgets('keeps the day of a release', (tester) async {
+      final library = FakeLibrary();
+      await open(tester, library);
+      await enter(tester, texts.title, 'Salt Border');
+      await enter(tester, texts.fieldReleased, '1.1.');
+      await tester.binding.handleRequestAppExit();
+      await tester.pumpWidget(const SizedBox());
+      library.today = Day(2027, 1, 2);
+      await startApp(tester, library);
+
+      expect(textIn(tester, texts.fieldReleased), '01.01.2027');
     });
 
     testWidgets('is safe as soon as the user leaves the window', (

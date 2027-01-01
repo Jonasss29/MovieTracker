@@ -174,6 +174,7 @@ class _MainWindowState extends State<MainWindow> {
   void _closeNewTitle() {
     // Nobody brings it back from the database anymore.
     unawaited(widget.drafts.discard());
+    _newTitle?.isClosing = true;
     setState(() => _newTitle = null);
     // Only then the list can have the focus again.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -214,7 +215,7 @@ class _MainWindowState extends State<MainWindow> {
       id = await widget.library.createItem(item);
     } on InvalidItemException catch (error) {
       // The day has changed since it was checked.
-      if (mounted) form.complain(form.firstOf(error.fields));
+      if (mounted) form.complain(error.fields);
       return;
     } on Object catch (error) {
       if (!mounted) return;

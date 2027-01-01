@@ -1,8 +1,125 @@
 {
   "@@locale": "de",
-  "provisionalNotice": "Vorläufige Ansicht zum Ausprobieren. Bitte nur Testdaten eintragen: Sie werden unverschlüsselt gespeichert und lassen sich hier noch nicht löschen.",
+  "provisionalNotice": "Vorläufiges Fenster zum Ausprobieren. Bitte nur Testdaten eintragen: Sie werden unverschlüsselt gespeichert und lassen sich noch nicht löschen.",
   "@provisionalNotice": {
-    "description": "Above the provisional list, until the main window replaces it."
+    "description": "In the provisional window for a new title."
+  },
+  "both": "Beides",
+  "@both": {
+    "description": "Movies and series together, one of three choices with movies and seriesPlural."
+  },
+  "movies": "Filme",
+  "@movies": {
+    "description": "Only movies, one of three choices."
+  },
+  "seriesPlural": "Serien",
+  "@seriesPlural": {
+    "description": "Only series, one of three choices."
+  },
+  "newTitle": "Neu",
+  "@newTitle": {
+    "description": "Short button that opens the window for a new title."
+  },
+  "newTitleHint": "Titel merken (Strg+N)",
+  "@newTitleHint": {
+    "description": "Tooltip of newTitle with its keys."
+  },
+  "tabAll": "Alle",
+  "@tabAll": {
+    "description": "Tab with all entries."
+  },
+  "statusWatching": "Schaue ich",
+  "@statusWatching": {
+    "description": "Status of an entry and name of its tab."
+  },
+  "statusWatchlist": "Merkliste",
+  "@statusWatchlist": {
+    "description": "Status of an entry and name of its tab."
+  },
+  "statusAwaitingEpisodes": "Wartet auf Folgen",
+  "@statusAwaitingEpisodes": {
+    "description": "Status of a series whose released episodes are all watched, and name of its tab."
+  },
+  "tabAwaitingShort": "Wartet",
+  "@tabAwaitingShort": {
+    "description": "Short form of statusAwaitingEpisodes for a tab in a smaller window."
+  },
+  "statusPaused": "Pausiert",
+  "@statusPaused": {
+    "description": "Status of an entry and name of its tab."
+  },
+  "statusWatched": "Gesehen",
+  "@statusWatched": {
+    "description": "Status of an entry and name of its tab."
+  },
+  "statusDropped": "Abgebrochen",
+  "@statusDropped": {
+    "description": "Status of an entry and name of its tab."
+  },
+  "allTabs": "Alle Tabs",
+  "@allTabs": {
+    "description": "Button that opens a list of all tabs, because they do not fit into the window."
+  },
+  "noItems": "Noch keine Einträge",
+  "@noItems": {
+    "description": "Title of the empty list as long as there is nothing at all."
+  },
+  "noItemsHelp": "Ein Titel genügt, alles andere lässt sich später ergänzen.",
+  "@noItemsHelp": {
+    "description": "Below noItems."
+  },
+  "addFirstTitle": "Ersten Titel merken",
+  "@addFirstTitle": {
+    "description": "Button below noItemsHelp."
+  },
+  "tabEmpty": "Hier ist noch nichts",
+  "@tabEmpty": {
+    "description": "Title of a tab without entries. What belongs there follows below."
+  },
+  "tabAllEmpty": "Hier stehen alle Filme und Serien.",
+  "@tabAllEmpty": {
+    "description": "Below tabEmpty in the tab tabAll."
+  },
+  "tabWatchingEmpty": "Hier steht, was gerade läuft.",
+  "@tabWatchingEmpty": {
+    "description": "Below tabEmpty in the tab statusWatching."
+  },
+  "tabWatchlistEmpty": "Hier stehen Titel für später.",
+  "@tabWatchlistEmpty": {
+    "description": "Below tabEmpty in the tab statusWatchlist."
+  },
+  "tabAwaitingEmpty": "Hier stehen Serien, bei denen alles Erschienene gesehen ist.",
+  "@tabAwaitingEmpty": {
+    "description": "Below tabEmpty in the tab statusAwaitingEpisodes."
+  },
+  "tabPausedEmpty": "Hier steht, was gerade ruht.",
+  "@tabPausedEmpty": {
+    "description": "Below tabEmpty in the tab statusPaused."
+  },
+  "tabWatchedEmpty": "Hier steht, was fertig gesehen ist.",
+  "@tabWatchedEmpty": {
+    "description": "Below tabEmpty in the tab statusWatched."
+  },
+  "tabDroppedEmpty": "Hier steht, was nicht weiter geschaut wird.",
+  "@tabDroppedEmpty": {
+    "description": "Below tabEmpty in the tab statusDropped."
+  },
+  "listNotRead": "Die Einträge lassen sich nicht lesen.",
+  "@listNotRead": {
+    "description": "Title instead of the list. The reason follows below, for example dataFolderUnavailable."
+  },
+  "tabWithCount": "{tab}, {count}",
+  "@tabWithCount": {
+    "description": "Read out for a tab.",
+    "placeholders": {
+      "tab": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String",
+        "description": "How many entries the tab has."
+      }
+    }
   },
   "title": "Titel",
   "@title": {
@@ -19,10 +136,6 @@
   "addToWatchlist": "Auf die Merkliste",
   "@addToWatchlist": {
     "description": "Button that saves the title entered above."
-  },
-  "noItems": "Noch kein Titel gemerkt.",
-  "@noItems": {
-    "description": "Instead of the list as long as it is empty."
   },
   "titleMissing": "Bitte einen Titel eingeben.",
   "@titleMissing": {

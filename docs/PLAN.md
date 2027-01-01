@@ -1,6 +1,6 @@
 # MovieTracker – Umsetzungsplan
 
-> Stand: 2027-01-01 · Status: **Phase 4 läuft** (Kernfunktionen, §6), Schritt 1 ist erledigt. Phase 3 ist abgeschlossen. Phase 1 ist mit der Messung auf dem zweiten Gerät ganz abgeschlossen ([SPIKE-REPORT.md](SPIKE-REPORT.md))
+> Stand: 2027-01-01 · Status: **Phase 4 läuft** (Kernfunktionen, §6), Schritt 1 und der erste Teil von Schritt 2 sind erledigt. Phase 3 ist abgeschlossen. Phase 1 ist mit der Messung auf dem zweiten Gerät ganz abgeschlossen ([SPIKE-REPORT.md](SPIKE-REPORT.md))
 > Grundlage: das ursprüngliche Projekt-Briefing (nur lokal, nicht Teil des Repos; Verweise wie „Briefing §6“ beziehen sich darauf). Dieser Plan hält fest, was in der Planungsphase zusätzlich entschieden wurde und in welcher Reihenfolge gebaut wird. Wo er vom Briefing abweicht, steht die Begründung dabei.
 > Sprache der Projektdokumente: Deutsch, Bezeichner englisch im Code-Format. Code, Kommentare, Commits: Englisch.
 
@@ -274,12 +274,13 @@ Die Lints, die eine dieser Regeln sichern, lassen sich im Code nicht abschalten,
 ### Phase 4 – Kernfunktionen
 Hauptfenster nach freigegebenem Design, Liste mit „Fenster teilen“, Suche/Filter/Sortierung, Detail/Bearbeiten mit Validierung, Schnellaktionen, Durchgänge, Tags, Schnellerfassung, Tab „Demnächst“, Löschen + Rückgängig, geschütztes Kopieren.
 
-Acht Schritte, jeder ein eigener Pull Request:
+Acht Schritte, jeder ein eigener Pull Request. Schritt 2 hat zwei, weil er sonst zu groß wäre:
 
 | | Schritt | Inhalt | Stand |
 |---|---|---|---|
 | 1 | Kern | Kommandos für Stand, nächsten Schritt, Durchgänge und Tags, Termine auswerten, Eingaben verstehen | erledigt |
-| 2 | Fenster und Liste, nur lesend | Design-Tokens, Himmel, Kopfzeile, Tabs, Sortierung, Filter, drei Fensterstufen, Fenstergröße und -position merken | offen |
+| 2a | Fenster und Rahmen | Design-Tokens, Himmel, Titelleiste, Kopfzeile mit Schalter, Tabs, drei Fensterstufen, Fenstergröße und -position merken | erledigt |
+| 2b | Liste, nur lesend | Spalten, Sortierung, Filter nach Tag und Favoriten, Auswahl | offen |
 | 3 | Neuer Titel | Fenster mit allen Feldern, Hinweis unten mit „Rückgängig“ | offen |
 | 4 | Kopieren und Links öffnen | geschützte Zwischenablage und Browser, mit nativem Code für beide Systeme | offen |
 | 5 | Eintrag | Seitenleiste, Fenster teilen, Werte, Durchgänge, Tags | offen |
@@ -295,6 +296,14 @@ Acht Schritte, jeder ein eigener Pull Request:
 - **Zusammen rückgängig:** Ein Kommando kann sich an die Änderung davor hängen, wenn beide denselben Eintrag betreffen. Das braucht die Leiste nach „Fertig gesehen“ (SPEC.md §4.4).
 - **Eingaben:** `text_input.dart` versteht, was der Nutzer tippt. Ob ein Wert erlaubt ist, prüft weiter das Kommando. Monatsnamen, „heute“ und „morgen“ übergibt die App, denn im Kern stehen keine Texte.
 - **Tags** vergleicht Dart statt SQLite, weil SQLite Groß- und Kleinschreibung nur von A bis Z kennt.
+
+**Fenster und Rahmen** (`app/`):
+- **Erscheinen:** Größe und Position liegen in der Datenbank. Deshalb wartet das erste Bild, bis sie offen ist, höchstens aber eine Sekunde. Danach erscheint das Fenster in der normalen Größe. Lässt sich die Größe nicht lesen oder speichern, startet und endet die App trotzdem.
+- **Runner:** Ein eigener Kanal `movietracker/window` je System (`window_channel`) setzt das Fenster, färbt die Titelleiste und liest unter Windows die Einstellung für weniger Bewegung. Der Selbsttest ändert die Größe und liest sie zurück.
+- **Himmel:** wird beim Start einmal in einem eigenen Isolate berechnet und dann nur gestreckt ([design/DESIGN.md](design/DESIGN.md) §7).
+- **Was noch nichts tut, fehlt:** Suchfeld, Filter, „Fenster teilen“, Menü und „Demnächst“ kommen mit ihrem Schritt. Ihr Platz in der Kopfzeile bleibt frei, damit dann nichts springt.
+- **Vorläufig** sind die schlichte Liste (bis 2b) und das kleine Fenster hinter „Neu“ (bis Schritt 3).
+- **Testdaten:** `packages/core/tool/sample_data.dart` füllt einen neuen Ordner unter `.test-artifacts/` mit erfundenen Titeln. Das Skript öffnet nie vorhandene Daten.
 
 **Links öffnen:** Der Browser darf die Umleitung aus dem Runner nicht erben. Sonst könnte er unter Linux ein leeres Profil in `data/runtime/` anlegen.
 
@@ -362,11 +371,13 @@ Ideen nach 1.0, noch nicht entschieden:
 ## 8. Noch offen (wird in späteren Phasen geklärt)
 
 - Eigenes Symbol statt des Flutter-Symbols → vor der ersten 0.x-Version
+- Kontrast: Gedämpfte Schrift erreicht ganz unten rechts im Fenster, wo der Lichtschein liegt, auf manchen Flächen keine 4,5 : 1. Gerechnet für Blaue Stunde: 3,7 in der gewählten Zeile (unterste 9 % des Fensters), 3,8 auf einer Fläche in der Seitenleiste (unterste 8 %). Violette Stunde: 4,3 und 3,7. Betroffen sind nur Teile, die es noch nicht gibt → mit Schritt 2b und 5 der Phase 4, z. B. `selectedDim` heller
+- Start: Auf dem PC vergehen unter Windows 1,9 s, bis das Fenster erscheint. 1,7 s davon liegen vor dem ersten Code der App, auch schon vor Phase 4 (gemessen am 2027-01-01, Release-Build). Die Ursache ist nicht untersucht → vor 1.0, vorher auf dem Laptop vergleichen
 - Aussehen des Fehlerbildschirms beim Start → zusammen mit dem Sperrbildschirm, vor Phase 6
 - Beenden aus der App: `ServicesBinding.exitApplication` stürzt unter Windows beim Schließen des Fensters ab (Flutter 3.47.8, gemessen). Der Fehlerbildschirm beendet deshalb direkt den Prozess. Schließt der Nutzer das Fenster, geht es: Die App schließt vorher die Datenbank und endet ohne Fehler (unter Windows und Linux geprüft). Für das Update, das die App mit geöffneter Datenbank beendet, braucht es einen sauberen Weg → vor Phase 7
 - Weitere Pakete → jedes einzeln zur Freigabe (`CLAUDE.md`, Harte Regeln). Freigegeben sind `sqlite3`, `drift` und `sodium` (SPIKE-REPORT.md §6), dazu `intl` für die App sowie `flutter_lints`, `test`, `drift_dev` und `build_runner` nur für die Entwicklung. `test` bleibt bei 1.31.1 und `build_runner` bei 2.16.1, neuere Versionen passen nicht zu Flutter 3.47.8
 - Anzeige der Bewertung (0,1er / 0,5er / Sterne) → nach ersten Erfahrungen mit der App
-- Ob wenige Bildvergleiche (6–8 Bilder, nur auf einem System in der CI) vor ungewollten Änderungen am Aussehen warnen → Phase 4
+- Ob wenige Bildvergleiche (6–8 Bilder, nur auf einem System in der CI) vor ungewollten Änderungen am Aussehen warnen → nach Schritt 2b der Phase 4, wenn das Aussehen steht
 - Ab welcher Version Updates keine Daten mehr verlieren dürfen, und ob Datenbanken veröffentlichter Versionen als Testdaten aufgehoben werden → vor der ersten 0.x-Version. Bis dahin bleibt das Format bei Nummer 1 und darf sich ohne Umstellung ändern, Testdaten können dabei unbrauchbar werden
 - Update: Signaturprüfung mit `sodium`, SHA-256 und Entpacken mit den Mitteln von Dart ausprobieren. Klappt das nicht ohne neues Paket, einzeln zur Freigabe → vor Phase 7
 - Laufzeit aller Tests: erst messen, dann über Abkürzungen entscheiden. Bis dahin gilt §6

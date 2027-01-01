@@ -6,8 +6,14 @@ import 'package:movietracker_core/movietracker_core.dart';
 /// clock of a widget test has. `self_test.dart` uses the real one in the
 /// packaged app.
 class FakeLibrary implements MediaLibrary {
-  FakeLibrary([Iterable<String> titles = const []]) {
-    titles.forEach(_add);
+  /// Every one of the [titles] is a movie with [status].
+  FakeLibrary([
+    Iterable<String> titles = const [],
+    MediaStatus status = MediaStatus.watching,
+  ]) {
+    for (final title in titles) {
+      add(title, status: status);
+    }
   }
 
   /// Thrown by everything that saves.
@@ -18,6 +24,7 @@ class FakeLibrary implements MediaLibrary {
 
   bool isClosed = false;
 
+  final settings = <Setting, String>{};
   final items = <MediaItem>[];
   final _changes = StreamController<void>.broadcast();
 
@@ -42,18 +49,26 @@ class FakeLibrary implements MediaLibrary {
     if (reason != null) {
       throw InvalidItemException([(field: ItemField.title, reason: reason)]);
     }
-    _add(input.title, type: input.type, status: input.status);
-    _changes.add(null);
+    add(input.title, type: input.type, status: input.status);
     return items.first.id;
+  }
+
+  @override
+  Future<String?> setting(Setting setting) async => settings[setting];
+
+  @override
+  Future<void> saveSetting(Setting setting, String value) async {
+    if (saveError case final error?) throw error;
+    settings[setting] = value;
   }
 
   @override
   Future<void> close() async => isClosed = true;
 
-  void _add(
+  void add(
     String title, {
     MediaType type = MediaType.movie,
-    MediaStatus status = MediaStatus.watchlist,
+    MediaStatus status = MediaStatus.watching,
   }) {
     final now = DateTime.utc(2026, 12, 29);
     items.insert(
@@ -68,6 +83,7 @@ class FakeLibrary implements MediaLibrary {
         updatedAt: now,
       ),
     );
+    _changes.add(null);
   }
 
   @override

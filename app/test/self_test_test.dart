@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movietracker/start/self_test.dart';
@@ -10,6 +11,11 @@ void main() {
   testWidgets('an error nobody expected fails the self-test', (tester) async {
     final onError = FlutterError.onError;
     final onPlatformError = tester.platformDispatcher.onError;
+    // Without an answer, the window would be the unexpected error.
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('movietracker/window'),
+      (_) async => null,
+    );
 
     final value = await runSelfTest(
       testFolder('self-test').path,

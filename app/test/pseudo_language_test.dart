@@ -1,14 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:movietracker/app.dart';
+import 'package:movietracker/main_window/media_tab.dart';
 import 'package:movietracker/start/start_error_screen.dart';
+import 'package:movietracker/widgets/buttons.dart';
 import 'package:movietracker_core/movietracker_core.dart';
 
 import 'fake_library.dart';
+import 'fake_window.dart';
+import 'packed_font.dart';
 import 'pseudo_language.dart';
 
 const _sizes = {
   'a normal window': (Size(1280, 800), 1.0),
+  'a medium window': (Size(600, 600), 1.0),
+  'a normal window with 200 % text': (Size(1280, 800), 2.0),
   'the smallest window with 200 % text': (Size(400, 560), 2.0),
 };
 
@@ -26,6 +33,8 @@ final _startErrors = <String, Object>{
 };
 
 void main() {
+  setUpAll(loadPackedFont);
+
   Future<void> start(
     WidgetTester tester,
     (Size, double) window,
@@ -41,6 +50,7 @@ void main() {
     await tester.pumpWidget(
       MovieTrackerApp(
         openLibrary: openLibrary,
+        window: FakeWindow(),
         quit: () {},
         texts: const PseudoLanguage(),
       ),
@@ -86,6 +96,36 @@ void main() {
         await start(tester, window, () async => FakeLibrary());
 
         expectOnlyPseudoLanguage(tester);
+        await tester.ensureVisible(find.byType(PrimaryButton).last);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('has room for every tab without entries', (tester) async {
+        // In no tab at first, because movies cannot wait for episodes.
+        await start(
+          tester,
+          window,
+          () async =>
+              FakeLibrary(['Salt Border'], MediaStatus.awaitingEpisodes),
+        );
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+        for (final _ in MediaTab.values) {
+          await tester.pumpAndSettle();
+          expectOnlyPseudoLanguage(tester, content: {'Salt Border'});
+          await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+        }
+      });
+
+      testWidgets('has room for the list of all tabs', (tester) async {
+        await start(tester, window, () async => FakeLibrary(['Salt Border']));
+        final arrow = find.byType(GlyphButton);
+        if (arrow.evaluate().isEmpty) return;
+
+        await tester.tap(arrow);
+        await tester.pumpAndSettle();
+
+        expectOnlyPseudoLanguage(tester, content: {'Salt Border'});
       });
 
       testWidgets('has room for long titles', (tester) async {
@@ -102,7 +142,7 @@ void main() {
         await tester.scrollUntilVisible(
           find.text('x' * 300),
           300,
-          scrollable: find.byType(Scrollable).first,
+          scrollable: find.byType(Scrollable).last,
         );
         expectOnlyPseudoLanguage(tester, content: titles);
       });
@@ -121,6 +161,9 @@ void main() {
             window,
             () async => FakeLibrary()..saveError = error,
           );
+          await tester.ensureVisible(find.byType(PrimaryButton).last);
+          await tester.tap(find.byType(PrimaryButton).last);
+          await tester.pumpAndSettle();
 
           await tester.enterText(find.byType(TextField), title);
           await tester.testTextInput.receiveAction(TextInputAction.done);

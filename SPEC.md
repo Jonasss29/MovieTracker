@@ -70,7 +70,7 @@ Pflicht sind nur Titel, Typ und Status. Leer heißt immer „nicht bekannt“ un
 | `note` | eine Zeile, bis 500 Zeichen | eingefügte Umbrüche werden zu Leerzeichen |
 | `details` | bis 20.000 Zeichen | Umbrüche bleiben erhalten |
 | `link` | `http://` oder `https://`, bis 4.096 Zeichen | höchstens einer je Eintrag |
-| `last_watched_on` | Datum, nicht in der Zukunft | |
+| `last_watched_on` | Datum ab 1880, nicht in der Zukunft | |
 | `release_date` | `JJJJ-MM` oder `JJJJ-MM-TT`, Jahr wie bei `year` | die Form sagt, ob der Tag bekannt ist |
 | `release_hint_hidden` | ja, nein | Hinweis „neu erschienen“ ausgeblendet |
 | `created_at`, `updated_at`, `deleted_at` | Zeitpunkt | |
@@ -120,7 +120,7 @@ Durchgänge lassen sich bei jedem Status nachtragen, ändern und entfernen. Ein 
 | Staffel, Folge | ganze Zahl ab 1 | `0`, `1.5` |
 | Link | `http://…` und `https://…` mit Rechnernamen | `stream.example`, `javascript:…` |
 | Termin | s. unten | Jahr allein: „Der Monat fehlt noch, zum Beispiel 3/2027.“ |
-| Gesehen am | s. unten, leer = unbekannt | Monat oder Jahr allein, ein Tag in der Zukunft |
+| Gesehen am | s. unten, leer = unbekannt | Monat oder Jahr allein, ein Tag in der Zukunft oder vor 1880 |
 
 **Termin** (angenommen, heute ist der 29.12.2026):
 
@@ -130,22 +130,25 @@ Durchgänge lassen sich bei jedem Status nachtragen, ändern und entfernen. Ein 
 | `3/27`, `3.2027`, `3 27`, `0327`, `2027-03`, `März 27` | März 2027 |
 | `14.3.`, `14/3`, `14 3`, `1403`, `14. März` | 14.03.2027 |
 | `14.3.27`, `14 3 2027`, `140327`, `2027-03-14` | 14.03.2027 |
-| `heute`, `morgen` | dieser Tag |
+| `vorgestern`, `gestern`, `heute`, `morgen`, `übermorgen` | dieser Tag |
 
 Fehlt das Jahr, ist das nächste mögliche gemeint. Zwei Zahlen sind Tag und Monat, wenn die zweite höchstens 12 ist, sonst Monat und Jahr.
 
-**Gesehen am** versteht dieselben Formen mit Tag, dazu `gestern` statt `morgen`. Fehlt das Jahr, ist der letzte solche Tag gemeint, aber nur innerhalb der letzten zwölf Monate: Am 29.12.2026 ist `28.12.` gestern und `30.12.` ein Tag im Jahr 2025. Liegt der Tag länger zurück, etwa `29.2.`, verlangt das Feld das Jahr.
+**Gesehen am** versteht dieselben Formen mit Tag. Fehlt das Jahr, ist der letzte solche Tag gemeint, aber nur innerhalb der letzten zwölf Monate: Am 29.12.2026 ist `28.12.` gestern und `30.12.` ein Tag im Jahr 2025. Liegt der Tag länger zurück, etwa `29.2.`, verlangt das Feld das Jahr.
 
 **Für beide gilt:**
-- Leerzeichen trennen so gut wie Punkte. Ganz ohne Trennzeichen sind es genau 4, 6 oder 8 Ziffern, mit Tag und Monat in je zwei Ziffern.
-- Unter dem Feld steht beim Tippen, was die App verstanden hat.
-- ↑ und ↓ gehen um einen Monat oder, bei bekanntem Tag, um einen Tag weiter, bei „Gesehen am“ höchstens bis heute.
+- Punkt, Leerzeichen, Schrägstrich und Bindestrich trennen gleich gut, auch wenn das Jahr vorn steht (`2027 03 14`). Ganz ohne Trennzeichen sind es genau 4, 6 oder 8 Ziffern, mit Tag und Monat in je zwei Ziffern.
+- Bei den Monaten gehen auch `Jänner` und `Feber`.
+- Unter dem Feld steht beim Tippen, was die App verstanden hat, auch dass ein Tag bei „Gesehen am“ noch in der Zukunft liegt. Solange sie nichts versteht, stehen dort Beispiele, die zum heutigen Datum passen.
+- Gemeint bleibt der Tag, den die App beim Tippen angezeigt hat, auch nach Mitternacht oder in einem Entwurf (§5). Öffnet sich ein Entwurf erst am nächsten Tag wieder, steht statt `gestern` das volle Datum da.
+- Gibt es einen Tag nicht, etwa `31.4.`, sagt der Grund genau das. Bei einem Jahr allein nennt er auf der Merkliste das Feld „Jahr“.
+- ↑ und ↓ gehen um einen Monat oder, bei bekanntem Tag, um einen Tag weiter, bei „Gesehen am“ höchstens bis heute. Von einem Tag in der Zukunft führen sie dort zu heute.
 
 **Staffel und Folge** haben − und +, ↑ und ↓ tun dasselbe. Wer so zu einer anderen Staffel geht, beginnt dort bei Folge 1.
 
 **Jahr im Titel:** Aus „Salzgrenze (1987)“ werden Titel und Jahr, wenn noch kein anderes Jahr eingetragen ist. Bei „Salzgrenze 1987“ fragt das Fenster „Neuer Titel“ nach, weil die Zahl zum Titel gehören kann.
 
-**Falsche Eingabe:** Nach Enter bleibt das Feld mit dem Text offen, darunter steht der Grund. Verlässt man das Feld auf andere Weise, gilt wieder der alte Wert, und ein Hinweis unten nennt den Grund.
+**Falsche Eingabe:** Beim Tippen ist nie etwas falsch, weil noch etwas fehlen kann. In einem Eintrag gilt: Nach Enter bleibt das Feld mit dem Text offen, darunter steht der Grund. Verlässt man das Feld auf andere Weise, gilt wieder der alte Wert, und ein Hinweis unten nennt den Grund. Für „Neuer Titel“ gilt §5.
 
 ### 2.6 Erschienen oder nicht
 
@@ -338,7 +341,7 @@ Ein Fenster, das über „Neu“, Strg+N oder die Schnellsuche aufgeht. Ein Tite
 - **Gibt es schon:** Bei gleichem Titel und gleichem oder fehlendem Jahr nennt das Fenster den vorhandenen Eintrag, mit „Öffnen“. Speichern bleibt möglich. Ein anderes Jahr ist ein anderer Titel.
 - **Speichern:** Enter oder Knopf. Strg+Enter speichert und lässt das Fenster für den nächsten Titel offen, Typ und Status bleiben. Auch ein Tag (§4.1), der im Feld steht, aber noch nicht bestätigt ist, wird gespeichert.
 - **Danach** bleibt der Tab derselbe. Zeigt er den neuen Eintrag, ist dieser ausgewählt, und der Hinweis unten nennt immer, wo er liegt: „‚Salzgrenze‘ gespeichert unter ‚Merkliste‘“.
-- **Fehler:** Das erste falsche Feld bekommt Grund und Fokus, alles andere bleibt stehen.
+- **Fehler:** Verlässt man ein Feld mit einer falschen Eingabe, wird es markiert und nennt den Grund. Der nächste Buchstabe darin hebt das auf. Ein leerer Titel gilt erst beim Speichern als Fehler. Dann sind alle falschen Felder markiert, und das erste bekommt den Fokus. Wer nur zu einer anderen App wechselt, bekommt nichts markiert.
 - **Abbrechen:** Esc, „Abbrechen“ oder ein Klick daneben schließen das Fenster. War etwas ausgefüllt, bietet der Hinweis unten „Zurückholen“ an.
 - **Unterbrochen:** Wird die App gesperrt oder beendet, während das Fenster ausgefüllt ist, hebt sie den Entwurf in der Datenbank auf. Nach dem Entsperren oder beim nächsten Start ist das Fenster wieder offen. Damit der Entwurf auch ein Herunterfahren und die meisten Abstürze übersteht, sichert ihn die App schon, sobald ihr Fenster den Fokus verliert. Gespeichert oder verworfen wird der Entwurf sofort gelöscht.
 

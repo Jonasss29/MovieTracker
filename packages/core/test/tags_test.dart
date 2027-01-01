@@ -29,6 +29,15 @@ void main() {
     );
   });
 
+  test('come from A to Z if they were added together', () async {
+    final item = await fixture.add(tags: ['Zu zweit', 'Ärgerlich', 'abends']);
+
+    const expected = ['abends', 'Ärgerlich', 'Zu zweit'];
+    expect(await fixture.tagNames(item.id), expected);
+    final entry = (await library.watchItems().first).single;
+    expect([for (final tag in entry.tags) tag.name], expected);
+  });
+
   test('are still there after a restart', () async {
     final item = await fixture.add(tags: ['Krimi']);
     await fixture.reopen();

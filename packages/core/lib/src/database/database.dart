@@ -6,6 +6,7 @@ import 'package:movietracker_core/src/media_status.dart';
 import 'package:movietracker_core/src/media_type.dart';
 import 'package:movietracker_core/src/tag.dart';
 import 'package:movietracker_core/src/tagged_item.dart';
+import 'package:movietracker_core/src/text_key.dart';
 import 'package:movietracker_core/src/viewing.dart';
 
 part 'generated/database.g.dart';
@@ -92,17 +93,16 @@ class AppDatabase extends _$AppDatabase {
           .getSingleOrNull();
 
   /// The tags of one media item, the first one added comes first.
-  Future<List<Tag>> tagsOf(String mediaId) {
+  Future<List<Tag>> tagsOf(String mediaId) async {
     final query =
         select(tags)
             .join([innerJoin(mediaTags, mediaTags.tagId.equalsExp(tags.id))])
           ..where(mediaTags.mediaId.equals(mediaId))
-          ..where(mediaTags.deletedAt.isNull() & tags.deletedAt.isNull())
-          ..orderBy([
-            OrderingTerm(expression: mediaTags.createdAt),
-            OrderingTerm(expression: tags.name),
-          ]);
-    return query.map((row) => row.readTable(tags)).get();
+          ..where(mediaTags.deletedAt.isNull() & tags.deletedAt.isNull());
+    return _firstAddedFirst([
+      for (final row in await query.get())
+        (row.readTable(mediaTags).createdAt, row.readTable(tags)),
+    ]);
   }
 
   /// The case does not matter.
@@ -176,12 +176,13 @@ class AppDatabase extends _$AppDatabase {
       );
 }
 
-/// The same order as in [AppDatabase.tagsOf].
+/// Those added together come from A to Z.
 List<Tag> _firstAddedFirst(List<(DateTime, Tag)> links) {
-  final sorted = [...links]
-    ..sort((a, b) {
-      final times = a.$1.compareTo(b.$1);
-      return times != 0 ? times : a.$2.name.compareTo(b.$2.name);
-    });
-  return [for (final (_, tag) in sorted) tag];
+  final sorted =
+      [for (final (added, tag) in links) (added, textKey(tag.name), tag)]
+        ..sort((a, b) {
+          final times = a.$1.compareTo(b.$1);
+          return times != 0 ? times : a.$2.compareTo(b.$2);
+        });
+  return [for (final (_, _, tag) in sorted) tag];
 }

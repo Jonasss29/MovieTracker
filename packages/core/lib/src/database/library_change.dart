@@ -1,6 +1,8 @@
+import 'package:drift/drift.dart';
 import 'package:movietracker_core/src/database/database.dart';
 import 'package:movietracker_core/src/dates.dart';
 import 'package:movietracker_core/src/media_item.dart';
+import 'package:movietracker_core/src/tag.dart';
 import 'package:movietracker_core/src/uuid.dart';
 import 'package:movietracker_core/src/viewing.dart';
 
@@ -18,7 +20,7 @@ class LibraryChange {
   final steps = <UndoStep>[];
 
   /// The media item that has changed. Every change saves it, because its time
-  /// also stands for its viewings.
+  /// also stands for its viewings and tags.
   String? mediaId;
 
   /// [before] is missing if [item] is new.
@@ -53,4 +55,42 @@ class LibraryChange {
       (database, now) => database.saveViewing(before.copyWith(updatedAt: now)),
     );
   }
+
+  /// Gives the media item the tag [name], which is created if there is none.
+  /// Returns false if the media item already has it.
+  Future<bool> addTag(String mediaId, String name) async {
+    final tag = await _database.findTagNamed(name) ?? await _createTag(name);
+    final before = await _database.findMediaTag(mediaId, tag.id);
+    if (before != null && before.deletedAt == null) return false;
+    final after = MediaTagRow(
+      mediaId: mediaId,
+      tagId: tag.id,
+      createdAt: now,
+      updatedAt: now,
+    );
+    await _database.saveMediaTag(after);
+    steps.add((database, now) => database.saveMediaTag(_deleted(after, now)));
+    return true;
+  }
+
+  /// Returns false if the media item does not have the tag.
+  Future<bool> removeTag(String mediaId, String tagId) async {
+    final before = await _database.findMediaTag(mediaId, tagId);
+    if (before == null || before.deletedAt != null) return false;
+    await _database.saveMediaTag(_deleted(before, now));
+    steps.add(
+      (database, now) => database.saveMediaTag(before.copyWith(updatedAt: now)),
+    );
+    return true;
+  }
+
+  Future<Tag> _createTag(String name) async {
+    final tag = Tag(id: newUuid(), name: name, createdAt: now, updatedAt: now);
+    await _database.saveTag(tag);
+    steps.add((database, now) => database.saveTag(tag.deleted(now)));
+    return tag;
+  }
 }
+
+MediaTagRow _deleted(MediaTagRow row, DateTime now) =>
+    row.copyWith(updatedAt: now, deletedAt: Value(now));

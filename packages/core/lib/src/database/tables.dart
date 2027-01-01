@@ -3,6 +3,7 @@ import 'package:movietracker_core/src/dates.dart';
 import 'package:movietracker_core/src/media_item.dart';
 import 'package:movietracker_core/src/media_status.dart';
 import 'package:movietracker_core/src/media_type.dart';
+import 'package:movietracker_core/src/tag.dart';
 import 'package:movietracker_core/src/viewing.dart';
 
 // SPEC.md §2 describes the fields. What values are allowed is checked before
@@ -54,7 +55,7 @@ class Viewings extends Table with _Times {
   Set<Column> get primaryKey => {id};
 }
 
-@DataClassName('TagRow')
+@UseRowClass(Tag)
 class Tags extends Table with _Times {
   TextColumn get id => text()();
   TextColumn get name => text()();

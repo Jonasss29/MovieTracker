@@ -59,6 +59,7 @@ class LibraryFixture {
     String? link,
     ReleaseDate? releaseDate,
     Day? completedOn,
+    List<String> tags = const [],
   }) async => item(
     await library.createItem(
       NewItem(
@@ -76,6 +77,7 @@ class LibraryFixture {
         link: link,
         releaseDate: releaseDate,
         completedOn: completedOn,
+        tags: tags,
       ),
     ),
   );
@@ -84,6 +86,10 @@ class LibraryFixture {
 
   Future<List<Day?>> viewingDays(String id) async => [
     for (final viewing in await library.viewings(id)) viewing.completedOn,
+  ];
+
+  Future<List<String>> tagNames(String id) async => [
+    for (final tag in await library.tags(id)) tag.name,
   ];
 
   void wait(Duration duration) => now = now.add(duration);

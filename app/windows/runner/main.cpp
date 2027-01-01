@@ -34,9 +34,8 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   project.set_dart_entrypoint_arguments(dart_args);
 
   FlutterWindow window(project);
-  Win32Window::Point origin(10, 10);
-  Win32Window::Size size(1280, 800);
-  if (!window.Create(L"MovieTracker", origin, size)) {
+  // FlutterWindow decides on the size.
+  if (!window.Create(L"MovieTracker", {0, 0}, {0, 0})) {
     return EXIT_FAILURE;
   }
   window.SetQuitOnClose(true);

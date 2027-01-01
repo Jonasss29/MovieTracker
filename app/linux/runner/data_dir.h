@@ -11,4 +11,8 @@
 // if --data-dir is not followed by a full path. Free with g_free().
 gchar* prepare_data_dir(int argc, char** argv);
 
+// The variables from before prepare_data_dir(), for other programs that the app
+// starts.
+gchar** original_environment();
+
 #endif  // RUNNER_DATA_DIR_H_

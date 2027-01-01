@@ -178,11 +178,19 @@ final _sourceRules = [
     scope: '^app/lib/',
     except: 'app/lib/design/',
   ),
-  // The single allowed place follows with the protected copy function.
   _SourceRule(
     'the clipboard is only allowed in the protected copy function',
     r'\bClipboard(?:Data)?\b',
     scope: _shipped,
+    except: 'app/lib/desktop/clipboard.dart',
+  ),
+  _SourceRule(
+    'fields for text have to be an EntryField, which copies with protection',
+    r'\b(?:Cupertino)?(?:Search)?Text(?:Form)?Field\b|\bEditableText\b|'
+        r'\bSelect(?:ableText|ableRegion|ionArea)\b|'
+        r'\bSearch(?:Bar|Anchor)\b|\bAutocomplete\b',
+    scope: '^app/lib/',
+    except: 'app/lib/widgets/entry_field.dart',
   ),
   // The single allowed place follows with the updates.
   _SourceRule(

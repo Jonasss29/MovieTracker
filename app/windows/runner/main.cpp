@@ -28,8 +28,12 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
 
   std::vector<std::string> dart_args = {data_dir};
   const std::vector<std::string> args = GetCommandLineArguments();
-  if (std::find(args.begin(), args.end(), "--self-test") != args.end()) {
-    dart_args.push_back("--self-test");
+  const auto self_test =
+      std::find_if(args.begin(), args.end(), [](const std::string& arg) {
+        return arg.rfind("--self-test", 0) == 0;
+      });
+  if (self_test != args.end()) {
+    dart_args.push_back(*self_test);
   }
   project.set_dart_entrypoint_arguments(dart_args);
 

@@ -5,6 +5,7 @@
 #include <gdk/gdkx.h>
 #endif
 
+#include "desktop_channel.h"
 #include "flutter/generated_plugin_registrant.h"
 #include "window_channel.h"
 
@@ -74,6 +75,7 @@ static void my_application_activate(GApplication* application) {
 
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
   window_channel_connect(window, view);
+  desktop_channel_connect(view);
 
   gtk_widget_grab_focus(GTK_WIDGET(view));
 }
@@ -131,7 +133,8 @@ static void my_application_class_init(MyApplicationClass* klass) {
 
 static void my_application_init(MyApplication* self) {}
 
-MyApplication* my_application_new(const gchar* data_dir, gboolean self_test) {
+MyApplication* my_application_new(const gchar* data_dir,
+                                  const gchar* self_test) {
   // Set the program name to the application ID, which helps various systems
   // like GTK and desktop environments map this running application to its
   // corresponding .desktop file. This ensures better integration by allowing
@@ -143,8 +146,7 @@ MyApplication* my_application_new(const gchar* data_dir, gboolean self_test) {
       G_APPLICATION_NON_UNIQUE, nullptr));
   self->dart_entrypoint_arguments = g_new0(char*, 3);
   self->dart_entrypoint_arguments[0] = g_strdup(data_dir);
-  if (self_test) {
-    self->dart_entrypoint_arguments[1] = g_strdup("--self-test");
-  }
+  // Nothing follows if it is null.
+  self->dart_entrypoint_arguments[1] = g_strdup(self_test);
   return self;
 }

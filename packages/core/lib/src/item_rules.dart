@@ -137,6 +137,13 @@ MediaItem editItem(
   if (edit.releaseDate case final releaseDate?) {
     changed = withReleaseDate(changed, releaseDate(), today);
   }
+  changed = _withProgress(
+    changed,
+    season: edit.season,
+    episode: edit.episode,
+    position: edit.positionSeconds,
+    today: today,
+  );
   var title = changed.title;
   var year = changed.year;
   if (edit.year case final newYear?) year = newYear();
@@ -336,6 +343,110 @@ bool hasReleaseDate(MediaStatus status) => const {
 
 bool _hasPosition(MediaStatus status) =>
     !const {MediaStatus.watched, MediaStatus.awaitingEpisodes}.contains(status);
+
+/// Sets what is not null and changes the fields that depend on it
+/// (SPEC.md §2.2).
+MediaItem _withProgress(
+  MediaItem item, {
+  required int? season,
+  required int? episode,
+  required int? Function()? position,
+  required Day today,
+  bool countsAsWatching = true,
+}) {
+  final hasEpisode = season != null || episode != null || _hasEpisode(item);
+  final newSeason = season ?? item.season ?? (hasEpisode ? 1 : null);
+  final newEpisode = episode ?? item.episode ?? (hasEpisode ? 1 : null);
+  final isOtherEpisode = newSeason != item.season || newEpisode != item.episode;
+  final newPosition = position != null
+      ? position()
+      : isOtherEpisode
+      ? null
+      : item.positionSeconds;
+  if (!isOtherEpisode && newPosition == item.positionSeconds) return item;
+  return item.copyWith(
+    season: () => newSeason,
+    episode: () => newEpisode,
+    positionSeconds: () => newPosition,
+    lastWatchedOn:
+        countsAsWatching &&
+            !const {
+              MediaStatus.watchlist,
+              MediaStatus.watched,
+            }.contains(item.status)
+        ? () => today
+        : null,
+  );
+}
+
+/// Takes one [step] from the current episode. Changes nothing if the step
+/// leads back from the first one (SPEC.md §4.2).
+///
+/// Throws an [InvalidItemException] if there is no episode to start from.
+MediaItem withEpisodeStep(MediaItem item, EpisodeStep step, Day today) {
+  final MediaItem(:season, :episode) = item;
+  if (season == null || episode == null) {
+    throw InvalidItemException([
+      (
+        field: ItemField.episode,
+        reason: item.type == MediaType.movie
+            ? InvalidReason.notApplicable
+            : InvalidReason.missing,
+      ),
+    ]);
+  }
+  final isBack = step == EpisodeStep.back;
+  if (isBack && episode == 1) return item;
+  var changed = _withProgress(
+    item,
+    season: step == EpisodeStep.nextSeason ? season + 1 : season,
+    episode: switch (step) {
+      EpisodeStep.forward => episode + 1,
+      EpisodeStep.back => episode - 1,
+      EpisodeStep.nextSeason => 1,
+    },
+    position: null,
+    today: today,
+    countsAsWatching: !isBack,
+  );
+  // What the user has waited for is out, and now they are watching it.
+  if (!isBack &&
+      item.status == MediaStatus.awaitingEpisodes &&
+      (item.releaseDate?.isReleasedOn(today) ?? false)) {
+    changed = withReleaseDate(changed, null, today);
+  }
+  _throwIfAny(validateItem(changed, today, before: item));
+  return changed;
+}
+
+/// Turns a series that is watched into one that waits for its next season
+/// (SPEC.md §4.4). The day stays.
+///
+/// Throws an [InvalidItemException] for a movie.
+MediaItem withMoreEpisodes(
+  MediaItem item, {
+  required Day today,
+  required DateTime now,
+}) {
+  final changed = withStatus(
+    item,
+    MediaStatus.awaitingEpisodes,
+    today: today,
+    now: now,
+  ).copyWith(season: () => (item.season ?? 1) + 1, episode: () => 1);
+  _throwIfAny(validateItem(changed, today, before: item));
+  return changed;
+}
+
+/// Goes back to the beginning, to watch [item] once more (SPEC.md §4.3).
+MediaItem fromBeginning(MediaItem item) {
+  final first = item.type == MediaType.series ? 1 : null;
+  return item.copyWith(
+    season: () => first,
+    episode: () => first,
+    positionSeconds: () => null,
+  );
+}
 
 /// Moves [item] to [status] and changes the fields that depend on it
 /// (SPEC.md §2.2).

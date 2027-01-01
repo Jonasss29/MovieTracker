@@ -40,6 +40,15 @@ void main() {
     expect(await nextTitles(), ['Second', 'Other']);
   });
 
+  test('sends the list when only viewings have changed', () async {
+    expect(await nextTitles(), isEmpty);
+    final item = await fixture.add(title: 'First');
+    expect(await nextTitles(), ['First']);
+
+    await fixture.library.addViewing(item.id);
+    expect(await nextTitles(), ['First']);
+  });
+
   test('sends nothing if nothing has changed', () async {
     expect(await nextTitles(), isEmpty);
     final item = await fixture.add(title: 'First');

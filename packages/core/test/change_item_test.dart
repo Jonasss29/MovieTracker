@@ -335,7 +335,7 @@ void main() {
       final item = await fixture.add(status: MediaStatus.watched);
       fixture.wait(const Duration(days: 1));
 
-      expect(await library.setStatus(item.id, MediaStatus.watched), isFalse);
+      expect(await library.setStatus(item.id, MediaStatus.watched), isNull);
       expect(await fixture.item(item.id), item);
       expect(await fixture.viewingDays(item.id), hasLength(1));
     });
@@ -456,6 +456,6 @@ void main() {
 
     expect(await fixture.item(item.id), item);
     expect(await fixture.viewingDays(item.id), isEmpty);
-    expect(await library.setStatus(item.id, MediaStatus.watched), isTrue);
+    expect(await library.setStatus(item.id, MediaStatus.watched), isNotNull);
   });
 }

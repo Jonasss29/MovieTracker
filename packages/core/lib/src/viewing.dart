@@ -20,12 +20,20 @@ class Viewing {
   final DateTime updatedAt;
   final DateTime? deletedAt;
 
-  Viewing deleted(DateTime now) => Viewing(
+  Viewing deleted(DateTime now) =>
+      copyWith(updatedAt: now, deletedAt: () => now);
+
+  /// Fields that may be empty take a function, as in `MediaItem.copyWith`.
+  Viewing copyWith({
+    required DateTime updatedAt,
+    Day? Function()? completedOn,
+    DateTime? Function()? deletedAt,
+  }) => Viewing(
     id: id,
     mediaId: mediaId,
-    completedOn: completedOn,
+    completedOn: completedOn == null ? this.completedOn : completedOn(),
     createdAt: createdAt,
-    updatedAt: now,
-    deletedAt: now,
+    updatedAt: updatedAt,
+    deletedAt: deletedAt == null ? this.deletedAt : deletedAt(),
   );
 }

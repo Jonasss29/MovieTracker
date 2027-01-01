@@ -51,6 +51,9 @@ class ItemEdit {
     this.type,
     this.title,
     this.year,
+    this.season,
+    this.episode,
+    this.positionSeconds,
     this.ratingTenths,
     this.favorite,
     this.note,
@@ -64,14 +67,32 @@ class ItemEdit {
   final MediaType? type;
   final String? title;
   final int? Function()? year;
+
+  /// If the other one of the two is not known yet, it becomes 1.
+  final int? season;
+  final int? episode;
+
+  /// Cleared by another [season] or [episode] if it is left out.
+  final int? Function()? positionSeconds;
   final int? Function()? ratingTenths;
   final bool? favorite;
   final String? Function()? note;
   final String? Function()? details;
   final String? Function()? link;
 
-  /// Not for [MediaStatus.watched], where it follows from the viewings.
+  /// Not for [MediaStatus.watched], where it follows from the viewings. If it
+  /// is left out, another [season], [episode] or [positionSeconds] sets it to
+  /// today.
   final Day? Function()? lastWatchedOn;
   final ReleaseDate? Function()? releaseDate;
   final bool? releaseHintHidden;
+}
+
+/// What a button or a key does to the episode (SPEC.md §4.2).
+enum EpisodeStep {
+  forward,
+
+  /// Ends at the first episode of the season.
+  back,
+  nextSeason,
 }

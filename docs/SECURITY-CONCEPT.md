@@ -1,6 +1,6 @@
 # MovieTracker – Sicherheitskonzept
 
-> Stand: 2026-12-31 · Status: **Planung**, §4.1 ist im Kern umgesetzt (ohne Oberfläche). Die technischen Details wurden in Phase 1 geprüft, Messwerte und Lücken stehen in [SPIKE-REPORT.md](SPIKE-REPORT.md).
+> Stand: 2027-01-01 · Status: **Planung**, §4.1 ist im Kern umgesetzt (ohne Oberfläche), die Umleitungen aus §4.2 im Startcode. Die technischen Details wurden in Phase 1 geprüft, Messwerte und Lücken stehen in [SPIKE-REPORT.md](SPIKE-REPORT.md).
 > Ergänzt die harten Regeln in [CLAUDE.md](../CLAUDE.md) und den [Plan](PLAN.md). Abläufe und Einstellungen aus Sicht des Nutzers: [SPEC.md](../SPEC.md) §9 bis §11.
 
 ---
@@ -79,6 +79,7 @@ Beim ersten Start fragt die App, ob die Daten mit einem Passwort geschützt werd
 |---|---|
 | Schreiben nur in den App-Ordner | Alle Pfade aus dem Ort der ausführbaren Datei, ermittelt vom Runner; kein `path_provider` / `shared_preferences` auf Desktop. Einzige Ausnahme: ein Export in einen Ordner, den der Nutzer selbst eintippt (§4.6) |
 | Fremde Schreibzugriffe umleiten | Vor Engine-Start im Runner gesetzt, Ziel ist `data/runtime/<Prozessnummer>/`. Linux: `XDG_*` (außer `XDG_RUNTIME_DIR`, darüber läuft die Verbindung zum Bildschirm), `TMPDIR`, `GSETTINGS_BACKEND=memory`, Shader-Cache aus. Windows: `TEMP`/`TMP`. Lässt sich der Ordner nicht anlegen, bleibt die Umleitung trotzdem gesetzt: Schreiben scheitert dann, statt beim Nutzer zu landen |
+| Keine fremden Einstellungen für OpenSSL | Das OpenSSL in SQLCipher liest sonst eine Datei aus einem fest eingebauten Ordner oder aus `OPENSSL_CONF`. Mit einer unpassenden lässt sich die Datenbank nicht öffnen, auch nicht unverschlüsselt (gemessen). Vermutlich ließe sich über sie auch fremder Code laden (nicht ausprobiert). Der Runner lässt `OPENSSL_CONF` und `OPENSSL_MODULES` deshalb auf eine Stelle in `data/runtime/<Prozessnummer>/` zeigen, an der nichts liegt. OpenSSL nimmt das hin |
 | Keine Systemdialoge | Eigener Import/Export-Dialog → keine „Zuletzt verwendet“-Einträge |
 | Logs | Standardmäßig aus; nur feste Event-Codes ohne Inhalte; liegen in der DB |
 | Kein Netzwerk ohne ausdrückliche Aktion | Keine Telemetrie, keine Crash-Reports, keine Abfragen im Hintergrund. Einzige Online-Funktion in 1.0 ist das Update (§4.10): Suche und Download jeweils erst nach Zustimmung. Spätere Online-Funktionen (z. B. Metadaten, PLAN §3.4) ebenfalls nur auf ausdrückliche Aktion |
@@ -230,7 +231,7 @@ Ablauf aus Sicht des Nutzers: [SPEC.md](../SPEC.md) §12.2.
 
 ## 6. Nachweise (Tests)
 - **Portabilitätstests** Linux/Windows: keine Änderung außerhalb des Datenordners und kein Netzzugriff, auch kein gescheiterter Versuch. Eine Gegenprobe zeigt in jedem Lauf, dass Verstöße auffallen
-- **Paket-Prüfung**: keine Pfade des Rechners, der gebaut hat, in der fertigen App. Sie startet aus dem gepackten Archiv, und der Selbsttest lehnt Ordner mit Daten ab
+- **Paket-Prüfung**: keine Pfade des Rechners, der gebaut hat, in der fertigen App. Sie startet aus dem gepackten Archiv, und der Selbsttest lehnt Ordner mit Daten ab. Er verschlüsselt eigene Testdaten, auch wenn der Rechner unpassende Einstellungen für OpenSSL vorgibt
 - **Klartext-Test**: Canary-Strings → Verschlüsselung an → keine Canaries in `data/`, auch nicht in Sicherungen
 - **Entfernen-Test**: Eintrag endgültig entfernen → seine Inhalte stehen auch in der unverschlüsselten Datenbankdatei nicht mehr
 - **Log-Test**: Canaries tauchen in keinem Log auf

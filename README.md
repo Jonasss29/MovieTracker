@@ -18,7 +18,7 @@ Persönlicher Tracker für Filme und Serien: Was schaue ich gerade, was will ich
 
 Gebaut mit Flutter. Verhalten, Planung und Sicherheitskonzept: [SPEC.md](SPEC.md), [docs/PLAN.md](docs/PLAN.md), [docs/SECURITY-CONCEPT.md](docs/SECURITY-CONCEPT.md) (auf Deutsch).
 
-**Lizenz:** [PolyForm Strict 1.0.0](LICENSE.md). Nicht-kommerzielle Nutzung ist erlaubt, Weitergabe und Veränderung nicht.
+**Lizenz:** [PolyForm Strict 1.0.0](LICENSE.md). Nicht-kommerzielle Nutzung ist erlaubt, Weitergabe und Veränderung nicht. Die Schrift Figtree hat eine eigene Lizenz: [SIL Open Font License 1.1](app/fonts/OFL.txt).
 
 **Beiträge:** Pull Requests werden derzeit nicht angenommen.
 
@@ -38,6 +38,6 @@ Personal tracker for movies and series: what I'm watching, what I want to watch,
 
 Built with Flutter. Specification, planning and security concept: [SPEC.md](SPEC.md), [docs/PLAN.md](docs/PLAN.md), [docs/SECURITY-CONCEPT.md](docs/SECURITY-CONCEPT.md) (in German).
 
-**License:** [PolyForm Strict 1.0.0](LICENSE.md). Noncommercial use is permitted; distribution and modification are not.
+**License:** [PolyForm Strict 1.0.0](LICENSE.md). Noncommercial use is permitted; distribution and modification are not. The font Figtree has its own license: [SIL Open Font License 1.1](app/fonts/OFL.txt).
 
 **Contributions:** pull requests are not accepted at this time.

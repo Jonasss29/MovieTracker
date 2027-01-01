@@ -1,12 +1,12 @@
 # MovieTracker – Design
 
-> Stand: 2026-12-29 · Ergebnis des Design-Schritts in Phase 2 ([PLAN.md](../PLAN.md) §6)
+> Stand: 2027-01-01 · Ergebnis des Design-Schritts in Phase 2 ([PLAN.md](../PLAN.md) §6)
 
 ## 1. Was verbindlich ist
 
 | Quelle | Rolle |
 |---|---|
-| Dieses Dokument | **verbindlich** für Farben, Maße, Schrift und die Gestaltungsregeln. Sobald es die App gibt (Phase 3), stehen die Werte als Design-Tokens im Code, und §5 und §6 verweisen nur noch dorthin. Es gibt sie also nie an zwei Stellen |
+| Dieses Dokument | **verbindlich** für Farben, Maße, Schrift und die Gestaltungsregeln. Sobald das Hauptfenster sie braucht (Phase 4), stehen die Werte als Design-Tokens im Code, und §5 und §6 verweisen nur noch dorthin. Bis dahin enthält der Code nur die Werte, die er schon benutzt, und dieses Dokument gilt |
 | [SPEC.md](../../SPEC.md) | **verbindlich** für das Verhalten: Abläufe, Felder, Tasten, Fehlerfälle |
 | [prototype/index.html](prototype/index.html) | klickbarer Entwurf **zum Nachsehen**, nicht verbindlich. Er wird bei späteren Änderungen nicht nachgezogen |
 

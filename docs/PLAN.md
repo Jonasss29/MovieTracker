@@ -313,7 +313,7 @@ Acht Schritte, jeder ein eigener Pull Request. Schritt 2 hat zwei, weil er sonst
 **Neuer Titel** (`app/`):
 - **Kein eigener Bildschirm (Route),** sondern eine Schicht im Hauptfenster. Nur so liegt der Hinweis unten auch nach Strg+Enter darüber. Die Liste darunter bekommt solange weder Tasten noch Vorleseprogramme.
 - **Ein Formular hält alle Eingaben,** auch die, die der gewählte Status gerade nicht zeigt. Geprüft wird mit denselben Regeln wie beim Speichern, sie liegen im Kern.
-- **Entwurf:** steht in `settings`. Gesichert wird er beim Beenden und immer, wenn das Fenster den Fokus verliert. Windows beendet die App beim Herunterfahren, ohne sie zu fragen.
+- **Entwurf:** steht in `settings`, mit jedem Datum auch der Tag, an dem es getippt wurde. Sonst wäre „gestern“ beim nächsten Start ein anderer Tag. Gesichert wird er beim Beenden und immer, wenn das Fenster den Fokus verliert. Windows beendet die App beim Herunterfahren, ohne sie zu fragen.
 - **Felder:** `EntryField` ist der Baustein für alle Textfelder. Schritt 5 nutzt ihn im Eintrag weiter, ebenso das Feld für vergangene Tage.
 - **Bis Schritt 4** lässt sich aus Feldern nichts kopieren oder ausschneiden, weil Flutter den Text ungeschützt in die Zwischenablage legt. Auch der Knopf „Einfügen“ neben dem Link kommt dann. Strg+V geht.
 - **Bis Schritt 5** nennt „Gibt es schon“ den vorhandenen Eintrag nur, ohne „Öffnen“.

@@ -310,7 +310,7 @@ Der Eintrag ist sofort „Gesehen“, mit einem Durchgang von heute. Eine Leiste
 |---|---|
 | Kopieren | geschützt, der Link erscheint nicht im Verlauf der Zwischenablage ([SECURITY-CONCEPT.md](docs/SECURITY-CONCEPT.md) §4.3). Der Hinweis unten nennt den Titel: „‚Salzgrenze‘: Link kopiert“. Ohne Link: „Kein Link gespeichert.“ |
 | Einfügen | ersetzt den Link ohne Rückfrage durch den aus der Zwischenablage. Der Hinweis unten nennt Titel und Domain und bietet „Rückgängig“ an. Ist dort keiner: „In der Zwischenablage ist kein Link.“ Ist es derselbe, ändert sich nichts, und der Hinweis sagt das |
-| Öffnen | im Standardbrowser. Beim ersten Mal vorher ein Hinweis auf Verlauf und Browser-Konto, mit „Öffnen“ und „Abbrechen“ |
+| Öffnen | im Standardbrowser. Beim ersten Mal fragt die App vorher im Kasten des Eintrags „Im Browser öffnen?“ und erklärt Verlauf, Browser-Konto und den Weg ohne Verlauf. „Öffnen“ bestätigt das für immer. „Abbrechen“, Esc, ein anderer Eintrag oder das Kopieren und Einfügen eines Links beenden die Frage, und sie kommt beim nächsten Mal wieder |
 
 - Die App liest die Zwischenablage nur, wenn der Nutzer einfügt.
 - **Jedes Kopieren aus der App ist geschützt**, auch markierter Text aus einem Feld. Ausschneiden entfernt den Text nur, wenn er auch kopiert wurde.
@@ -614,7 +614,7 @@ Diese Fehler zeigt ein eigener, einfacher Bildschirm. Die App ändert dabei nich
 | Datenordner nicht mehr erreichbar, z. B. Stick gezogen | ein Balken oben bleibt stehen, bis der Ordner wieder da ist. Änderungen nimmt die App so lange nicht an |
 | Kopieren schlägt fehl | „Der Link konnte nicht kopiert werden.“, bei Text aus einem Feld „Der Text konnte nicht kopiert werden.“ Nie so tun, als hätte es geklappt |
 | Ein anderes Programm blockiert die Zwischenablage beim Einfügen | „Die Zwischenablage lässt sich gerade nicht lesen.“ |
-| Browser lässt sich nicht öffnen | Meldung mit „Link kopieren“ |
+| Browser lässt sich nicht öffnen | „Der Link ließ sich nicht öffnen.“ mit „Link kopieren“ |
 | Datum am Rechner springt zurück | nichts geht verloren. Ein Datum, das dadurch in der Zukunft liegt, bleibt stehen |
 | unerwarteter Fehler | kurze Meldung mit Code. Kein Fehlerbericht wird gesendet oder außerhalb des App-Ordners abgelegt |
 

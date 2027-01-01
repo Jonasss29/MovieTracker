@@ -37,6 +37,7 @@ Ob zusätzlich wenige Bildvergleiche in der CI vor ungewollten Änderungen warne
 | Eintrag | liest sich wie eine Seite, ein Klick auf einen Wert ändert ihn |
 | Neuer Titel | eigenes Fenster, auch aus der Schnellsuche (Strg+K). Die Felder richten sich nach dem Status, vorausgewählt ist „Merkliste“ |
 | Löschen | Rückfrage an derselben Stelle, danach Rückgängig |
+| Link zum ersten Mal öffnen | Frage im Kasten des Eintrags, unter den Knöpfen für den Link und durch eine Linie abgesetzt. Kein Fenster, nichts wird verdeckt |
 | Termine | eigener Tab „Demnächst“, Termin eintippen (`3/27`, `März`, `14.3.27`) |
 | Standard-Design | **Blaue Stunde**, Schrift **Figtree**. Der Name steht in den Einstellungen, mit dem Satz „Nachtblau mit warmem Licht am Horizont“ |
 | Zweites Design | **Violette Stunde**, „Dämmerviolett mit rosa Schein am Horizont“. Gleiche Formen, nur andere Farben. Kommt vor 1.0 |
@@ -128,6 +129,7 @@ Diese Maße sind in jedem Design gleich und stehen im Code dort, wo sie gebrauch
 | − und + neben einer Zahl | 30 | 36 |
 | Tag im Feld „Tags“ | 26 | 36 |
 | Knöpfe in „Neuer Titel“ | 38 | 38 |
+| Knöpfe der Frage vor dem ersten Link | 38 | 40 |
 | Seitenleiste, Breite | 400 | ganzes Fenster |
 | Seitenleiste, Abstand zum Rand des Fensters | 12 | – |
 | „Neuer Titel“, Breite | 520 | ganzes Fenster |

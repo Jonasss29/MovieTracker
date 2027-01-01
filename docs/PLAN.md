@@ -325,13 +325,14 @@ Acht Schritte, jeder ein eigener Pull Request. Die Schritte 2 und 5 haben zwei, 
 - **Ausschneiden** entfernt den Text erst, wenn das Kopieren geklappt hat.
 - **Browser:** Er darf die Umleitung aus dem Runner nicht erben, sonst landen seine Dateien in `data/runtime/`, unter Linux sogar ein leeres Profil. Unter Windows öffnet deshalb der Explorer den Link. Unter Linux startet die App `xdg-open` mit den Umgebungsvariablen, die sie selbst beim Start bekommen hat. Nur so findet es auch den Browser, den der Nutzer eingestellt hat.
 - **Ohne Explorer** (andere Oberfläche unter Windows) lässt sich kein Link öffnen. Dann kommt die Meldung aus SPEC.md §13.2.
-- **Prüfen:** `--self-test=clipboard` und `--self-test=<Link>` (SPEC.md §12.1). In der CI laufen beide immer. Auf einem Rechner, an dem jemand arbeitet, prüft `package.dart` das Kopieren nur mit `--clipboard` und öffnet unter Windows nie den Browser. Unter Linux steht ein Skript an der Stelle von `xdg-open`.
+- **Prüfen:** `--self-test=clipboard` und `--self-test=<Link>` (SPEC.md §12.1). In der CI laufen beide immer, unter Windows auch mit dem längsten erlaubten Link (4.096 Zeichen). Auf einem Rechner, an dem jemand arbeitet, prüft `package.dart` das Kopieren nur mit `--clipboard` und öffnet unter Windows nie den Browser. Unter Linux steht ein Skript an der Stelle von `xdg-open`.
 - **Kommt später:** Knopf „Link kopieren“ in der Zeile und „Auch Folge +1“ nach einem neuen Link (Schritt 6).
 
 **Eintrag** (`app/lib/item_sheet/`):
 - **Drei Plätze, ein Widget:** neben der Liste, über ihr und statt ihr. Welcher gilt, entscheidet die Breite des Fensters zusammen mit „Fenster teilen“ (`window_size.dart`). Die Liste bleibt dabei an derselben Stelle im Baum der Widgets und behält so ihre Position.
 - **Wie die Liste aussieht,** hängt nur von dem Platz ab, der ihr neben dem Eintrag bleibt, nicht vom Fenster.
 - **Ausgewählt und offen sind zweierlei.** Nur ein offener Eintrag darf außerhalb des Tabs liegen, etwa nach „Öffnen“ bei „Gibt es schon“. Beim Schließen geht die Auswahl dorthin zurück, wo sie war.
+- **Frage vor dem ersten Link:** Ob sie schon bestätigt ist, steht in `settings` (`browser_explained`). Lässt sich das nicht speichern, öffnet die App den Link trotzdem und fragt nach dem nächsten Start noch einmal.
 - **Bis Schritt 5b** zeigt der Eintrag nur, was bekannt ist. Leere Werte erscheinen erst, wenn man sie anklicken und ausfüllen kann.
 
 **Abnahme:** Widget-Tests der vier Abläufe; Selbsttest deckt alle Kommandos ab.
@@ -400,7 +401,6 @@ Ideen nach 1.0, noch nicht entschieden:
 - Eigenes Symbol statt des Flutter-Symbols → vor der ersten 0.x-Version
 - Kontrast: Ganz unten rechts im Fenster, wo der Lichtschein liegt, fehlen zwei Stellen noch die 4,5 : 1. Auf einer Fläche im Kasten des Eintrags erreichen Platzhalter in Feldern 3,6 bis 3,8 und Fehler 4,0 bis 4,1 → mit Schritt 5b der Phase 4, wenn dort Felder stehen. Fehler und Aktionen in der gewählten Zeile erreichen in beiden Designs rund 4,0 → mit Schritt 6, wenn man in der Zeile ändern kann
 - Start: Auf dem PC vergehen unter Windows 1,9 s, bis das Fenster erscheint. 1,7 s davon liegen vor dem ersten Code der App, auch schon vor Phase 4 (gemessen am 2027-01-01, Release-Build). Die Ursache ist nicht untersucht → vor 1.0, vorher auf dem Laptop vergleichen
-- Lange Links: Erlaubt sind 4.096 Zeichen. Ob Windows so lange Links an den Browser weitergibt, ist nicht geprüft, ab etwa 2.000 könnte es scheitern → mit Schritt 5 der Phase 4, zusammen mit dem Knopf „Öffnen“
 - Kopieren und Links öffnen auf echten Linux-Desktops, bisher nur in WSL geprüft: in virtuellen Maschinen mit Mint (X11) und mit Fedora KDE (Wayland und der Zwischenablage-Manager Klipper, der den Link nicht behalten darf). Die gemeinsame Zwischenablage mit Windows muss dabei aus sein, sonst landet der Link dort → vor 1.0
 - Cloud-Zwischenablage von Windows: Ein Link aus der App darf auf einem zweiten Gerät mit demselben Microsoft-Konto nicht auftauchen, ein Text aus einem anderen Programm muss es als Gegenprobe → vor 1.0
 - Aussehen des Fehlerbildschirms beim Start → zusammen mit dem Sperrbildschirm, vor Phase 6

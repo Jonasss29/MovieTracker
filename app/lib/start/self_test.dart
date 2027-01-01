@@ -4,7 +4,10 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:movietracker/app.dart';
+import 'package:movietracker/design/design_tokens.dart';
+import 'package:movietracker/design/sky.dart';
 import 'package:movietracker/start/open_library.dart';
+import 'package:movietracker/window/system_window.dart';
 import 'package:movietracker_core/movietracker_core.dart';
 
 /// What a start with `--self-test` found out (SPEC.md §12.1). Only the exit
@@ -50,6 +53,7 @@ Future<SelfTestResult> runSelfTest(
     finish(SelfTestResult.unexpectedError);
     return true;
   };
+  final window = SystemWindow();
   runApp(
     MovieTrackerApp(
       openLibrary: () async {
@@ -58,7 +62,7 @@ Future<SelfTestResult> runSelfTest(
           final folder = '$temporary${Platform.pathSeparator}self-test';
           final library = await open(folder);
           unawaited(
-            _use(library, folder, binding).then(
+            _use(library, folder, window, binding).then(
               (_) => finish(SelfTestResult.passed),
               onError: (_) => finish(SelfTestResult.unexpectedError),
             ),
@@ -76,26 +80,32 @@ Future<SelfTestResult> runSelfTest(
           rethrow;
         }
       },
+      window: window,
+      sky: createSky(DesignTokens.blueHour),
       quit: () {},
     ),
   );
   return result.future;
 }
 
-/// Creates media items before and after encrypting [library] in [folder], and
-/// waits until the window shows them. Throws if anything goes wrong.
+/// Changes the size of the [window]. Then creates media items before and after
+/// encrypting [library] in [folder], and waits until the window shows them.
+/// Throws if anything goes wrong.
 Future<void> _use(
   MediaLibrary library,
   String folder,
+  SystemWindow window,
   WidgetsBinding binding,
 ) async {
   const first = 'Salt Border 100 % 映画';
   const second = 'Night Ferry 🎬';
   Future<void> add(String title) => library.createItem(
-    NewItem(title: title, type: MediaType.movie, status: MediaStatus.watchlist),
+    // The window starts with this status.
+    NewItem(title: title, type: MediaType.movie, status: MediaStatus.watching),
   );
 
   await _windowIsVisible(binding);
+  await _resize(window);
   await add(first);
   await _windowShows(binding, [first]);
 
@@ -122,6 +132,17 @@ Future<void> _windowIsVisible(WidgetsBinding binding) async {
   if (Platform.isWindows) return;
   const visible = {AppLifecycleState.resumed, AppLifecycleState.inactive};
   while (!visible.contains(binding.lifecycleState)) {
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+  }
+}
+
+/// Waits until the system reports the size that it was asked for.
+Future<void> _resize(SystemWindow window) async {
+  const wanted = WindowPlacement(width: 700, height: 600);
+  await window.place(wanted);
+  while (true) {
+    final WindowPlacement(:width, :height) = await window.placement();
+    if (width == wanted.width && height == wanted.height) return;
     await Future<void>.delayed(const Duration(milliseconds: 20));
   }
 }

@@ -8,9 +8,11 @@ import 'package:movietracker/app.dart';
 import 'package:movietracker/app_version.dart';
 import 'package:movietracker/design/design_tokens.dart';
 import 'package:movietracker/l10n/generated/app_localizations_de.dart';
+import 'package:movietracker/window/system_window.dart';
 import 'package:movietracker_core/movietracker_core.dart';
 
 import 'fake_library.dart';
+import 'fake_window.dart';
 
 void main() {
   final texts = AppLocalizationsDe();
@@ -18,11 +20,13 @@ void main() {
   Future<void> start(
     WidgetTester tester,
     FutureOr<MediaLibrary> Function() openLibrary, {
+    SystemWindow? window,
     VoidCallback? quit,
   }) async {
     await tester.pumpWidget(
       MovieTrackerApp(
         openLibrary: () async => openLibrary(),
+        window: window ?? FakeWindow(),
         quit: quit ?? () {},
       ),
     );
@@ -68,6 +72,108 @@ void main() {
 
     expect(response, AppExitResponse.exit);
     expect(library.isClosed, isTrue);
+  });
+
+  group('the window', () {
+    const placement = WindowPlacement(
+      left: -700,
+      top: 20,
+      width: 900.5,
+      height: 600,
+      isMaximized: true,
+    );
+
+    Matcher hasSameValues(WindowPlacement other) =>
+        isA<WindowPlacement>().having((it) => it.toMap(), 'map', other.toMap());
+
+    testWidgets('opens where it was closed', (tester) async {
+      final library = FakeLibrary();
+      await start(
+        tester,
+        () => library,
+        window: FakeWindow()..current = placement,
+      );
+      await tester.binding.handleRequestAppExit();
+
+      final window = FakeWindow();
+      await tester.pumpWidget(const SizedBox());
+      await start(tester, () => library, window: window);
+
+      expect(window.placedAt, hasSameValues(placement));
+    });
+
+    testWidgets('stays where it is at the first start', (tester) async {
+      final window = FakeWindow();
+      await start(tester, FakeLibrary.new, window: window);
+
+      expect(window.placedAt, isNull);
+      expect(window.titleBar, DesignTokens.blueHour.skyTop);
+    });
+
+    test('ignores a placement nobody can read', () {
+      for (final text in [
+        null,
+        '',
+        '[]',
+        '{}',
+        '{"left":1,"top":2,"width":"3","height":4,"maximized":false}',
+        '{"left":1.5,"top":2,"width":3,"height":4,"maximized":false}',
+      ]) {
+        expect(WindowPlacement.tryDecode(text), isNull, reason: text);
+      }
+      expect(
+        WindowPlacement.tryDecode(
+          const WindowPlacement(width: 1, height: 2).encode(),
+        ),
+        hasSameValues(const WindowPlacement(width: 1, height: 2)),
+      );
+    });
+
+    testWidgets('never keeps the app from starting or closing', (tester) async {
+      final library = FakeLibrary()
+        ..settings[Setting.window] = placement.encode();
+      await start(
+        tester,
+        () => library,
+        window: FakeWindow()..error = StateError('broken'),
+      );
+      expect(find.text(texts.noItems), findsOneWidget);
+
+      await tester.binding.handleRequestAppExit();
+      expect(library.isClosed, isTrue);
+    });
+
+    testWidgets('appears with the data, but never after more than a second', (
+      tester,
+    ) async {
+      final library = Completer<MediaLibrary>();
+      await start(tester, () => library.future);
+      expect(tester.binding.sendFramesToEngine, isFalse);
+
+      await tester.pump(const Duration(seconds: 1));
+      expect(tester.binding.sendFramesToEngine, isTrue);
+
+      library.complete(FakeLibrary());
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(const SizedBox());
+      await start(tester, FakeLibrary.new);
+      expect(tester.binding.sendFramesToEngine, isTrue);
+    });
+
+    testWidgets('moves nothing if Windows asks for less motion', (
+      tester,
+    ) async {
+      final window = FakeWindow();
+      await start(tester, FakeLibrary.new, window: window);
+      bool isStill() => MediaQuery.disableAnimationsOf(
+        tester.element(find.text(texts.noItems)),
+      );
+      expect(isStill(), isFalse);
+
+      window.lessMotion.value = true;
+      await tester.pump();
+      expect(isStill(), isTrue);
+    });
   });
 
   group('if the data cannot be opened', () {
@@ -181,84 +287,6 @@ void main() {
       await tester.tap(find.text(texts.quit));
 
       expect(quits, 1);
-    });
-  });
-
-  group('the provisional list', () {
-    final field = find.byType(TextField);
-
-    testWidgets('shows a new title at the top', (tester) async {
-      final library = FakeLibrary(['Salt Border']);
-      await start(tester, () => library);
-
-      await tester.enterText(field, 'Night Ferry');
-      await tester.tap(find.text(texts.series));
-      await tester.tap(find.text(texts.addToWatchlist));
-      await tester.pumpAndSettle();
-
-      expect(
-        tester.getTopLeft(find.text('Night Ferry')).dy,
-        lessThan(tester.getTopLeft(find.text('Salt Border')).dy),
-      );
-      expect(library.items.first.type, MediaType.series);
-      expect(library.items.first.status, MediaStatus.watchlist);
-    });
-
-    testWidgets('takes one title after the other with Enter', (tester) async {
-      final library = FakeLibrary();
-      await start(tester, () => library);
-
-      for (final title in ['Salt Border', 'Night Ferry']) {
-        // Without tapping the field, so it has to keep the focus.
-        tester.testTextInput.enterText(title);
-        await tester.testTextInput.receiveAction(TextInputAction.done);
-        await tester.pumpAndSettle();
-      }
-
-      expect(
-        [for (final item in library.items) item.title],
-        ['Night Ferry', 'Salt Border'],
-      );
-      expect(tester.widget<TextField>(field).controller!.text, isEmpty);
-    });
-
-    testWidgets('keeps a title that could not be saved', (tester) async {
-      final library = FakeLibrary()
-        ..saveError = const StorageException(StorageProblem.diskFull);
-      await start(tester, () => library);
-
-      await tester.enterText(field, 'Salt Border');
-      await tester.tap(find.text(texts.addToWatchlist));
-      await tester.pumpAndSettle();
-      expect(find.text(texts.titleNotSaved(texts.diskFull)), findsOneWidget);
-      expect(tester.widget<TextField>(field).controller!.text, 'Salt Border');
-
-      library.saveError = null;
-      await tester.tap(find.text(texts.addToWatchlist));
-      await tester.pumpAndSettle();
-      expect(find.text(texts.titleNotSaved(texts.diskFull)), findsNothing);
-      expect(library.items.single.title, 'Salt Border');
-    });
-
-    testWidgets('explains an unexpected error without its text', (
-      tester,
-    ) async {
-      final library = FakeLibrary()..saveError = StateError('Salt Border');
-      await start(tester, () => library);
-
-      await tester.enterText(field, 'Night Ferry');
-      await tester.tap(find.text(texts.addToWatchlist));
-      await tester.pumpAndSettle();
-      expect(
-        find.text(texts.titleNotSaved(texts.unexpectedError)),
-        findsOneWidget,
-      );
-      expect(find.textContaining('Salt Border'), findsNothing);
-
-      library.saveError = null;
-      await tester.tap(find.text(texts.addToWatchlist));
-      await tester.pumpAndSettle();
-      expect(library.items.single.title, 'Night Ferry');
     });
   });
 }

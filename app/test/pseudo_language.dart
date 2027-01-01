@@ -71,7 +71,8 @@ class _PseudoTexts implements AppLocalizations {
 }
 
 /// Fails if the window shows a text that is neither disguised nor [content],
-/// which is what the user has entered or what comes from the system.
+/// which is what the user has entered or what comes from the system. Numbers
+/// without letters need no translation.
 void expectOnlyPseudoLanguage(
   WidgetTester tester, {
   Set<String> content = const {},
@@ -89,10 +90,14 @@ void expectOnlyPseudoLanguage(
   };
   expect(texts, isNotEmpty);
   expect(
-    texts.difference(content).where((text) => !_disguised.hasMatch(text)),
+    texts
+        .difference(content)
+        .where((text) => _letter.hasMatch(text) && !_disguised.hasMatch(text)),
     isEmpty,
     reason: 'These texts do not come from the ARB files',
   );
 }
+
+final _letter = RegExp(r'\p{L}', unicode: true);
 
 final _disguised = RegExp(r'^\[.*~\]$', dotAll: true);

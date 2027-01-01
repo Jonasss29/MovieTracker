@@ -7,6 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:movietracker/design/glyph.dart';
 import 'package:movietracker/design/scaling.dart';
 import 'package:movietracker/design/sky.dart';
+import 'package:movietracker/desktop/clipboard.dart';
+import 'package:movietracker/formats.dart';
 import 'package:movietracker/l10n/generated/app_localizations.dart';
 import 'package:movietracker/main_window/empty_view.dart';
 import 'package:movietracker/main_window/header.dart';
@@ -24,6 +26,7 @@ import 'package:movietracker/notice/notice.dart';
 import 'package:movietracker/notice/notice_bar.dart';
 import 'package:movietracker/storage_problem_text.dart';
 import 'package:movietracker/widgets/buttons.dart';
+import 'package:movietracker/widgets/entry_field.dart';
 import 'package:movietracker_core/movietracker_core.dart';
 
 /// Everything the user sees while the data are open (SPEC.md §3).
@@ -245,6 +248,82 @@ class _MainWindowState extends State<MainWindow> {
     if (await _state.selectCreated(id) && mounted) _reveal();
   }
 
+  Future<void> _copyLink(MediaItem item) async {
+    final texts = AppLocalizations.of(context);
+    final link = item.link;
+    if (link == null) return _notices.show(Notice(texts.noLink));
+    final isCopied = await copyProtected(link);
+    if (!mounted) return;
+    if (!isCopied) {
+      return _showProblem(texts.linkNotCopied, retry: () => _copyLink(item));
+    }
+    _notices.show(Notice(texts.linkCopied(_shorten(texts, item.title))));
+  }
+
+  Future<void> _pasteLink(MediaItem item) async {
+    final link = await _readLink();
+    if (link != null) await _saveLink(item, link);
+  }
+
+  Future<void> _saveLink(MediaItem item, String link) async {
+    final texts = AppLocalizations.of(context);
+    final title = _shorten(texts, item.title);
+    final bool hasChanged;
+    try {
+      hasChanged = await widget.library.updateItem(
+        item.id,
+        ItemEdit(link: () => link),
+      );
+    } on InvalidItemException {
+      // Anything else has been checked before.
+      if (mounted) _notices.show(Notice(texts.linkTooLong));
+      return;
+    } on Object catch (error) {
+      if (!mounted) return;
+      return _showProblem(
+        texts.linkNotSaved(errorText(texts, error)),
+        retry: () => _saveLink(item, link),
+      );
+    }
+    if (!mounted) return;
+    _notices.show(
+      hasChanged
+          ? Notice(
+              texts.linkSaved(title, _shorten(texts, linkHost(link))),
+              action: _undoAction(texts),
+            )
+          : Notice(texts.linkAlreadySaved(title)),
+    );
+  }
+
+  /// For the link of a new title.
+  Future<void> _pasteIntoNewTitle() async {
+    final form = _newTitle;
+    final link = await _readLink();
+    if (link == null || form == null || form != _newTitle) return;
+    _notices.clear();
+    form
+      ..setText(ItemField.link, link)
+      ..goTo(ItemField.link);
+  }
+
+  /// The link in the clipboard. If there is none, the user gets to know and the
+  /// result is null.
+  Future<String?> _readLink() async {
+    final texts = AppLocalizations.of(context);
+    String? link;
+    var problem = texts.noLinkInClipboard;
+    try {
+      link = (await readClipboard())?.trim();
+    } on PlatformException {
+      problem = texts.clipboardNotRead;
+    }
+    if (!mounted) return null;
+    if (link != null && isLink(link)) return link;
+    _notices.show(Notice(problem));
+    return null;
+  }
+
   Future<void> _undo() async {
     if (_isUndoing) return;
     _isUndoing = true;
@@ -321,11 +400,18 @@ class _MainWindowState extends State<MainWindow> {
         canRequestFocus: false,
         skipTraversal: true,
         onKeyEvent: _onKey,
-        // Gets the focus when a field loses it, so that the keys still work.
-        child: FocusScope(
-          child: LayoutBuilder(
-            builder: (context, constraints) =>
-                _layers(context, TableSize.of(context, constraints.maxWidth)),
+        child: NotificationListener<CopyFailed>(
+          onNotification: (_) {
+            final texts = AppLocalizations.of(context);
+            _notices.show(Notice(texts.textNotCopied, isProblem: true));
+            return true;
+          },
+          // Gets the focus when a field loses it, so that the keys still work.
+          child: FocusScope(
+            child: LayoutBuilder(
+              builder: (context, constraints) =>
+                  _layers(context, TableSize.of(context, constraints.maxWidth)),
+            ),
           ),
         ),
       ),
@@ -367,6 +453,7 @@ class _MainWindowState extends State<MainWindow> {
                   onSave: () => unawaited(_saveNewTitle()),
                   onSaveAndNext: () => unawaited(_saveNewTitle(thenNext: true)),
                   onCancel: _cancelNewTitle,
+                  onPasteLink: () => unawaited(_pasteIntoNewTitle()),
                   notice: isNarrow ? notice : null,
                 ),
         ),
@@ -385,9 +472,16 @@ class _MainWindowState extends State<MainWindow> {
   Widget _shortcuts(Widget child) {
     SingleActivator control(LogicalKeyboardKey key) =>
         SingleActivator(key, control: true, includeRepeats: false);
+    VoidCallback withSelected(Future<void> Function(MediaItem item) action) =>
+        () {
+          final entry = _state.selected;
+          if (entry != null) unawaited(action(entry.item));
+        };
     return CallbackShortcuts(
       bindings: {
         control(LogicalKeyboardKey.keyN): _openNewTitle,
+        control(LogicalKeyboardKey.keyC): withSelected(_copyLink),
+        control(LogicalKeyboardKey.keyV): withSelected(_pasteLink),
         control(LogicalKeyboardKey.digit1): () => _showType(null),
         control(LogicalKeyboardKey.digit2): () => _showType(MediaType.movie),
         control(LogicalKeyboardKey.digit3): () => _showType(MediaType.series),
@@ -532,11 +626,11 @@ class _MainWindowState extends State<MainWindow> {
 }
 
 /// A notice has to stay short. The whole title is in the list.
-String _shorten(AppLocalizations texts, String title) {
+String _shorten(AppLocalizations texts, String text) {
   const length = 60;
-  final characters = title.characters;
+  final characters = text.characters;
   return characters.length <= length
-      ? title
+      ? text
       : texts.shortened(characters.take(length).toString().trim());
 }
 

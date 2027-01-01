@@ -10,6 +10,17 @@ void main() {
     expect(formatPosition(359999), '99:59:59');
   });
 
+  test('the host says where a link leads', () {
+    for (final (link, expected) in [
+      ('https://stream.example/watch?v=1#top', 'stream.example'),
+      ('HTTP://Ada:secret@Stream.Example:8080', 'stream.example'),
+      ('https://käse.example/', 'käse.example'),
+      ('https://%ff.example/', '%FF.example'),
+    ]) {
+      expect(linkHost(link), expected);
+    }
+  });
+
   test('the further away a day is, the less exact it gets', () {
     final texts = AppLocalizationsDe();
     final today = Day(2026, 12, 29);

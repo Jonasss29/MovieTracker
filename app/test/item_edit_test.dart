@@ -99,7 +99,9 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  group('a click on a value opens its field, and the Enter key saves', () {
+  group('a value can be changed:', () {
+    /// With the mouse, with nothing but the keyboard, and when it cannot be
+    /// saved at first. Afterwards, the value is called [then].
     void check(
       String what, {
       required String click,
@@ -110,32 +112,90 @@ void main() {
       required String says,
       required Object? Function(MediaItem item) read,
       required Object? after,
+      required String then,
       MediaStatus status = MediaStatus.watching,
       String title = _title,
-    }) => testWidgets(what, (tester) async {
-      final entries = library(
+      bool hasSeveralLines = false,
+    }) {
+      FakeLibrary entriesWithValue() => library(
         (item) => item.copyWith(
           status: status,
           releaseDate: () =>
               status == MediaStatus.watching ? null : ReleaseDate(2027, 3),
         ),
       );
-      final old = read(itemOf(entries));
-      await open(tester, entries);
+      Future<void> save(WidgetTester tester) => hasSeveralLines
+          ? press(tester, LogicalKeyboardKey.enter, control: true)
+          : submit(tester);
 
-      await tap(tester, value(click));
-      expect(hasFocus(tester, firstField ?? field), isTrue);
-      expect(textIn(tester, field), before);
-      await enter(tester, field, text);
-      await submit(tester);
+      testWidgets('$what, with the mouse', (tester) async {
+        final entries = entriesWithValue();
+        final old = read(itemOf(entries));
+        await open(tester, entries);
 
-      expect(read(itemOf(entries)), after);
-      expect(inSheet(find.byType(EntryField)), findsNothing);
-      expect(notice(says, title: title), findsOneWidget);
+        await tap(tester, value(click));
+        expect(hasFocus(tester, firstField ?? field), isTrue);
+        expect(textIn(tester, field), before);
+        await enter(tester, field, text);
+        await save(tester);
 
-      await press(tester, LogicalKeyboardKey.keyZ, control: true);
-      expect(read(itemOf(entries)), old);
-    });
+        expect(read(itemOf(entries)), after);
+        expect(inSheet(find.byType(EntryField)), findsNothing);
+        expect(value(then), findsOneWidget);
+        expect(notice(says, title: title), findsOneWidget);
+
+        await tap(tester, find.text(texts.undo));
+        expect(read(itemOf(entries)), old);
+        expect(value(click), findsOneWidget);
+      });
+
+      testWidgets('$what, with the keyboard', (tester) async {
+        final entries = entriesWithValue();
+        final old = read(itemOf(entries));
+        await open(tester, entries);
+
+        await tabTo(tester, click);
+        await press(tester, LogicalKeyboardKey.enter);
+        expect(hasFocus(tester, firstField ?? field), isTrue);
+        for (var i = 0; i < 2 && !hasFocus(tester, field); i++) {
+          await press(tester, LogicalKeyboardKey.tab);
+        }
+        expect(hasFocus(tester, field), isTrue);
+        tester.testTextInput.enterText(text);
+        await save(tester);
+
+        expect(read(itemOf(entries)), after);
+        // The user goes on from there.
+        expect(focusedName(tester), then);
+
+        await press(tester, LogicalKeyboardKey.keyZ, control: true);
+        expect(read(itemOf(entries)), old);
+        expect(focusedName(tester), click);
+      });
+
+      testWidgets('$what, when it cannot be saved at first', (tester) async {
+        final entries = entriesWithValue()
+          ..saveError = const StorageException(
+            StorageProblem.diskFull,
+            code: 13,
+          );
+        final old = read(itemOf(entries));
+        await open(tester, entries);
+
+        await tap(tester, value(click));
+        await enter(tester, field, text);
+        await save(tester);
+        expect(read(itemOf(entries)), old);
+        expect(value(click), findsOneWidget);
+        expect(find.text(texts.changeNotSaved(texts.diskFull)), findsOneWidget);
+
+        entries.saveError = null;
+        await tap(tester, find.text(texts.retry));
+        expect(read(itemOf(entries)), after);
+        expect(value(then), findsOneWidget);
+        expect(notice(says, title: title), findsOneWidget);
+      });
+    }
 
     check(
       'the title',
@@ -147,6 +207,7 @@ void main() {
       title: 'Night Ferry',
       read: (item) => item.title,
       after: 'Night Ferry',
+      then: 'Night Ferry',
     );
     check(
       'the year',
@@ -157,6 +218,7 @@ void main() {
       says: 'Jahr 2020',
       read: (item) => item.year,
       after: 2020,
+      then: 'Jahr, 2020',
     );
     check(
       'no year',
@@ -167,6 +229,7 @@ void main() {
       says: 'Jahr entfernt',
       read: (item) => item.year,
       after: null,
+      then: texts.addYear,
     );
     check(
       'the position',
@@ -178,6 +241,7 @@ void main() {
       says: 'Staffel 2, Folge 5 · 0:47:10',
       read: (item) => item.positionSeconds,
       after: 47 * 60 + 10,
+      then: 'Stand, Staffel 2, Folge 5 · 0:47:10',
     );
     check(
       'the link',
@@ -188,6 +252,7 @@ void main() {
       says: 'Link other.example',
       read: (item) => item.link,
       after: 'https://other.example/13',
+      then: 'Link, other.example',
     );
     check(
       'no link',
@@ -198,6 +263,7 @@ void main() {
       says: 'Link entfernt',
       read: (item) => item.link,
       after: null,
+      then: texts.withoutLink,
     );
     check(
       'the note',
@@ -208,6 +274,7 @@ void main() {
       says: 'Notiz gespeichert',
       read: (item) => item.note,
       after: 'alone',
+      then: 'Notiz, alone',
     );
     check(
       'the release date, and the year stays',
@@ -219,6 +286,7 @@ void main() {
       status: MediaStatus.awaitingEpisodes,
       read: (item) => (item.releaseDate, item.year),
       after: (ReleaseDate(2027, 3, 14), 2019),
+      then: 'Geht weiter, 14.03.2027',
     );
     check(
       'a release date that is over',
@@ -230,6 +298,7 @@ void main() {
       status: MediaStatus.watchlist,
       read: (item) => (item.releaseDate, item.releaseHintHidden),
       after: (ReleaseDate(2026, 12, 28), true),
+      then: 'Erschienen, 28.12.2026',
     );
     check(
       'the rating',
@@ -240,6 +309,7 @@ void main() {
       says: 'Note 9,0',
       read: (item) => item.ratingTenths,
       after: 90,
+      then: 'Note, 9,0',
     );
     check(
       'the last day',
@@ -250,6 +320,7 @@ void main() {
       says: 'Zuletzt gesehen 28.12.2026',
       read: (item) => item.lastWatchedOn,
       after: Day(2026, 12, 28),
+      then: 'Zuletzt, 28.12.2026, gestern',
     );
     check(
       'no last day',
@@ -260,6 +331,19 @@ void main() {
       says: 'Datum entfernt',
       read: (item) => item.lastWatchedOn,
       after: null,
+      then: 'Zuletzt, ${texts.addDay}',
+    );
+    check(
+      'everything else',
+      click: 'Sonstiges, first line',
+      field: texts.fieldDetails,
+      before: 'first line',
+      text: 'first line\nsecond line',
+      says: 'Sonstiges gespeichert',
+      read: (item) => item.details,
+      after: 'first line\nsecond line',
+      then: 'Sonstiges, first line\nsecond line',
+      hasSeveralLines: true,
     );
   });
 
@@ -423,24 +507,6 @@ void main() {
         expect(value(click), findsOneWidget);
         expect(refusal(reason), findsOneWidget);
       }
-    });
-
-    testWidgets('closes if nothing can be saved, and the user can try again', (
-      tester,
-    ) async {
-      final entries = library()
-        ..saveError = const StorageException(StorageProblem.diskFull, code: 13);
-      await open(tester, entries);
-      await tap(tester, value('Note, 8,5'));
-      await enter(tester, texts.columnRating, '7');
-      await submit(tester);
-      expect(value('Note, 8,5'), findsOneWidget);
-      expect(find.text(texts.changeNotSaved(texts.diskFull)), findsOneWidget);
-
-      entries.saveError = null;
-      await tap(tester, find.text(texts.retry));
-      expect(value('Note, 7,0'), findsOneWidget);
-      expect(notice('Note 7,0'), findsOneWidget);
     });
 
     testWidgets('has the keys for itself', (tester) async {
@@ -780,6 +846,127 @@ void main() {
     expect(value('Durchgang, 29.12.2026'), findsNothing);
   });
 
+  group('what needs only one press works as well:', () {
+    /// [hasChanged] is about what [press] does to the entry.
+    void check(
+      String what, {
+      required String name,
+      required bool Function(TaggedItem entry) hasChanged,
+      required String says,
+      MediaStatus status = MediaStatus.watching,
+      String? opens,
+      LogicalKeyboardKey? keyInMenu,
+    }) {
+      FakeLibrary entriesWithValue() => library(
+        (item) => item.copyWith(
+          status: status,
+          releaseDate: () =>
+              status == MediaStatus.watching ? null : ReleaseDate(2026, 12, 20),
+        ),
+      );
+      TaggedItem shown(WidgetTester tester) =>
+          tester.widget<ItemSheet>(sheet).entry!;
+
+      /// Presses it with the keyboard.
+      Future<void> use(WidgetTester tester) async {
+        if (opens != null) {
+          await tabTo(tester, opens);
+          await press(tester, LogicalKeyboardKey.enter);
+          // The buttons inside come before the field.
+          for (var i = 0; i < 9 && focusedName(tester) != name; i++) {
+            await tester.sendKeyDownEvent(LogicalKeyboardKey.shift);
+            await press(tester, LogicalKeyboardKey.tab);
+            await tester.sendKeyUpEvent(LogicalKeyboardKey.shift);
+          }
+          expect(focusedName(tester), name);
+        } else {
+          await tabTo(tester, name);
+        }
+        await press(tester, LogicalKeyboardKey.enter);
+        if (keyInMenu == null) return;
+        await press(tester, keyInMenu);
+        await press(tester, LogicalKeyboardKey.enter);
+      }
+
+      testWidgets('$what, with the keyboard', (tester) async {
+        await open(tester, entriesWithValue());
+        await use(tester);
+        expect(hasChanged(shown(tester)), isTrue);
+        expect(notice(says), findsOneWidget);
+
+        // The keys still work, even if the button is gone.
+        await press(tester, LogicalKeyboardKey.escape);
+        await press(tester, LogicalKeyboardKey.keyZ, control: true);
+        expect(hasChanged(shown(tester)), isFalse);
+        await press(tester, LogicalKeyboardKey.escape);
+        await press(tester, LogicalKeyboardKey.arrowRight);
+        expect(
+          isSelected(tester, named(RegExp('^${texts.statusWatching}, '))),
+          isTrue,
+        );
+      });
+
+      testWidgets('$what, when it cannot be saved at first', (tester) async {
+        final entries = entriesWithValue()..saveError = StateError('broken');
+        await open(tester, entries);
+        await use(tester);
+        expect(hasChanged(shown(tester)), isFalse);
+
+        entries.saveError = null;
+        await tap(tester, find.text(texts.retry));
+        expect(hasChanged(shown(tester)), isTrue);
+        expect(notice(says), findsOneWidget);
+      });
+    }
+
+    check(
+      'the star',
+      name: texts.favorite,
+      hasChanged: (entry) => entry.item.favorite,
+      says: 'als Favorit markiert',
+    );
+    check(
+      'the status',
+      name: 'Status, Schaue ich',
+      keyInMenu: LogicalKeyboardKey.arrowDown,
+      hasChanged: (entry) => entry.item.status == MediaStatus.watchlist,
+      says: texts.statusWatchlist,
+    );
+    check(
+      'the type',
+      name: 'Typ, Serie',
+      keyInMenu: LogicalKeyboardKey.arrowUp,
+      hasChanged: (entry) => entry.item.type == MediaType.movie,
+      says: 'jetzt als Film',
+    );
+    check(
+      'a new viewing',
+      name: texts.addViewing,
+      hasChanged: (entry) => entry.viewings.length == 2,
+      says: 'Durchgang vom 29.12.2026',
+    );
+    check(
+      'removing a viewing',
+      name: 'Durchgang entfernen, 02.01.2025',
+      hasChanged: (entry) => entry.viewings.isEmpty,
+      says: 'Durchgang entfernt',
+    );
+    check(
+      'removing a tag',
+      opens: 'Tags, Coast',
+      name: texts.removeTag('Coast'),
+      hasChanged: (entry) => entry.tags.isEmpty,
+      says: 'Tag „Coast“ entfernt',
+    );
+    check(
+      'hiding that it is out',
+      name: texts.hideRelease,
+      status: MediaStatus.awaitingEpisodes,
+      hasChanged: (entry) => entry.item.releaseHintHidden,
+      says: 'Hinweis ausgeblendet',
+    );
+  });
+
   group('the star', () {
     testWidgets('makes it a favorite', (tester) async {
       final entries = library();
@@ -845,6 +1032,38 @@ void main() {
       expect(value('Tags, ${texts.addValue}'), findsOneWidget);
     });
 
+    testWidgets('are added with the keyboard', (tester) async {
+      final entries = library();
+      await open(tester, entries);
+      await tabTo(tester, 'Tags, Coast');
+      await press(tester, LogicalKeyboardKey.enter);
+      tester.testTextInput.enterText('Winter');
+      await tester.pumpAndSettle();
+      await submit(tester);
+      expect(tagsOf(entries), ['Coast', 'Winter']);
+
+      // Without another name, the field closes.
+      await submit(tester);
+      expect(focusedName(tester), 'Tags, Coast, Winter');
+      await press(tester, LogicalKeyboardKey.keyZ, control: true);
+      expect(tagsOf(entries), ['Coast']);
+    });
+
+    testWidgets('can be added again if they could not be saved', (
+      tester,
+    ) async {
+      final entries = library()..saveError = StateError('broken');
+      await open(tester, entries);
+      await tap(tester, value('Tags, Coast'));
+      await enter(tester, texts.columnTags, 'Winter');
+      await submit(tester);
+      expect(tagsOf(entries), ['Coast']);
+
+      entries.saveError = null;
+      await tap(tester, find.text(texts.retry));
+      expect(tagsOf(entries), ['Coast', 'Winter']);
+    });
+
     testWidgets('say why a name does not work', (tester) async {
       final entries = library();
       await open(tester, entries);
@@ -885,6 +1104,34 @@ void main() {
 
       await press(tester, LogicalKeyboardKey.keyZ, control: true);
       expect(daysOf(entries), [before]);
+    });
+
+    testWidgets('get another day with the keyboard', (tester) async {
+      final entries = library();
+      await open(tester, entries);
+      await tabTo(tester, 'Durchgang, 02.01.2025');
+      await press(tester, LogicalKeyboardKey.enter);
+      tester.testTextInput.enterText('3.1.2025');
+      await submit(tester);
+      expect(daysOf(entries), [Day(2025, 1, 3)]);
+      expect(focusedName(tester), 'Durchgang, 03.01.2025');
+      await press(tester, LogicalKeyboardKey.keyZ, control: true);
+      expect(daysOf(entries), [before]);
+    });
+
+    testWidgets('can get their day again if it could not be saved', (
+      tester,
+    ) async {
+      final entries = library()..saveError = StateError('broken');
+      await open(tester, entries);
+      await tap(tester, value('Durchgang, 02.01.2025'));
+      await enter(tester, texts.columnWatchedOn, '3.1.2025');
+      await submit(tester);
+      expect(daysOf(entries), [before]);
+
+      entries.saveError = null;
+      await tap(tester, find.text(texts.retry));
+      expect(daysOf(entries), [Day(2025, 1, 3)]);
     });
 
     testWidgets('can have no day, but none in the future', (tester) async {

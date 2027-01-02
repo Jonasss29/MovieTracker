@@ -1,9 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
-import 'package:movietracker/formats.dart';
+import 'package:movietracker/input/date_input.dart';
+import 'package:movietracker/input/number_field.dart';
 import 'package:movietracker/l10n/generated/app_localizations.dart';
-import 'package:movietracker/new_title/date_words.dart';
 import 'package:movietracker/new_title/new_title_draft.dart';
 import 'package:movietracker_core/movietracker_core.dart';
 
@@ -22,8 +22,10 @@ class NewTitleForm extends ChangeNotifier {
       );
       focusOf(field).addListener(() => _checkAfterLeaving(field));
     }
-    _typedOn.addAll(draft.typedOn);
-    _dates.forEach(_keepDay);
+    for (final MapEntry(key: field, value: date) in _dates.entries) {
+      date.typedOn = draft.typedOn[field];
+      _keepDay(field, date);
+    }
     _dateUntouched();
   }
 
@@ -42,14 +44,17 @@ class NewTitleForm extends ChangeNotifier {
     ItemField.details,
   ];
 
-  static const _dates = [ItemField.releaseDate, ItemField.completedOn];
-
   final AppLocalizations _texts;
 
   /// The day on the clock of the library.
   final Day Function() today;
 
-  late final _words = dateWordsOf(_texts);
+  late final _release = ReleaseInput(_texts, today: today);
+  late final _completed = DayInput(ItemField.completedOn, _texts, today: today);
+  late final _dates = <ItemField, DateInput>{
+    ItemField.releaseDate: _release,
+    ItemField.completedOn: _completed,
+  };
   final _controllers = <ItemField, TextEditingController>{};
   final _focusNodes = {for (final field in _fields) field: FocusNode()};
   MediaType _type;
@@ -57,9 +62,6 @@ class NewTitleForm extends ChangeNotifier {
   bool _favorite;
   List<String> _tags;
 
-  /// On which day the dates were typed. They keep meaning the same when the
-  /// next day begins.
-  final _typedOn = <ItemField, Day>{};
   final _problems = <ItemField, InvalidReason>{};
 
   /// Whether it is being saved at the moment.
@@ -127,8 +129,10 @@ class NewTitleForm extends ChangeNotifier {
         if (_isTouched(field)) field: textOf(field),
     },
     typedOn: {
-      for (final MapEntry(key: field, value: day) in _typedOn.entries)
-        if (_isTouched(field) || _shownFields.contains(field)) field: day,
+      for (final MapEntry(key: field, value: date) in _dates.entries)
+        if (date.typedOn case final day?
+            when _isTouched(field) || _shownFields.contains(field))
+          field: day,
     },
   );
 
@@ -144,28 +148,18 @@ class NewTitleForm extends ChangeNotifier {
   void _dateUntouched() {
     const field = ItemField.completedOn;
     if (_shownFields.contains(field) && !_isTouched(field)) {
-      _typedOn[field] = today();
+      _completed.typedOn = today();
     }
   }
 
   /// Writes a date out that would mean another one by now.
-  void _keepDay(ItemField field) {
-    final typedOn = _typedOn[field];
-    if (typedOn == null || typedOn == today()) return;
-    final meant = _writtenOut(field);
-    _typedOn[field] = today();
-    if (meant != null && meant != _writtenOut(field)) {
+  void _keepDay(ItemField field, DateInput date) {
+    if (date.typedOn == null || date.typedOn == today()) return;
+    final meant = date.writtenOut(textOf(field));
+    date.typedOn = today();
+    if (meant != null && meant != date.writtenOut(textOf(field))) {
       controllerOf(field).text = meant;
     }
-  }
-
-  String? _writtenOut(ItemField field) {
-    if (field == ItemField.releaseDate) {
-      final date = releaseDate;
-      return date == null ? null : formatReleaseDate(_texts, date);
-    }
-    final day = completedOn;
-    return day == null ? null : formatDay(_texts, day);
   }
 
   set type(MediaType type) => _change(() {
@@ -211,7 +205,7 @@ class NewTitleForm extends ChangeNotifier {
   /// complete yet, so nothing is wrong with it for now.
   void textChanged(ItemField field) => _change(() {
     _problems.remove(field);
-    if (_dates.contains(field)) _typedOn[field] = today();
+    _dates[field]?.typedOn = today();
   });
 
   void setText(ItemField field, String text) {
@@ -254,66 +248,34 @@ class NewTitleForm extends ChangeNotifier {
   }
 
   /// Null if it is empty or cannot be understood.
-  int? get year => _tryRead(ItemField.year, parseYear);
-
-  /// The same, and also null if the year is not allowed.
-  ReleaseDate? get releaseDate {
-    final date = _tryRead(ItemField.releaseDate, _readRelease);
-    return date != null && isYear(date.year, today()) ? date : null;
-  }
-
-  /// The same. Can be in the future, which is not allowed either.
-  Day? get completedOn {
-    final day = _tryRead(ItemField.completedOn, _readDay);
-    return day != null && isYear(day.year, today()) ? day : null;
-  }
-
-  ReleaseDate? _readRelease(String text) => parseReleaseDate(
-    text,
-    today: _typedOn[ItemField.releaseDate] ?? today(),
-    words: _words,
-  );
-
-  Day? _readDay(String text) => parseDay(
-    ItemField.completedOn,
-    text,
-    today: _typedOn[ItemField.completedOn] ?? today(),
-    words: _words,
-  );
-
-  T? _tryRead<T>(ItemField field, T? Function(String text) parse) {
+  int? get year {
     try {
-      return parse(textOf(field));
+      return parseYear(textOf(ItemField.year));
     } on InvalidItemException {
       return null;
     }
   }
 
+  /// The same, and also null if the year is not allowed.
+  ReleaseDate? get releaseDate => _release.read(textOf(ItemField.releaseDate));
+
+  /// The same. Can be in the future, which is not allowed either.
+  Day? get completedOn => _completed.read(textOf(ItemField.completedOn));
+
+  /// What the app has understood in a [field] for a date, or examples of what
+  /// it understands.
+  String explain(ItemField field) => _dates[field]!.explain(textOf(field));
+
   /// Goes [by] steps further in a field with a number or a date, if it contains
   /// one (SPEC.md §2.5).
   void step(ItemField field, int by) {
-    final isEmpty = textOf(field).trim().isEmpty;
-    switch (field) {
-      case ItemField.season || ItemField.episode:
-        final number = int.tryParse(textOf(field)) ?? 0;
-        setText(field, '${(number + by).clamp(1, 9999)}');
-        // Another season begins with its first episode.
-        if (field == ItemField.season) setText(ItemField.episode, '1');
-      case ItemField.releaseDate:
-        final month = ReleaseDate(today().year, today().month);
-        final next = isEmpty
-            ? month.plus(by > 0 ? by : 0)
-            : releaseDate?.plus(by);
-        if (next != null) setText(field, formatReleaseDate(_texts, next));
-      case ItemField.completedOn:
-        final next = isEmpty ? today() : completedOn?.plus(by);
-        if (next == null) return;
-        // Also leads back from a day in the future.
-        final day = next.isAfter(today()) ? today() : next;
-        if (day != completedOn) setText(field, formatDay(_texts, day));
-      default:
-        throw ArgumentError('Nothing to count');
-    }
+    final text = textOf(field);
+    final date = _dates[field];
+    final next = date == null ? stepNumber(text, by) : date.step(text, by);
+    if (next == null) return;
+    setText(field, next);
+    // Another season begins with its first episode.
+    if (field == ItemField.season) setText(ItemField.episode, '1');
   }
 
   /// Reads all fields that are shown. Returns null if something is wrong, and
@@ -359,8 +321,8 @@ class NewTitleForm extends ChangeNotifier {
       note: textOf(ItemField.note),
       details: textOf(ItemField.details),
       link: textOf(ItemField.link),
-      releaseDate: value(ItemField.releaseDate, _readRelease),
-      completedOn: value(ItemField.completedOn, _readDay),
+      releaseDate: value(ItemField.releaseDate, _release.parse),
+      completedOn: value(ItemField.completedOn, _completed.parse),
       // One that has not been added yet must not get lost silently.
       tags: [..._tags, if (tag.trim().isNotEmpty) tag],
     );
@@ -409,7 +371,9 @@ class NewTitleForm extends ChangeNotifier {
       for (final field in _fields) {
         controllerOf(field).text = _textAtFirst(field);
       }
-      _typedOn.clear();
+      for (final date in _dates.values) {
+        date.typedOn = null;
+      }
       _dateUntouched();
       _problems.clear();
       _favorite = false;

@@ -13,6 +13,7 @@ class Pressable extends StatefulWidget {
     this.tooltip,
     this.isSelected,
     this.isOn,
+    this.isHeader = false,
     this.radius = _fullyRound,
     this.ringDistance = 3,
     this.shrinks = true,
@@ -35,6 +36,9 @@ class Pressable extends StatefulWidget {
 
   /// Null if it cannot be switched on and off.
   final bool? isOn;
+
+  /// Whether it also is the heading of what follows.
+  final bool isHeader;
 
   /// Corners of the line around it that shows the keyboard focus.
   final double radius;
@@ -71,6 +75,7 @@ class _PressableState extends State<Pressable> {
       container: true,
       excludeSemantics: true,
       button: true,
+      header: widget.isHeader ? true : null,
       label: widget.label,
       selected: widget.isSelected,
       toggled: widget.isOn,

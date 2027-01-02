@@ -225,11 +225,7 @@ class NewTitleFields extends StatelessWidget {
           name: texts.columnStatus,
           label: statusText(texts, form.status),
           selected: form.status,
-          choices: () => [
-            for (final MediaTab(:status) in MediaTab.values)
-              if (status != null && status.isAllowedFor(form.type))
-                (value: status, label: statusText(texts, status), detail: null),
-          ],
+          choices: () => statusChoices(texts, form.type),
           onSelected: (status) => form.status = status,
           // As high as the switch next to it.
           height: isNarrow ? 44 : 34,

@@ -393,6 +393,72 @@ void main() {
       expect(sheet, findsNothing);
     });
 
+    testWidgets('keeps an entry that leaves the tab', (tester) async {
+      final entries = splitLibrary();
+      await startApp(tester, entries);
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      void leave() => entries.change(
+        'Night Ferry',
+        (item) => item.copyWith(status: MediaStatus.paused),
+      );
+
+      leave();
+      await tester.pumpAndSettle();
+      expect(openTitle(tester), 'Night Ferry');
+      expect(selectedTitle(tester), isNull);
+
+      // The arrow keys go on from where it was.
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      expect(selectedTitle(tester), 'Salt Border');
+
+      await tap(tester, tabNamed(texts.statusPaused, 1));
+      expect(openTitle(tester), 'Night Ferry');
+      entries.change(
+        'Night Ferry',
+        (item) => item.copyWith(status: MediaStatus.watching),
+      );
+      await tester.pumpAndSettle();
+      expect(openTitle(tester), 'Night Ferry');
+      await tap(tester, tabNamed(texts.statusWatching, 3));
+      await press(tester, LogicalKeyboardKey.home);
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      leave();
+      await tester.pumpAndSettle();
+      await press(tester, LogicalKeyboardKey.arrowUp);
+      expect(selectedTitle(tester), 'Fog Island');
+    });
+
+    testWidgets('goes to the next entry when the one that has left closes', (
+      tester,
+    ) async {
+      for (final close in [
+        () => tap(tester, named(texts.unsplitWindow)),
+        () async {
+          // Too narrow to be split.
+          tester.view.physicalSize = mediumWindow;
+          await tester.pumpAndSettle();
+        },
+        () async {
+          await press(tester, LogicalKeyboardKey.arrowRight);
+          await press(tester, LogicalKeyboardKey.arrowLeft);
+        },
+      ]) {
+        await tester.pumpWidget(const SizedBox());
+        final entries = splitLibrary();
+        await startApp(tester, entries);
+        await press(tester, LogicalKeyboardKey.arrowDown);
+        entries.change(
+          'Night Ferry',
+          (item) => item.copyWith(status: MediaStatus.paused),
+        );
+        await tester.pumpAndSettle();
+        expect(openTitle(tester), 'Night Ferry');
+
+        await close();
+        expect(selectedTitle(tester), 'Salt Border');
+      }
+    });
+
     testWidgets('has the Tab key end in the entry', (tester) async {
       await startApp(
         tester,

@@ -36,8 +36,10 @@ class MainWindowState extends ChangeNotifier {
   final _counts = <MediaTab, int>{};
 
   bool _isOpen = false;
+  bool _isBeside = false;
 
-  /// What was selected before [open] has selected an entry outside the list.
+  /// What to select instead of an entry outside the list as soon as that one
+  /// is closed.
   String? _selectedBefore;
 
   /// An entry that has just been created, until the list has it.
@@ -91,6 +93,18 @@ class MainWindowState extends ChangeNotifier {
   /// Whether the user has opened the selected entry. It also is to be seen
   /// without that if it has its place next to the list.
   bool get isOpen => _isOpen && selected != null;
+
+  /// Whether the selected entry has its place next to the list. There it stays
+  /// even if it leaves the tab, so that the user can go on with it
+  /// (SPEC.md §3.3).
+  ///
+  /// Follows from the size of the window, so it changes while that one is being
+  /// built and tells nobody.
+  set isBeside(bool value) {
+    if (value == _isBeside) return;
+    _isBeside = value;
+    if (!value && !_isOpen) _closeEntry();
+  }
 
   /// Less than 0 if the current tab does not show the selected entry.
   int get selectedIndex =>
@@ -165,7 +179,16 @@ class MainWindowState extends ChangeNotifier {
   /// way there.
   void moveSelection(int by) {
     if (_visible.isEmpty) return;
-    final index = (selectedIndex + by).clamp(0, _visible.length - 1);
+    var index = selectedIndex;
+    if (index < 0) {
+      // Goes on from where the entry would be. What is there now is the next
+      // one.
+      final place = _order
+          .arrange([..._visible, ?selected])
+          .indexWhere((entry) => entry.item.id == selectedId);
+      index = by > 0 ? place - 1 : place;
+    }
+    index = (index + by).clamp(0, _visible.length - 1);
     select(_visible[index].item.id);
   }
 
@@ -245,18 +268,23 @@ class MainWindowState extends ChangeNotifier {
   ]);
 
   /// If the selected entry has left the tab, the next one takes its place. An
-  /// open one stays as long as it exists.
+  /// open one stays as long as it exists, as does the one next to the list.
   void _keepSelection(List<TaggedItem> before) {
-    if (selectedIndex >= 0 || isOpen) return;
-    _isOpen = false;
+    if (selectedIndex >= 0) return;
     final ids = [for (final entry in before) entry.item.id];
     final place = ids.indexOf(selectedId ?? '');
     final remaining = {for (final entry in _visible) entry.item.id};
-    _view.selectedId = [
+    final next = [
       if (place >= 0) ...ids.skip(place),
       if (place >= 0) ...ids.take(place).toList().reversed,
       ...remaining,
     ].where(remaining.contains).firstOrNull;
+    if (selected != null && (_isOpen || _isBeside)) {
+      if (place >= 0) _selectedBefore = next;
+      return;
+    }
+    _isOpen = false;
+    _view.selectedId = next;
   }
 }
 

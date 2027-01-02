@@ -481,6 +481,7 @@ class _MainWindowState extends State<MainWindow> {
         : SheetPlace.above;
     if (place != _place) {
       _place = place;
+      _state.isBeside = place == SheetPlace.beside;
       _questionFor = null;
       _keepFocus();
     }

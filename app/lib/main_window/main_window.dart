@@ -94,13 +94,17 @@ class _MainWindowState extends State<MainWindow> {
     _actions.texts = AppLocalizations.of(context);
     if (_hasStarted) return;
     _hasStarted = true;
-    widget.drafts.current = () => _newTitle?.draft;
+    widget.drafts
+      ..current = (() => _newTitle?.draft)
+      ..leaveField = _editor.leave;
     if (widget.draft case final draft?) _newTitle = _formWith(draft);
   }
 
   @override
   void dispose() {
-    widget.drafts.current = null;
+    widget.drafts
+      ..current = null
+      ..leaveField = null;
     _editor.dispose();
     _notices.dispose();
     _state.dispose();

@@ -489,6 +489,19 @@ void main() {
       expect(hasFocus(tester, texts.columnRating), isTrue);
     });
 
+    testWidgets('is saved when the app closes, if it can be', (tester) async {
+      for (final (text, after) in [('7', 70), ('11', 85)]) {
+        await tester.pumpWidget(const SizedBox());
+        final entries = library();
+        await open(tester, entries);
+        await tap(tester, value('Note, 8,5'));
+        await enter(tester, texts.columnRating, text);
+        await tester.binding.handleRequestAppExit();
+        expect(entries.isClosed, isTrue);
+        expect(itemOf(entries).ratingTenths, after);
+      }
+    });
+
     testWidgets('is saved when its entry disappears', (tester) async {
       for (final (size, leave) in [
         // Another tab closes the entry.

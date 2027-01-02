@@ -73,8 +73,8 @@ class NewTitleDraft {
   });
 }
 
-/// Keeps a [NewTitleDraft] in the database while the app is closed
-/// (SPEC.md §5).
+/// Keeps what the user is typing when the app is closed (SPEC.md §12.1): a
+/// [NewTitleDraft] in the database, and an open field of an entry by saving it.
 class DraftKeeper {
   DraftKeeper(this._library);
 
@@ -82,6 +82,9 @@ class DraftKeeper {
 
   /// Tells what is in the open window. Null if it is closed.
   NewTitleDraft? Function()? current;
+
+  /// Saves the open field of an entry, if there is one. Null without a window.
+  Future<void> Function()? leaveField;
 
   /// What is in the database, or will be as soon as it is written.
   String? _saved;
@@ -91,8 +94,17 @@ class DraftKeeper {
     _saved = await _library.setting(Setting.newTitle),
   );
 
-  /// To be called before the library is closed, and before that as soon as the
-  /// system could end the app without asking.
+  /// To be called before the library is closed.
+  Future<void> close() async {
+    try {
+      await leaveField?.call();
+    } finally {
+      await save();
+    }
+  }
+
+  /// Only the draft. To be called as soon as the system could end the app
+  /// without asking.
   Future<void> save() {
     final draft = current?.call();
     return _write(draft != null && draft.isFilled ? draft.encode() : null);

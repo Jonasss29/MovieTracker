@@ -23,10 +23,13 @@ class NoticeBoard extends ChangeNotifier {
 
   Notice? _current;
   Timer? _timer;
+  bool _isDisposed = false;
 
   Notice? get current => _current;
 
+  /// Does nothing if the window is gone by now.
   void show(Notice notice) {
+    if (_isDisposed) return;
     _current = notice;
     hold(isHeld: false);
     notifyListeners();
@@ -49,6 +52,7 @@ class NoticeBoard extends ChangeNotifier {
 
   @override
   void dispose() {
+    _isDisposed = true;
     _timer?.cancel();
     super.dispose();
   }

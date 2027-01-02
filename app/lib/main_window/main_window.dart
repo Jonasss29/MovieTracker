@@ -7,13 +7,12 @@ import 'package:flutter/services.dart';
 import 'package:movietracker/design/glyph.dart';
 import 'package:movietracker/design/scaling.dart';
 import 'package:movietracker/design/sky.dart';
-import 'package:movietracker/desktop/browser.dart';
-import 'package:movietracker/desktop/clipboard.dart';
 import 'package:movietracker/formats.dart';
 import 'package:movietracker/item_sheet/item_sheet.dart';
 import 'package:movietracker/l10n/generated/app_localizations.dart';
 import 'package:movietracker/main_window/empty_view.dart';
 import 'package:movietracker/main_window/header.dart';
+import 'package:movietracker/main_window/item_actions.dart';
 import 'package:movietracker/main_window/item_list.dart';
 import 'package:movietracker/main_window/list_filters.dart';
 import 'package:movietracker/main_window/main_window_state.dart';
@@ -69,10 +68,10 @@ class _MainWindowState extends State<MainWindow> {
   SheetPlace _place = SheetPlace.above;
 
   final _notices = NoticeBoard();
+  late final _actions = ItemActions(widget.library, _notices);
 
   /// Null while the window for a new title is closed.
   NewTitleForm? _newTitle;
-  bool _isUndoing = false;
 
   /// The entry whose link waits until the user knows about the browser.
   String? _questionFor;
@@ -85,6 +84,7 @@ class _MainWindowState extends State<MainWindow> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _actions.texts = AppLocalizations.of(context);
     if (_hasStarted) return;
     _hasStarted = true;
     widget.drafts.current = () => _newTitle?.draft;
@@ -191,7 +191,7 @@ class _MainWindowState extends State<MainWindow> {
       await isSaved;
     } on Object catch (error) {
       if (!mounted) return;
-      _showProblem(
+      _actions.showProblem(
         texts.settingNotSaved(errorText(texts, error)),
         retry: () => _splitWindow(size, isOn: widget.split.isOnIn(size)),
       );
@@ -324,7 +324,7 @@ class _MainWindowState extends State<MainWindow> {
       return;
     } on Object catch (error) {
       if (!mounted) return;
-      return _showProblem(
+      return _actions.showProblem(
         texts.titleNotSaved(errorText(texts, error)),
         retry: () => _saveNewTitle(thenNext: thenNext),
       );
@@ -344,60 +344,20 @@ class _MainWindowState extends State<MainWindow> {
           shorten(texts, item.title.trim()),
           statusText(texts, item.status),
         ),
-        action: _undoAction(texts),
+        action: _actions.undoAction,
       ),
     );
     if (await _state.selectCreated(id) && mounted) _reveal();
   }
 
-  Future<void> _copyLink(MediaItem item) async {
+  Future<void> _copyLink(MediaItem item) {
     _endQuestion();
-    final texts = AppLocalizations.of(context);
-    final link = item.link;
-    if (link == null) return _notices.show(Notice(texts.noLink));
-    final isCopied = await copyProtected(link);
-    if (!mounted) return;
-    if (!isCopied) {
-      return _showProblem(texts.linkNotCopied, retry: () => _copyLink(item));
-    }
-    _notices.show(Notice(texts.linkCopied(shorten(texts, item.title))));
+    return _actions.copyLink(item);
   }
 
-  Future<void> _pasteLink(MediaItem item) async {
+  Future<void> _pasteLink(MediaItem item) {
     _endQuestion();
-    final link = await _readLink();
-    if (link != null) await _saveLink(item, link);
-  }
-
-  Future<void> _saveLink(MediaItem item, String link) async {
-    final texts = AppLocalizations.of(context);
-    final title = shorten(texts, item.title);
-    final bool hasChanged;
-    try {
-      hasChanged = await widget.library.updateItem(
-        item.id,
-        ItemEdit(link: () => link),
-      );
-    } on InvalidItemException {
-      // Anything else has been checked before.
-      if (mounted) _notices.show(Notice(texts.linkTooLong));
-      return;
-    } on Object catch (error) {
-      if (!mounted) return;
-      return _showProblem(
-        texts.linkNotSaved(errorText(texts, error)),
-        retry: () => _saveLink(item, link),
-      );
-    }
-    if (!mounted) return;
-    _notices.show(
-      hasChanged
-          ? Notice(
-              texts.linkSaved(title, shorten(texts, linkHost(link))),
-              action: _undoAction(texts),
-            )
-          : Notice(texts.linkAlreadySaved(title)),
-    );
+    return _actions.pasteLink(item);
   }
 
   Future<void> _openLink(MediaItem item) async {
@@ -408,7 +368,7 @@ class _MainWindowState extends State<MainWindow> {
       // Explaining it once more does no harm.
     }
     if (!mounted) return;
-    if (_isBrowserExplained) return _openInBrowser(item);
+    if (_isBrowserExplained) return _actions.openLink(item);
     if (_state.selected?.item.id != item.id) return;
     setState(() => _questionFor = item.id);
   }
@@ -416,7 +376,7 @@ class _MainWindowState extends State<MainWindow> {
   Future<void> _confirmOpening(MediaItem item) async {
     _endQuestion();
     _isBrowserExplained = true;
-    unawaited(_openInBrowser(item));
+    unawaited(_actions.openLink(item));
     try {
       await widget.library.saveSetting(Setting.browserExplained, 'true');
     } on Object {
@@ -430,87 +390,16 @@ class _MainWindowState extends State<MainWindow> {
     _keepFocus();
   }
 
-  Future<void> _openInBrowser(MediaItem item) async {
-    final texts = AppLocalizations.of(context);
-    final link = item.link;
-    if (link == null) return;
-    _notices.clear();
-    if (await openInBrowser(link) || !mounted) return;
-    _notices.show(
-      Notice(
-        texts.linkNotOpened,
-        isProblem: true,
-        action: (
-          label: texts.copyLinkInstead,
-          keys: null,
-          onPressed: () => unawaited(_copyLink(item)),
-        ),
-      ),
-    );
-  }
-
   /// For the link of a new title.
   Future<void> _pasteIntoNewTitle() async {
     final form = _newTitle;
-    final link = await _readLink();
-    if (link == null || form == null || form != _newTitle) return;
+    final link = await _actions.readLink();
+    if (!mounted || link == null || form == null || form != _newTitle) return;
     _notices.clear();
     form
       ..setText(ItemField.link, link)
       ..goTo(ItemField.link);
   }
-
-  /// The link in the clipboard. If there is none, the user gets to know and the
-  /// result is null.
-  Future<String?> _readLink() async {
-    final texts = AppLocalizations.of(context);
-    String? link;
-    var problem = texts.noLinkInClipboard;
-    try {
-      link = (await readClipboard())?.trim();
-    } on PlatformException {
-      problem = texts.clipboardNotRead;
-    }
-    if (!mounted) return null;
-    if (link != null && isLink(link)) return link;
-    _notices.show(Notice(problem));
-    return null;
-  }
-
-  Future<void> _undo() async {
-    if (_isUndoing) return;
-    _isUndoing = true;
-    final texts = AppLocalizations.of(context);
-    try {
-      final hasUndone = await widget.library.undo();
-      if (!mounted) return;
-      _notices.show(Notice(hasUndone ? texts.undone : texts.nothingToUndo));
-    } on Object catch (error) {
-      if (!mounted) return;
-      _showProblem(texts.notUndone(errorText(texts, error)), retry: _undo);
-    } finally {
-      _isUndoing = false;
-    }
-  }
-
-  NoticeAction _undoAction(AppLocalizations texts) => (
-    label: texts.undo,
-    keys: texts.undoKeys,
-    onPressed: () => unawaited(_undo()),
-  );
-
-  void _showProblem(String text, {required Future<void> Function() retry}) =>
-      _notices.show(
-        Notice(
-          text,
-          isProblem: true,
-          action: (
-            label: AppLocalizations.of(context).retry,
-            keys: null,
-            onPressed: () => unawaited(retry()),
-          ),
-        ),
-      );
 
   /// The keys that work everywhere in the window.
   KeyEventResult _onKey(FocusNode _, KeyEvent event) {
@@ -524,7 +413,7 @@ class _MainWindowState extends State<MainWindow> {
     if (isPressed(LogicalKeyboardKey.keyZ, control: true)) {
       // There it takes back what has been typed.
       if (_isTyping) return KeyEventResult.ignored;
-      unawaited(_undo());
+      unawaited(_actions.undo());
     } else if (_newTitle == null) {
       if (isPressed(LogicalKeyboardKey.escape)) {
         if (!_leaveSheet()) return KeyEventResult.ignored;

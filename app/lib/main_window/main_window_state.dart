@@ -87,8 +87,31 @@ class MainWindowState extends ChangeNotifier {
 
   /// The same as a whole. While it is open, it may be missing in the current
   /// tab.
-  TaggedItem? get selected =>
-      entries.where((entry) => entry.item.id == selectedId).firstOrNull;
+  TaggedItem? get selected => switch (selectedId) {
+    null => null,
+    final id => entryWith(id),
+  };
+
+  /// Null if there is none with this [id].
+  TaggedItem? entryWith(String id) =>
+      entries.where((entry) => entry.item.id == id).firstOrNull;
+
+  /// Completes as soon as there is another version of the entry [before], which
+  /// has just been changed.
+  Future<void> changeOf(TaggedItem before) {
+    bool isThere() =>
+        _error != null || !identical(entryWith(before.item.id), before);
+    if (isThere()) return Future.value();
+    final hasChanged = Completer<void>();
+    void check() {
+      if (!isThere()) return;
+      removeListener(check);
+      hasChanged.complete();
+    }
+
+    addListener(check);
+    return hasChanged.future;
+  }
 
   /// Whether the user has opened the selected entry. It also is to be seen
   /// without that if it has its place next to the list.

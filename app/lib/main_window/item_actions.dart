@@ -4,7 +4,9 @@ import 'package:flutter/services.dart';
 import 'package:movietracker/desktop/browser.dart';
 import 'package:movietracker/desktop/clipboard.dart';
 import 'package:movietracker/formats.dart';
+import 'package:movietracker/input/problem_text.dart';
 import 'package:movietracker/l10n/generated/app_localizations.dart';
+import 'package:movietracker/main_window/main_window_state.dart';
 import 'package:movietracker/notice/notice.dart';
 import 'package:movietracker/storage_problem_text.dart';
 import 'package:movietracker_core/movietracker_core.dart';
@@ -12,9 +14,10 @@ import 'package:movietracker_core/movietracker_core.dart';
 /// What the user can do with an entry, wherever they do it. Says at the bottom
 /// of the window what has happened (SPEC.md §7).
 class ItemActions {
-  ItemActions(this._library, this._notices);
+  ItemActions(this._library, this._state, this._notices);
 
   final MediaLibrary _library;
+  final MainWindowState _state;
   final NoticeBoard _notices;
 
   /// To be set before anything else is used.
@@ -53,6 +56,178 @@ class ItemActions {
           ),
         ),
       );
+
+  void clearNotice() => _notices.clear();
+
+  /// Runs [command], which changes something about [entry], and says what is
+  /// different now. Only completes when the list has the new values.
+  ///
+  /// Returns what is wrong with a new value. If it could not be saved for
+  /// another reason, the user can try again.
+  Future<List<InvalidField>> _change(
+    TaggedItem entry,
+    Future<bool> Function() command, {
+    required String Function(MediaItem item) says,
+  }) async {
+    final id = entry.item.id;
+    final before = _state.entryWith(id) ?? entry;
+    try {
+      if (!await command()) return const [];
+    } on InvalidItemException catch (error) {
+      return error.fields;
+    } on Object catch (error) {
+      showProblem(
+        texts.changeNotSaved(errorText(texts, error)),
+        retry: () => _changeNow(entry, command, says: says),
+      );
+      return const [];
+    }
+    await _state.changeOf(before);
+    final item = (_state.entryWith(id) ?? entry).item;
+    _notices.show(
+      Notice(
+        texts.itemChanged(shorten(texts, item.title), says(item)),
+        action: undoAction,
+      ),
+    );
+    return const [];
+  }
+
+  /// The same where there is no field to say what is wrong.
+  Future<void> _changeNow(
+    TaggedItem entry,
+    Future<bool> Function() command, {
+    required String Function(MediaItem item) says,
+  }) async {
+    final problems = await _change(entry, command, says: says);
+    if (problems.isNotEmpty) sayNotChanged(entry.item, problems.first);
+  }
+
+  /// [entered] is what the user has typed.
+  void sayNotChanged(
+    MediaItem item,
+    InvalidField problem, {
+    String entered = '',
+  }) => _notices.show(
+    Notice(
+      texts.itemNotChanged(
+        shorten(texts, item.title),
+        problemText(
+          texts,
+          problem,
+          entered: entered,
+          status: item.status,
+          today: _library.today,
+        ),
+      ),
+    ),
+  );
+
+  /// Returns what is wrong with the new values.
+  Future<List<InvalidField>> edit(
+    TaggedItem entry,
+    ItemEdit edit, {
+    required String Function(MediaItem item) says,
+  }) => _change(
+    entry,
+    () => _library.updateItem(entry.item.id, edit),
+    says: says,
+  );
+
+  Future<void> setStatus(TaggedItem entry, MediaStatus status) => _changeNow(
+    entry,
+    () async => await _library.setStatus(entry.item.id, status) != null,
+    says: (item) => statusText(texts, item.status),
+  );
+
+  Future<void> setType(TaggedItem entry, MediaType type) => _changeNow(
+    entry,
+    () => _library.updateItem(entry.item.id, ItemEdit(type: type)),
+    says: (item) => texts.typeNow(typeText(texts, item.type)),
+  );
+
+  Future<void> toggleFavorite(TaggedItem entry) {
+    final favorite = !entry.item.favorite;
+    return _changeNow(
+      entry,
+      () => _library.updateItem(entry.item.id, ItemEdit(favorite: favorite)),
+      says: (_) => favorite ? texts.nowFavorite : texts.noFavorite,
+    );
+  }
+
+  /// Removes the hint that something has been released.
+  Future<void> hideRelease(TaggedItem entry) => _changeNow(
+    entry,
+    () => _library.updateItem(
+      entry.item.id,
+      const ItemEdit(releaseHintHidden: true),
+    ),
+    says: (_) => texts.releaseHidden,
+  );
+
+  /// Returns what is wrong with the [name].
+  Future<List<InvalidField>> addTag(TaggedItem entry, String name) async {
+    final String cleaned;
+    try {
+      cleaned = toTagName(name);
+    } on InvalidItemException catch (error) {
+      return error.fields;
+    }
+    return _change(
+      entry,
+      () => _library.addTag(entry.item.id, cleaned),
+      says: (_) => texts.tagAdded(cleaned),
+    );
+  }
+
+  Future<void> removeTag(TaggedItem entry, Tag tag) => _changeNow(
+    entry,
+    () => _library.removeTag(entry.item.id, tag.id),
+    says: (_) => texts.tagRemoved(tag.name),
+  );
+
+  /// Returns the new viewing, which is from today. Null if it could not be
+  /// saved.
+  Future<Viewing?> addViewing(TaggedItem entry) async {
+    String? id;
+    await _changeNow(entry, () async {
+      id = await _library.addViewing(entry.item.id);
+      return true;
+    }, says: (_) => _viewingText(_library.today));
+    return _state
+        .entryWith(entry.item.id)
+        ?.viewings
+        .where((viewing) => viewing.id == id)
+        .firstOrNull;
+  }
+
+  /// Returns what is wrong with the day.
+  ///
+  /// With [joinPrevious], it is taken back together with the change before.
+  Future<List<InvalidField>> changeViewing(
+    TaggedItem entry,
+    Viewing viewing,
+    Day? completedOn, {
+    bool joinPrevious = false,
+  }) => _change(
+    entry,
+    () => _library.updateViewing(
+      viewing.id,
+      completedOn,
+      joinPrevious: joinPrevious,
+    ),
+    says: (_) => _viewingText(completedOn),
+  );
+
+  Future<void> removeViewing(TaggedItem entry, Viewing viewing) =>
+      _changeNow(entry, () async {
+        await _library.removeViewing(viewing.id);
+        return true;
+      }, says: (_) => texts.viewingRemoved);
+
+  String _viewingText(Day? day) => day == null
+      ? texts.viewingWithoutDay
+      : texts.viewingOn(formatDay(texts, day));
 
   Future<void> copyLink(MediaItem item) async {
     final link = item.link;

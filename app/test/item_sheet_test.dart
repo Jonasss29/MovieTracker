@@ -46,6 +46,14 @@ void main() {
   bool hasFocus(WidgetTester tester) =>
       tester.widget<ItemSheet>(sheet).focus.hasFocus;
 
+  bool isOn(WidgetTester tester, String name) =>
+      tester
+          .getSemantics(inSheet(named(name)))
+          .flagsCollection
+          .isToggled
+          .toBoolOrNull() ??
+      false;
+
   FakeLibrary library() => FakeLibrary(_titles.reversed);
   FakeLibrary splitLibrary() => library()..settings.remove(Setting.splitWide);
 
@@ -473,25 +481,29 @@ void main() {
       expect(list.hasFocus, isTrue);
 
       final order = <String>[];
-      for (var i = 0; i < 4; i++) {
+      for (var i = 0; i < 17; i++) {
         await press(tester, LogicalKeyboardKey.tab);
         expect(hasFocus(tester), isTrue);
-        order.add(
-          tester
-              .getSemantics(
-                find.byElementPredicate(
-                  (element) =>
-                      element == FocusManager.instance.primaryFocus!.context,
-                ),
-              )
-              .label,
-        );
+        order.add(focusedName(tester));
       }
       expect(order, [
+        texts.addYear,
+        texts.favorite,
         texts.unsplitWindow,
+        'Fog Island',
+        'Stand, Keine Position',
+        'Link, films.example',
         texts.copyLink,
         texts.paste,
         texts.openLink,
+        'Notiz, Hinzufügen',
+        'Status, Schaue ich',
+        'Note, Hinzufügen',
+        'Tags, Hinzufügen',
+        'Zuletzt, Datum eintragen',
+        texts.addViewing,
+        'Typ, Film',
+        'Sonstiges, Hinzufügen',
       ]);
     });
   });
@@ -548,9 +560,7 @@ void main() {
     testDesktop('works with the keyboard', (tester, system) async {
       await start(tester);
       await press(tester, LogicalKeyboardKey.enter);
-      for (var i = 0; i < 4; i++) {
-        await press(tester, LogicalKeyboardKey.tab);
-      }
+      await tabTo(tester, texts.openLink);
       // Whoever holds the key has not read the question yet.
       await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
@@ -678,7 +688,6 @@ void main() {
           details: 'first line\nsecond line',
           link: _link,
           lastWatchedOn: Day(2026, 12, 27),
-          releaseDate: ReleaseDate(2027, 3, 14),
           statusChangedAt: DateTime(2026, 12, 20, 12),
           tags: ['Coast', 'Mystery'],
           watchedOn: [null, Day(2025, 1, 2)],
@@ -691,7 +700,6 @@ void main() {
         'Staffel 2, Folge 5 · 0:23:41',
         'films.example',
         'with Alex',
-        '14.03.2027',
         '8,5',
         'Coast',
         'Mystery',
@@ -703,7 +711,7 @@ void main() {
       ]) {
         expect(inSheet(text), findsOneWidget, reason: text);
       }
-      expect(named(texts.favorite), findsOneWidget);
+      expect(isOn(tester, texts.favorite), isTrue);
       // The newest one comes first.
       expect(
         tester.getTopLeft(inSheet('02.01.2025')).dx,
@@ -711,20 +719,55 @@ void main() {
       );
     });
 
-    testWidgets('leaves out what is not known', (tester) async {
-      await open(tester, FakeLibrary(['Salt Border']));
+    testWidgets('has room for the names of all values', (tester) async {
+      await open(
+        tester,
+        FakeLibrary()
+          ..add('Salt Border', releaseDate: ReleaseDate(2026, 12, 20))
+          ..change(
+            'Salt Border',
+            (item) => item.copyWith(status: MediaStatus.awaitingEpisodes),
+          ),
+      );
+      double heightOf(String name) => tester.getSize(inSheet(name)).height;
       for (final name in [
-        texts.fieldNote,
-        texts.fieldReleased,
-        texts.columnRating,
-        texts.columnTags,
+        texts.releasedOn,
         texts.lastWatched,
         texts.viewings,
         texts.fieldDetails,
       ]) {
-        expect(inSheet(name), findsNothing, reason: name);
+        expect(heightOf(name), heightOf(texts.fieldNote), reason: name);
       }
-      expect(inSheet(texts.withoutLink), findsOneWidget);
+    });
+
+    testWidgets('lets the user fill in what is not known', (tester) async {
+      for (final (status, hasDate, isWatchedSomeDay) in [
+        (MediaStatus.watching, false, true),
+        // Nobody has watched it yet.
+        (MediaStatus.watchlist, true, false),
+        (MediaStatus.awaitingEpisodes, true, true),
+        // The viewings say it.
+        (MediaStatus.watched, false, false),
+      ]) {
+        await tester.pumpWidget(const SizedBox());
+        await open(
+          tester,
+          FakeLibrary()
+            ..add('Salt Border', type: MediaType.series, status: status),
+        );
+        Matcher isThere(bool value) => value ? findsOneWidget : findsNothing;
+        for (final (text, matcher) in [
+          (texts.addYear, findsOneWidget),
+          (texts.withoutLink, findsOneWidget),
+          // Note, rating, tags and everything else.
+          (texts.addValue, findsNWidgets(4)),
+          (texts.addViewing, findsOneWidget),
+          (texts.addReleaseDate, isThere(hasDate)),
+          (texts.addDay, isThere(isWatchedSomeDay)),
+        ]) {
+          expect(inSheet(text), matcher, reason: '$text, $status');
+        }
+      }
     });
 
     for (final (name, status, season, episode, position, type, text) in [
@@ -895,7 +938,7 @@ void main() {
         final buttons = inSheet(find.byType(GestureDetector))
             .evaluate()
             .where((it) => (it.widget as GestureDetector).onTap != null);
-        expect(buttons, hasLength(4));
+        expect(buttons, hasLength(17));
         for (final button in buttons) {
           expect(button.size!.shortestSide, greaterThanOrEqualTo(smallest));
         }

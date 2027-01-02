@@ -3,6 +3,9 @@ import 'package:movietracker/design/design_tokens.dart';
 import 'package:movietracker/design/glyph.dart';
 import 'package:movietracker/formats.dart';
 import 'package:movietracker/item_sheet/browser_question.dart';
+import 'package:movietracker/item_sheet/item_editor.dart';
+import 'package:movietracker/item_sheet/open_fields.dart';
+import 'package:movietracker/item_sheet/value_button.dart';
 import 'package:movietracker/l10n/generated/app_localizations.dart';
 import 'package:movietracker/widgets/buttons.dart';
 import 'package:movietracker_core/movietracker_core.dart';
@@ -22,7 +25,9 @@ typedef LinkActions = ({
 /// (SPEC.md §4.1).
 class ProgressBox extends StatelessWidget {
   const ProgressBox(
-    this.item, {
+    this.entry, {
+    required this.editor,
+    required this.knownTags,
     required this.isNarrow,
     required this.color,
     required this.link,
@@ -30,13 +35,19 @@ class ProgressBox extends StatelessWidget {
     super.key,
   });
 
-  final MediaItem item;
+  final TaggedItem entry;
+  final ItemEditor editor;
+
+  /// See [OpenFields.knownTags].
+  final List<Tag> Function() knownTags;
   final bool isNarrow;
   final Color color;
   final LinkActions link;
 
   /// Whether the browser has to be explained first.
   final bool isAsking;
+
+  MediaItem get item => entry.item;
 
   @override
   Widget build(BuildContext context) {
@@ -50,12 +61,15 @@ class ProgressBox extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(15),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 10,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 6,
           children: [
-            Text(_progress(texts), style: tokens.heading),
+            _progress(texts, tokens),
             _host(texts, tokens),
-            _buttons(texts),
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: _buttons(texts),
+            ),
             if (isAsking)
               BrowserQuestion(
                 isNarrow: isNarrow,
@@ -68,42 +82,59 @@ class ProgressBox extends StatelessWidget {
     );
   }
 
-  String _progress(AppLocalizations texts) {
-    final MediaItem(:type, :status, :season, :episode, :positionSeconds) = item;
-    if (status == MediaStatus.awaitingEpisodes) {
-      final awaited = awaitedText(texts, item);
-      return awaited == null ? texts.waitsForEpisodes : texts.waitsFor(awaited);
-    }
-    final known = [
-      if (season != null && episode != null)
-        texts.seasonAndEpisode(season, episode),
-      if (positionSeconds != null) formatPosition(positionSeconds),
-    ];
-    if (known.isNotEmpty) return known.join(valueSeparator);
-    return status == MediaStatus.watched
-        ? texts.completelyWatched
-        : type == MediaType.series || status == MediaStatus.watchlist
-        ? texts.notStarted
-        : texts.noPosition;
+  Widget _progress(AppLocalizations texts, DesignTokens tokens) {
+    final text = progressText(texts, item);
+    return _value(
+      SheetValue.progress,
+      label: [texts.columnProgress, text].join(', '),
+      isFixed: progressFieldsOf(item).isEmpty,
+      child: Text(text, style: tokens.heading),
+    );
   }
 
   /// Only the name of the computer. Nobody has to read the rest over the
   /// shoulder of the user.
   Widget _host(AppLocalizations texts, DesignTokens tokens) {
     final link = item.link;
-    final host = Text(
-      link == null ? texts.withoutLink : linkHost(link),
-      style: tokens.body.copyWith(color: tokens.selectedDim),
+    final host = link == null ? texts.withoutLink : linkHost(link);
+    final value = _value(
+      SheetValue.link,
+      label: link == null ? host : [texts.fieldLink, host].join(', '),
+      child: Text(host, style: tokens.body.copyWith(color: tokens.selectedDim)),
     );
-    return link == null
-        ? host
+    return link == null || editor.value == SheetValue.link
+        ? value
         : Tooltip(
             message: shorten(texts, link, length: 500),
             constraints: const BoxConstraints(maxWidth: 480),
             excludeFromSemantics: true,
-            child: host,
+            child: value,
           );
   }
+
+  Widget _value(
+    SheetValue value, {
+    required String label,
+    required Widget child,
+    bool isFixed = false,
+  }) => editor.value == value
+      ? OpenFields(editor, entry, knownTags: knownTags, isNarrow: isNarrow)
+      : isFixed
+      ? Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: child)
+      // Its text is in line with the buttons below.
+      : Transform.translate(
+          offset: const Offset(-ValueButton.inset, 0),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: ValueButton(
+              label: label,
+              focus: editor.focusOfValue(value),
+              height: isNarrow ? 36 : 28,
+              onPressed: () => editor.open(entry, value),
+              child: child,
+            ),
+          ),
+        );
 
   Widget _buttons(AppLocalizations texts) {
     final height = isNarrow ? 40.0 : 30.0;

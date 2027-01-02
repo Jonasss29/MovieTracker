@@ -7,12 +7,12 @@ import 'package:movietracker_core/movietracker_core.dart';
 const valueSeparator = ' · ';
 
 /// A whole number the way the language of the app writes it.
-String formatCount(BuildContext context, int count) =>
-    NumberFormat.decimalPattern(_localeOf(context)).format(count);
+String formatCount(AppLocalizations texts, int count) =>
+    NumberFormat.decimalPattern(texts.localeName).format(count);
 
 /// A rating, always with one decimal place.
-String formatRating(BuildContext context, int tenths) =>
-    NumberFormat('0.0', _localeOf(context)).format(tenths / 10);
+String formatRating(AppLocalizations texts, int tenths) =>
+    NumberFormat('0.0', texts.localeName).format(tenths / 10);
 
 /// Hours, minutes and seconds, such as `0:47:10`.
 String formatPosition(int seconds) => [
@@ -82,6 +82,26 @@ String? awaitedText(AppLocalizations texts, MediaItem item) => switch (item) {
   _ => null,
 };
 
+/// Where the user is in a movie or series.
+String progressText(AppLocalizations texts, MediaItem item) {
+  final MediaItem(:type, :status, :season, :episode, :positionSeconds) = item;
+  if (status == MediaStatus.awaitingEpisodes) {
+    final awaited = awaitedText(texts, item);
+    return awaited == null ? texts.waitsForEpisodes : texts.waitsFor(awaited);
+  }
+  final known = [
+    if (season != null && episode != null)
+      texts.seasonAndEpisode(season, episode),
+    if (positionSeconds != null) formatPosition(positionSeconds),
+  ];
+  if (known.isNotEmpty) return known.join(valueSeparator);
+  return status == MediaStatus.watched
+      ? texts.completelyWatched
+      : type == MediaType.series || status == MediaStatus.watchlist
+      ? texts.notStarted
+      : texts.noPosition;
+}
+
 /// The beginning of a [text] where there is no room for all of it.
 String shorten(AppLocalizations texts, String text, {int length = 60}) {
   final characters = text.characters;
@@ -102,6 +122,3 @@ String formatAgo(AppLocalizations texts, Day day, Day today) =>
       final days && < 730 => texts.monthsAgo((days / 30.4).round()),
       final days => texts.yearsAgo((days / 365.25).round()),
     };
-
-String _localeOf(BuildContext context) =>
-    Localizations.localeOf(context).toLanguageTag();

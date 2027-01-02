@@ -8,6 +8,7 @@ import 'package:movietracker/design/glyph.dart';
 import 'package:movietracker/design/scaling.dart';
 import 'package:movietracker/design/sky.dart';
 import 'package:movietracker/formats.dart';
+import 'package:movietracker/item_sheet/item_editor.dart';
 import 'package:movietracker/item_sheet/item_sheet.dart';
 import 'package:movietracker/l10n/generated/app_localizations.dart';
 import 'package:movietracker/main_window/empty_view.dart';
@@ -68,7 +69,13 @@ class _MainWindowState extends State<MainWindow> {
   SheetPlace _place = SheetPlace.above;
 
   final _notices = NoticeBoard();
-  late final _actions = ItemActions(widget.library, _notices);
+  late final _actions = ItemActions(widget.library, _state, _notices);
+  late final _editor = ItemEditor(
+    _actions,
+    today: () => widget.library.today,
+    isShown: _isShown,
+    onClosed: _fieldClosed,
+  );
 
   /// Null while the window for a new title is closed.
   NewTitleForm? _newTitle;
@@ -94,6 +101,7 @@ class _MainWindowState extends State<MainWindow> {
   @override
   void dispose() {
     widget.drafts.current = null;
+    _editor.dispose();
     _notices.dispose();
     _state.dispose();
     _scroll.dispose();
@@ -106,6 +114,29 @@ class _MainWindowState extends State<MainWindow> {
   /// Whether the entry hides the list. Then nobody would see what changes
   /// there.
   bool get _isListHidden => _place == SheetPlace.full && _state.isOpen;
+
+  /// Whether the user sees the entry with this [id] as a whole.
+  bool _isShown(String id) =>
+      _state.selectedId == id && (_place == SheetPlace.beside || _state.isOpen);
+
+  /// What is in the open field must not get lost when its entry disappears.
+  void _leaveHiddenField() {
+    final id = _editor.entryId;
+    if (id == null) return;
+    _editor.follow(_state.entryWith(id));
+    if (!_isShown(id)) unawaited(_editor.leave());
+  }
+
+  void _fieldClosed({required bool goesBack}) {
+    if (goesBack) {
+      _afterFrame(() {
+        final value = _editor.valueFocus;
+        // Otherwise it would take the focus as soon as it is there again.
+        if (value.parent != null) value.requestFocus();
+      });
+    }
+    _keepFocus();
+  }
 
   void _showTab(MediaTab tab) {
     if (tab == _state.tab) return _scrollTo(0);
@@ -169,6 +200,10 @@ class _MainWindowState extends State<MainWindow> {
       _endQuestion();
       return true;
     }
+    if (_editor.isActive) {
+      _editor.cancel();
+      return true;
+    }
     if (_place != SheetPlace.beside) {
       if (!_state.isOpen) return false;
       _state.close();
@@ -203,6 +238,7 @@ class _MainWindowState extends State<MainWindow> {
   void _stateChanged() {
     if (_wasOpen && !_state.isOpen) _keepFocus();
     _wasOpen = _state.isOpen;
+    _leaveHiddenField();
     if (_questionFor != _state.selected?.item.id) _endQuestion();
   }
 
@@ -261,6 +297,7 @@ class _MainWindowState extends State<MainWindow> {
 
   void _openNewTitle([NewTitleDraft? draft]) {
     if (_newTitle != null) return;
+    unawaited(_editor.leave());
     _notices.clear();
     setState(
       () => _newTitle = _formWith(
@@ -412,7 +449,7 @@ class _MainWindowState extends State<MainWindow> {
 
     if (isPressed(LogicalKeyboardKey.keyZ, control: true)) {
       // There it takes back what has been typed.
-      if (_isTyping) return KeyEventResult.ignored;
+      if (isTyping) return KeyEventResult.ignored;
       unawaited(_actions.undo());
     } else if (_newTitle == null) {
       if (isPressed(LogicalKeyboardKey.escape)) {
@@ -435,12 +472,6 @@ class _MainWindowState extends State<MainWindow> {
     }
     return KeyEventResult.handled;
   }
-
-  /// Whether a field for text has the focus.
-  bool get _isTyping =>
-      FocusManager.instance.primaryFocus?.context
-          ?.findAncestorStateOfType<EditableTextState>() !=
-      null;
 
   @override
   Widget build(BuildContext context) => Sky(
@@ -483,13 +514,18 @@ class _MainWindowState extends State<MainWindow> {
       _place = place;
       _state.isBeside = place == SheetPlace.beside;
       _questionFor = null;
+      _editor.keepFocus();
+      _afterFrame(_leaveHiddenField);
       _keepFocus();
     }
     final notice = NoticeBar(
       _notices,
       isNarrow: isNarrow,
       showsKeys: form == null && !isNarrow,
-      onUsed: () => form == null ? _takeFocus() : form.goTo(ItemField.title),
+      onUsed: () {
+        if (form != null) return form.goTo(ItemField.title);
+        if (!_editor.isActive) _takeFocus();
+      },
     );
     return Stack(
       fit: StackFit.expand,
@@ -528,7 +564,10 @@ class _MainWindowState extends State<MainWindow> {
             left: 12,
             right: 12,
             bottom: 18,
-            child: Center(child: notice),
+            // It can be used without leaving a field in the entry.
+            child: Center(
+              child: form == null ? TextFieldTapRegion(child: notice) : notice,
+            ),
           ),
       ],
     );
@@ -545,16 +584,19 @@ class _MainWindowState extends State<MainWindow> {
   Widget _shortcuts(Widget child) {
     SingleActivator control(LogicalKeyboardKey key) =>
         SingleActivator(key, control: true, includeRepeats: false);
+    // These belong to the text while there is a field for it.
+    _NotWhileTyping forEntry(LogicalKeyboardKey key) =>
+        _NotWhileTyping(key, control: true, includeRepeats: false);
     return CallbackShortcuts(
       bindings: {
         control(LogicalKeyboardKey.keyN): _openNewTitle,
-        control(LogicalKeyboardKey.keyC): _withSelected(_copyLink),
-        control(LogicalKeyboardKey.keyV): _withSelected(_pasteLink),
+        forEntry(LogicalKeyboardKey.keyC): _withSelected(_copyLink),
+        forEntry(LogicalKeyboardKey.keyV): _withSelected(_pasteLink),
         control(LogicalKeyboardKey.digit1): () => _showType(null),
         control(LogicalKeyboardKey.digit2): () => _showType(MediaType.movie),
         control(LogicalKeyboardKey.digit3): () => _showType(MediaType.series),
-        const SingleActivator(LogicalKeyboardKey.arrowLeft): () => _stepTab(-1),
-        const SingleActivator(LogicalKeyboardKey.arrowRight): () => _stepTab(1),
+        const _NotWhileTyping(LogicalKeyboardKey.arrowLeft): () => _stepTab(-1),
+        const _NotWhileTyping(LogicalKeyboardKey.arrowRight): () => _stepTab(1),
         for (final (key, step) in [
           (LogicalKeyboardKey.arrowUp, () => -1),
           (LogicalKeyboardKey.arrowDown, () => 1),
@@ -563,7 +605,7 @@ class _MainWindowState extends State<MainWindow> {
           (LogicalKeyboardKey.home, () => -_state.visible.length),
           (LogicalKeyboardKey.end, () => _state.visible.length),
         ])
-          SingleActivator(key): () => _moveSelection(step()),
+          _NotWhileTyping(key): () => _moveSelection(step()),
       },
       // Takes the keys as long as nothing else has the focus.
       child: Focus(focusNode: _focus, autofocus: true, child: child),
@@ -621,6 +663,9 @@ class _MainWindowState extends State<MainWindow> {
     onClose: () => _place == SheetPlace.beside && splits != null
         ? unawaited(_splitWindow(splits, isOn: false))
         : _state.close(),
+    editor: _editor,
+    actions: _actions,
+    knownTags: () => _state.tags,
     link: (
       onCopy: _withSelected(_copyLink),
       onPaste: _withSelected(_pasteLink),
@@ -821,4 +866,13 @@ class _ListScrollController extends ScrollController {
     start *= factor;
     if (hasClients) position.correctPixels(position.pixels * factor);
   }
+}
+
+/// Keys that do something else while the user is typing (SPEC.md §8).
+class _NotWhileTyping extends SingleActivator {
+  const _NotWhileTyping(super.trigger, {super.control, super.includeRepeats});
+
+  @override
+  bool accepts(KeyEvent event, HardwareKeyboard state) =>
+      !isTyping && super.accepts(event, state);
 }

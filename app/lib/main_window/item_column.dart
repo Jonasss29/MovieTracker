@@ -67,7 +67,7 @@ enum ItemColumn {
             : [for (final tag in entry.tags) tag.name].join(', '),
       rating => switch (item.ratingTenths) {
         null => null,
-        final tenths => formatRating(context, tenths),
+        final tenths => formatRating(texts, tenths),
       },
       releaseDate => switch (item.releaseDate) {
         null => null,

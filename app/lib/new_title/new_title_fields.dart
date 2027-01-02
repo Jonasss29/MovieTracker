@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:movietracker/design/design_tokens.dart';
 import 'package:movietracker/design/glyph.dart';
 import 'package:movietracker/design/scaling.dart';
 import 'package:movietracker/formats.dart';
+import 'package:movietracker/input/number_field.dart';
+import 'package:movietracker/input/problem_text.dart';
+import 'package:movietracker/input/tag_field.dart';
 import 'package:movietracker/l10n/generated/app_localizations.dart';
 import 'package:movietracker/main_window/media_tab.dart';
 import 'package:movietracker/new_title/new_title_form.dart';
-import 'package:movietracker/new_title/problem_text.dart';
-import 'package:movietracker/new_title/tag_field.dart';
 import 'package:movietracker/widgets/buttons.dart';
 import 'package:movietracker/widgets/choice_button.dart';
 import 'package:movietracker/widgets/entry_field.dart';
@@ -225,11 +225,7 @@ class NewTitleFields extends StatelessWidget {
           name: texts.columnStatus,
           label: statusText(texts, form.status),
           selected: form.status,
-          choices: () => [
-            for (final MediaTab(:status) in MediaTab.values)
-              if (status != null && status.isAllowedFor(form.type))
-                (value: status, label: statusText(texts, status), detail: null),
-          ],
+          choices: () => statusChoices(texts, form.type),
           onSelected: (status) => form.status = status,
           // As high as the switch next to it.
           height: isNarrow ? 44 : 34,
@@ -274,7 +270,7 @@ class NewTitleFields extends StatelessWidget {
       below: [
         if (release != null &&
             form.textOf(ItemField.releaseDate).trim().isNotEmpty)
-          Text(_releaseInWords(texts), style: tokens.small),
+          Text(form.explain(ItemField.releaseDate), style: tokens.small),
       ],
     );
   }
@@ -354,14 +350,14 @@ class NewTitleFields extends StatelessWidget {
           below: [
             if (fields.contains(ItemField.releaseDate))
               Text(
-                _releaseInWords(texts),
+                form.explain(ItemField.releaseDate),
                 style: tokens.small.copyWith(
                   color: form.releaseDate == null ? tokens.dim : null,
                 ),
               ),
             if (fields.contains(ItemField.completedOn))
               Text(
-                _dayInWords(texts),
+                form.explain(ItemField.completedOn),
                 style: tokens.small.copyWith(
                   color: form.completedOn == null ? tokens.dim : null,
                 ),
@@ -374,8 +370,8 @@ class NewTitleFields extends StatelessWidget {
 
   Widget _extraField(AppLocalizations texts, ItemField field) =>
       switch (field) {
-        ItemField.season => _number(texts, texts.fieldSeason, field),
-        ItemField.episode => _number(texts, texts.fieldEpisode, field),
+        ItemField.season => _number(texts.fieldSeason, field),
+        ItemField.episode => _number(texts.fieldEpisode, field),
         ItemField.position => _labeled(
           texts.fieldPosition,
           field,
@@ -393,28 +389,6 @@ class NewTitleFields extends StatelessWidget {
         ),
         _ => _date(texts.columnWatchedOn, field, null),
       };
-
-  /// What the app has understood, or examples of what it understands.
-  String _releaseInWords(AppLocalizations texts) {
-    final date = form.releaseDate;
-    if (date == null) {
-      return withReleaseExamples(texts.releaseDateExamples, form.today());
-    }
-    final words = formatReleaseDateInWords(texts, date);
-    return date.isReleasedOn(form.today())
-        ? texts.alreadyReleased(words)
-        : words;
-  }
-
-  String _dayInWords(AppLocalizations texts) {
-    if (form.textOf(ItemField.completedOn).trim().isEmpty) {
-      return texts.dayUnknown;
-    }
-    final day = form.completedOn;
-    if (day == null) return dayExamples(texts, form.today());
-    final words = formatReleaseDateInWords(texts, ReleaseDate.onDay(day));
-    return day.isAfter(form.today()) ? texts.dayAhead(words) : words;
-  }
 
   bool _isWrong(ItemField field) => form.problemsIn([field]).isNotEmpty;
 
@@ -468,7 +442,6 @@ class NewTitleFields extends StatelessWidget {
     String? hint,
     int maxLines = 1,
     bool isLarge = false,
-    bool isPlain = false,
     TextAlign textAlign = TextAlign.start,
   }) => EntryField(
     key: _keyOf(field),
@@ -480,61 +453,30 @@ class NewTitleFields extends StatelessWidget {
     onSubmitted: onSubmitted,
     hasProblem: _isWrong(field),
     isLarge: isLarge,
-    isPlain: isPlain,
     height: isLarge ? 40 : _fieldHeight,
     maxLines: maxLines,
     textAlign: textAlign,
   );
 
-  /// The arrow keys go one step further.
-  Widget _withSteps(ItemField field, Widget child) => CallbackShortcuts(
-    bindings: {
-      const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
-          form.step(field, 1),
-      const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
-          form.step(field, -1),
-    },
-    child: child,
+  Widget _date(String label, ItemField field, String? hint) => StepKeys(
+    onStep: (by) => form.step(field, by),
+    child: _labeled(label, field, hint: hint),
   );
 
-  Widget _date(String label, ItemField field, String? hint) =>
-      _withSteps(field, _labeled(label, field, hint: hint));
-
-  Widget _number(AppLocalizations texts, String label, ItemField field) {
-    // The arrow keys do the same, so the Tab key does not stop here.
-    Widget step(Glyph glyph, String name, int by) => ExcludeFocus(
-      child: GlyphButton(
-        glyph,
-        label: name,
-        size: isNarrow ? 36 : 30,
-        onPressed: () => form.step(field, by),
-      ),
-    );
-    return _withSteps(
-      field,
-      LabeledField(
-        label,
-        child: FieldFrame(
-          focus: form.focusOf(field),
-          hasProblem: _isWrong(field),
-          child: Row(
-            children: [
-              step(Glyph.minus, texts.oneLess(label), -1),
-              Expanded(
-                child: _field(
-                  label,
-                  field,
-                  isPlain: true,
-                  textAlign: TextAlign.center,
-                ),
-              ),
-              step(Glyph.plus, texts.oneMore(label), 1),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  Widget _number(String label, ItemField field) => LabeledField(
+    label,
+    child: NumberField(
+      key: _keyOf(field),
+      label: label,
+      controller: form.controllerOf(field),
+      focus: form.focusOf(field),
+      onStep: (by) => form.step(field, by),
+      onChanged: () => form.textChanged(field),
+      onSubmitted: onSubmitted,
+      hasProblem: _isWrong(field),
+      isNarrow: isNarrow,
+    ),
+  );
 }
 
 /// Pressing the pointer here does not leave the field for text, which would

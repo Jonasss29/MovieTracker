@@ -11,6 +11,7 @@ class DesignTokens extends ThemeExtension<DesignTokens> {
     required this.dim,
     required this.selectedDim,
     required this.placeholder,
+    required this.sheetField,
     required this.accent,
     required this.onAccent,
     required this.accentHover,
@@ -73,6 +74,7 @@ class DesignTokens extends ThemeExtension<DesignTokens> {
     dim: Color(0xFFB6C3DA),
     selectedDim: Color(0xFFD0D8E8),
     placeholder: Color(0xFFB3BED0),
+    sheetField: Color(0x4014203A),
     accent: Color(0xFFF0C6A2),
     onAccent: Color(0xFF33200F),
     accentHover: Color(0xFFFFDCC0),
@@ -106,6 +108,7 @@ class DesignTokens extends ThemeExtension<DesignTokens> {
     dim: Color(0xFFC1B8D8),
     selectedDim: Color(0xFFD6CEE8),
     placeholder: Color(0xFFC1B8D8),
+    sheetField: Color(0x401C1735),
     accent: Color(0xFFCBB9FF),
     onAccent: Color(0xFF231645),
     accentHover: Color(0xFFDFD3FF),
@@ -143,6 +146,10 @@ class DesignTokens extends ThemeExtension<DesignTokens> {
 
   /// Hints in empty fields.
   final Color placeholder;
+
+  /// Fields in the entry. Darker than [raised], because the background is so
+  /// bright there that nobody could read the hints in empty fields.
+  final Color sheetField;
 
   /// Only for the most important button, the focus and actions in hints.
   final Color accent;

@@ -111,7 +111,7 @@ class _StartState extends State<_Start> {
       onExitRequested: _close,
       // Nobody can shut down the computer without leaving the window, and then
       // the system does not ask before it ends the app.
-      onInactive: () => unawaited(_saveDraft()),
+      onInactive: () => unawaited(_tryToSave(_drafts?.save)),
     );
     unawaited(_open());
   }
@@ -179,9 +179,9 @@ class _StartState extends State<_Start> {
     WidgetsBinding.instance.allowFirstFrame();
   }
 
-  Future<void> _saveDraft() async {
+  Future<void> _tryToSave(Future<void> Function()? save) async {
     try {
-      await _drafts?.save();
+      await save?.call();
     } on Object {
       // Closing never asks (SPEC.md §12.1).
     }
@@ -197,7 +197,7 @@ class _StartState extends State<_Start> {
       } on Object {
         // Not worth keeping the app open: the next start uses an older size.
       }
-      await _saveDraft();
+      await _tryToSave(_drafts?.close);
       await library.close();
     }
     return ui.AppExitResponse.exit;

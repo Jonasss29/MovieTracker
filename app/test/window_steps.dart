@@ -77,3 +77,21 @@ Future<void> press(
   if (control) await tester.sendKeyUpEvent(LogicalKeyboardKey.control);
   await tester.pumpAndSettle();
 }
+
+/// What a screen reader says about the widget with the focus.
+String focusedName(WidgetTester tester) => tester
+    .getSemantics(
+      find.byElementPredicate(
+        (element) => element == FocusManager.instance.primaryFocus!.context,
+      ),
+    )
+    .label;
+
+/// Presses the Tab key until the widget with this [name] has the focus.
+Future<void> tabTo(WidgetTester tester, String name) async {
+  for (var i = 0; i < 60; i++) {
+    await press(tester, LogicalKeyboardKey.tab);
+    if (focusedName(tester) == name) return;
+  }
+  fail('The Tab key does not lead to "$name"');
+}

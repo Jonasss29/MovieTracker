@@ -24,6 +24,8 @@ Ob zusätzlich wenige Bildvergleiche in der CI vor ungewollten Änderungen warne
 - **„Gesehen am“** ist ein Textfeld wie der Termin, mit Erklärung darunter. Der Entwurf nutzt den Kalender des Browsers.
 - **Hinweis unten:** Ist „Neuer Titel“ im schmalen Fenster offen, steht er über dessen Knöpfen statt darauf. In breiteren Fenstern bleibt unter „Neuer Titel“ immer Platz für ihn. Tasten nennt er nur, wo sie gerade wirken, und nicht im schmalen Fenster.
 - **Eintrag über der Liste:** Er ist undurchsichtig. Im Entwurf scheint die Liste verschwommen durch, das kostet viel Rechenleistung.
+- **Felder im Eintrag** sind dunkler als ihre Umgebung, nicht heller (`sheetField`). Sonst wären die Beispiele in leeren Feldern dort, wo der Lichtschein liegt, kaum zu lesen.
+- **Durchgänge und „Zuletzt“** sind im Eintrag ebenfalls Textfelder, mit dem Datum in Worten darunter.
 - **Cover** sind im Entwurf nur Platzhalter. Für die App werden sie vor Phase 7 neu entworfen.
 
 ## 2. Entscheidungen
@@ -121,6 +123,10 @@ Diese Maße sind in jedem Design gleich und stehen im Code dort, wo sie gebrauch
 | Schalter Beides / Filme / Serien | 38 | 46 |
 | Tab | 38 | 42 |
 | Knopf im Eintrag | 30, breiter Knopf 34 | 40 |
+| Wert im Eintrag, Durchgang | 28 | 36 |
+| Titel im Eintrag | 40 | 40 |
+| Jahr im Eintrag | 26 | 40 |
+| Spalte mit den Namen der Werte, Breite | 80 | 80 |
 | „+1“ | 40 × 28 | 42 × 36 |
 | Tag-Filter, Auswahlliste zum Sortieren | 34 | 40 |
 | Symbolknopf (Symbol 18) | 32 | 40 |

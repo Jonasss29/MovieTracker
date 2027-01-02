@@ -7,13 +7,13 @@ import 'package:flutter/services.dart';
 import 'package:movietracker/design/glyph.dart';
 import 'package:movietracker/design/scaling.dart';
 import 'package:movietracker/design/sky.dart';
-import 'package:movietracker/desktop/browser.dart';
-import 'package:movietracker/desktop/clipboard.dart';
 import 'package:movietracker/formats.dart';
+import 'package:movietracker/item_sheet/item_editor.dart';
 import 'package:movietracker/item_sheet/item_sheet.dart';
 import 'package:movietracker/l10n/generated/app_localizations.dart';
 import 'package:movietracker/main_window/empty_view.dart';
 import 'package:movietracker/main_window/header.dart';
+import 'package:movietracker/main_window/item_actions.dart';
 import 'package:movietracker/main_window/item_list.dart';
 import 'package:movietracker/main_window/list_filters.dart';
 import 'package:movietracker/main_window/main_window_state.dart';
@@ -69,10 +69,16 @@ class _MainWindowState extends State<MainWindow> {
   SheetPlace _place = SheetPlace.above;
 
   final _notices = NoticeBoard();
+  late final _actions = ItemActions(widget.library, _state, _notices);
+  late final _editor = ItemEditor(
+    _actions,
+    today: () => widget.library.today,
+    isShown: _isShown,
+    onClosed: _fieldClosed,
+  );
 
   /// Null while the window for a new title is closed.
   NewTitleForm? _newTitle;
-  bool _isUndoing = false;
 
   /// The entry whose link waits until the user knows about the browser.
   String? _questionFor;
@@ -85,15 +91,21 @@ class _MainWindowState extends State<MainWindow> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _actions.texts = AppLocalizations.of(context);
     if (_hasStarted) return;
     _hasStarted = true;
-    widget.drafts.current = () => _newTitle?.draft;
+    widget.drafts
+      ..current = (() => _newTitle?.draft)
+      ..leaveField = _editor.leave;
     if (widget.draft case final draft?) _newTitle = _formWith(draft);
   }
 
   @override
   void dispose() {
-    widget.drafts.current = null;
+    widget.drafts
+      ..current = null
+      ..leaveField = null;
+    _editor.dispose();
     _notices.dispose();
     _state.dispose();
     _scroll.dispose();
@@ -106,6 +118,29 @@ class _MainWindowState extends State<MainWindow> {
   /// Whether the entry hides the list. Then nobody would see what changes
   /// there.
   bool get _isListHidden => _place == SheetPlace.full && _state.isOpen;
+
+  /// Whether the user sees the entry with this [id] as a whole.
+  bool _isShown(String id) =>
+      _state.selectedId == id && (_place == SheetPlace.beside || _state.isOpen);
+
+  /// What is in the open field must not get lost when its entry disappears.
+  void _leaveHiddenField() {
+    final id = _editor.entryId;
+    if (id == null) return;
+    _editor.follow(_state.entryWith(id));
+    if (!_isShown(id)) unawaited(_editor.leave());
+  }
+
+  void _fieldClosed({required bool goesBack}) {
+    if (goesBack) {
+      _afterFrame(() {
+        final value = _editor.valueFocus;
+        // Otherwise it would take the focus as soon as it is there again.
+        if (value.parent != null) value.requestFocus();
+      });
+    }
+    _keepFocus();
+  }
 
   void _showTab(MediaTab tab) {
     if (tab == _state.tab) return _scrollTo(0);
@@ -169,6 +204,10 @@ class _MainWindowState extends State<MainWindow> {
       _endQuestion();
       return true;
     }
+    if (_editor.isActive) {
+      _editor.cancel();
+      return true;
+    }
     if (_place != SheetPlace.beside) {
       if (!_state.isOpen) return false;
       _state.close();
@@ -191,7 +230,7 @@ class _MainWindowState extends State<MainWindow> {
       await isSaved;
     } on Object catch (error) {
       if (!mounted) return;
-      _showProblem(
+      _actions.showProblem(
         texts.settingNotSaved(errorText(texts, error)),
         retry: () => _splitWindow(size, isOn: widget.split.isOnIn(size)),
       );
@@ -203,6 +242,7 @@ class _MainWindowState extends State<MainWindow> {
   void _stateChanged() {
     if (_wasOpen && !_state.isOpen) _keepFocus();
     _wasOpen = _state.isOpen;
+    _leaveHiddenField();
     if (_questionFor != _state.selected?.item.id) _endQuestion();
   }
 
@@ -261,6 +301,7 @@ class _MainWindowState extends State<MainWindow> {
 
   void _openNewTitle([NewTitleDraft? draft]) {
     if (_newTitle != null) return;
+    unawaited(_editor.leave());
     _notices.clear();
     setState(
       () => _newTitle = _formWith(
@@ -324,7 +365,7 @@ class _MainWindowState extends State<MainWindow> {
       return;
     } on Object catch (error) {
       if (!mounted) return;
-      return _showProblem(
+      return _actions.showProblem(
         texts.titleNotSaved(errorText(texts, error)),
         retry: () => _saveNewTitle(thenNext: thenNext),
       );
@@ -344,60 +385,20 @@ class _MainWindowState extends State<MainWindow> {
           shorten(texts, item.title.trim()),
           statusText(texts, item.status),
         ),
-        action: _undoAction(texts),
+        action: _actions.undoAction,
       ),
     );
     if (await _state.selectCreated(id) && mounted) _reveal();
   }
 
-  Future<void> _copyLink(MediaItem item) async {
+  Future<void> _copyLink(MediaItem item) {
     _endQuestion();
-    final texts = AppLocalizations.of(context);
-    final link = item.link;
-    if (link == null) return _notices.show(Notice(texts.noLink));
-    final isCopied = await copyProtected(link);
-    if (!mounted) return;
-    if (!isCopied) {
-      return _showProblem(texts.linkNotCopied, retry: () => _copyLink(item));
-    }
-    _notices.show(Notice(texts.linkCopied(shorten(texts, item.title))));
+    return _actions.copyLink(item);
   }
 
-  Future<void> _pasteLink(MediaItem item) async {
+  Future<void> _pasteLink(MediaItem item) {
     _endQuestion();
-    final link = await _readLink();
-    if (link != null) await _saveLink(item, link);
-  }
-
-  Future<void> _saveLink(MediaItem item, String link) async {
-    final texts = AppLocalizations.of(context);
-    final title = shorten(texts, item.title);
-    final bool hasChanged;
-    try {
-      hasChanged = await widget.library.updateItem(
-        item.id,
-        ItemEdit(link: () => link),
-      );
-    } on InvalidItemException {
-      // Anything else has been checked before.
-      if (mounted) _notices.show(Notice(texts.linkTooLong));
-      return;
-    } on Object catch (error) {
-      if (!mounted) return;
-      return _showProblem(
-        texts.linkNotSaved(errorText(texts, error)),
-        retry: () => _saveLink(item, link),
-      );
-    }
-    if (!mounted) return;
-    _notices.show(
-      hasChanged
-          ? Notice(
-              texts.linkSaved(title, shorten(texts, linkHost(link))),
-              action: _undoAction(texts),
-            )
-          : Notice(texts.linkAlreadySaved(title)),
-    );
+    return _actions.pasteLink(item);
   }
 
   Future<void> _openLink(MediaItem item) async {
@@ -408,7 +409,7 @@ class _MainWindowState extends State<MainWindow> {
       // Explaining it once more does no harm.
     }
     if (!mounted) return;
-    if (_isBrowserExplained) return _openInBrowser(item);
+    if (_isBrowserExplained) return _actions.openLink(item);
     if (_state.selected?.item.id != item.id) return;
     setState(() => _questionFor = item.id);
   }
@@ -416,7 +417,7 @@ class _MainWindowState extends State<MainWindow> {
   Future<void> _confirmOpening(MediaItem item) async {
     _endQuestion();
     _isBrowserExplained = true;
-    unawaited(_openInBrowser(item));
+    unawaited(_actions.openLink(item));
     try {
       await widget.library.saveSetting(Setting.browserExplained, 'true');
     } on Object {
@@ -430,87 +431,16 @@ class _MainWindowState extends State<MainWindow> {
     _keepFocus();
   }
 
-  Future<void> _openInBrowser(MediaItem item) async {
-    final texts = AppLocalizations.of(context);
-    final link = item.link;
-    if (link == null) return;
-    _notices.clear();
-    if (await openInBrowser(link) || !mounted) return;
-    _notices.show(
-      Notice(
-        texts.linkNotOpened,
-        isProblem: true,
-        action: (
-          label: texts.copyLinkInstead,
-          keys: null,
-          onPressed: () => unawaited(_copyLink(item)),
-        ),
-      ),
-    );
-  }
-
   /// For the link of a new title.
   Future<void> _pasteIntoNewTitle() async {
     final form = _newTitle;
-    final link = await _readLink();
-    if (link == null || form == null || form != _newTitle) return;
+    final link = await _actions.readLink();
+    if (!mounted || link == null || form == null || form != _newTitle) return;
     _notices.clear();
     form
       ..setText(ItemField.link, link)
       ..goTo(ItemField.link);
   }
-
-  /// The link in the clipboard. If there is none, the user gets to know and the
-  /// result is null.
-  Future<String?> _readLink() async {
-    final texts = AppLocalizations.of(context);
-    String? link;
-    var problem = texts.noLinkInClipboard;
-    try {
-      link = (await readClipboard())?.trim();
-    } on PlatformException {
-      problem = texts.clipboardNotRead;
-    }
-    if (!mounted) return null;
-    if (link != null && isLink(link)) return link;
-    _notices.show(Notice(problem));
-    return null;
-  }
-
-  Future<void> _undo() async {
-    if (_isUndoing) return;
-    _isUndoing = true;
-    final texts = AppLocalizations.of(context);
-    try {
-      final hasUndone = await widget.library.undo();
-      if (!mounted) return;
-      _notices.show(Notice(hasUndone ? texts.undone : texts.nothingToUndo));
-    } on Object catch (error) {
-      if (!mounted) return;
-      _showProblem(texts.notUndone(errorText(texts, error)), retry: _undo);
-    } finally {
-      _isUndoing = false;
-    }
-  }
-
-  NoticeAction _undoAction(AppLocalizations texts) => (
-    label: texts.undo,
-    keys: texts.undoKeys,
-    onPressed: () => unawaited(_undo()),
-  );
-
-  void _showProblem(String text, {required Future<void> Function() retry}) =>
-      _notices.show(
-        Notice(
-          text,
-          isProblem: true,
-          action: (
-            label: AppLocalizations.of(context).retry,
-            keys: null,
-            onPressed: () => unawaited(retry()),
-          ),
-        ),
-      );
 
   /// The keys that work everywhere in the window.
   KeyEventResult _onKey(FocusNode _, KeyEvent event) {
@@ -523,8 +453,8 @@ class _MainWindowState extends State<MainWindow> {
 
     if (isPressed(LogicalKeyboardKey.keyZ, control: true)) {
       // There it takes back what has been typed.
-      if (_isTyping) return KeyEventResult.ignored;
-      unawaited(_undo());
+      if (isTyping) return KeyEventResult.ignored;
+      unawaited(_actions.undo());
     } else if (_newTitle == null) {
       if (isPressed(LogicalKeyboardKey.escape)) {
         if (!_leaveSheet()) return KeyEventResult.ignored;
@@ -546,12 +476,6 @@ class _MainWindowState extends State<MainWindow> {
     }
     return KeyEventResult.handled;
   }
-
-  /// Whether a field for text has the focus.
-  bool get _isTyping =>
-      FocusManager.instance.primaryFocus?.context
-          ?.findAncestorStateOfType<EditableTextState>() !=
-      null;
 
   @override
   Widget build(BuildContext context) => Sky(
@@ -592,14 +516,20 @@ class _MainWindowState extends State<MainWindow> {
         : SheetPlace.above;
     if (place != _place) {
       _place = place;
+      _state.isBeside = place == SheetPlace.beside;
       _questionFor = null;
+      _editor.keepFocus();
+      _afterFrame(_leaveHiddenField);
       _keepFocus();
     }
     final notice = NoticeBar(
       _notices,
       isNarrow: isNarrow,
       showsKeys: form == null && !isNarrow,
-      onUsed: () => form == null ? _takeFocus() : form.goTo(ItemField.title),
+      onUsed: () {
+        if (form != null) return form.goTo(ItemField.title);
+        if (!_editor.isActive) _takeFocus();
+      },
     );
     return Stack(
       fit: StackFit.expand,
@@ -638,7 +568,10 @@ class _MainWindowState extends State<MainWindow> {
             left: 12,
             right: 12,
             bottom: 18,
-            child: Center(child: notice),
+            // It can be used without leaving a field in the entry.
+            child: Center(
+              child: form == null ? TextFieldTapRegion(child: notice) : notice,
+            ),
           ),
       ],
     );
@@ -655,16 +588,19 @@ class _MainWindowState extends State<MainWindow> {
   Widget _shortcuts(Widget child) {
     SingleActivator control(LogicalKeyboardKey key) =>
         SingleActivator(key, control: true, includeRepeats: false);
+    // These belong to the text while there is a field for it.
+    _NotWhileTyping forEntry(LogicalKeyboardKey key) =>
+        _NotWhileTyping(key, control: true, includeRepeats: false);
     return CallbackShortcuts(
       bindings: {
         control(LogicalKeyboardKey.keyN): _openNewTitle,
-        control(LogicalKeyboardKey.keyC): _withSelected(_copyLink),
-        control(LogicalKeyboardKey.keyV): _withSelected(_pasteLink),
+        forEntry(LogicalKeyboardKey.keyC): _withSelected(_copyLink),
+        forEntry(LogicalKeyboardKey.keyV): _withSelected(_pasteLink),
         control(LogicalKeyboardKey.digit1): () => _showType(null),
         control(LogicalKeyboardKey.digit2): () => _showType(MediaType.movie),
         control(LogicalKeyboardKey.digit3): () => _showType(MediaType.series),
-        const SingleActivator(LogicalKeyboardKey.arrowLeft): () => _stepTab(-1),
-        const SingleActivator(LogicalKeyboardKey.arrowRight): () => _stepTab(1),
+        const _NotWhileTyping(LogicalKeyboardKey.arrowLeft): () => _stepTab(-1),
+        const _NotWhileTyping(LogicalKeyboardKey.arrowRight): () => _stepTab(1),
         for (final (key, step) in [
           (LogicalKeyboardKey.arrowUp, () => -1),
           (LogicalKeyboardKey.arrowDown, () => 1),
@@ -673,7 +609,7 @@ class _MainWindowState extends State<MainWindow> {
           (LogicalKeyboardKey.home, () => -_state.visible.length),
           (LogicalKeyboardKey.end, () => _state.visible.length),
         ])
-          SingleActivator(key): () => _moveSelection(step()),
+          _NotWhileTyping(key): () => _moveSelection(step()),
       },
       // Takes the keys as long as nothing else has the focus.
       child: Focus(focusNode: _focus, autofocus: true, child: child),
@@ -731,6 +667,9 @@ class _MainWindowState extends State<MainWindow> {
     onClose: () => _place == SheetPlace.beside && splits != null
         ? unawaited(_splitWindow(splits, isOn: false))
         : _state.close(),
+    editor: _editor,
+    actions: _actions,
+    knownTags: () => _state.tags,
     link: (
       onCopy: _withSelected(_copyLink),
       onPaste: _withSelected(_pasteLink),
@@ -931,4 +870,13 @@ class _ListScrollController extends ScrollController {
     start *= factor;
     if (hasClients) position.correctPixels(position.pixels * factor);
   }
+}
+
+/// Keys that do something else while the user is typing (SPEC.md §8).
+class _NotWhileTyping extends SingleActivator {
+  const _NotWhileTyping(super.trigger, {super.control, super.includeRepeats});
+
+  @override
+  bool accepts(KeyEvent event, HardwareKeyboard state) =>
+      !isTyping && super.accepts(event, state);
 }

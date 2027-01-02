@@ -325,7 +325,7 @@ List<InvalidField> validateItem(
   check(
     ItemField.position,
     (item) => item.positionSeconds,
-    (position) => _hasPosition(item.status)
+    (position) => hasPosition(item.status)
         ? within(position, 0, _lastPosition)
         : InvalidReason.notApplicable,
   );
@@ -397,7 +397,8 @@ bool hasReleaseDate(MediaStatus status) => const {
   MediaStatus.awaitingEpisodes,
 }.contains(status);
 
-bool _hasPosition(MediaStatus status) =>
+/// Whether media items with this status are in the middle of something.
+bool hasPosition(MediaStatus status) =>
     !const {MediaStatus.watched, MediaStatus.awaitingEpisodes}.contains(status);
 
 /// Sets what is not null and changes the fields that depend on it
@@ -524,7 +525,7 @@ MediaItem withStatus(
     statusChangedAt: now,
     season: startsSeries ? () => 1 : null,
     episode: startsSeries ? () => 1 : null,
-    positionSeconds: startsSeries || !_hasPosition(status) ? () => null : null,
+    positionSeconds: startsSeries || !hasPosition(status) ? () => null : null,
     lastWatchedOn: switch (status) {
       MediaStatus.watching => () => today,
       MediaStatus.watched => () => lastCompletedOn,

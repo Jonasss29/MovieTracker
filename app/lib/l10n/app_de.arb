@@ -448,6 +448,22 @@
   "@lastWatched": {
     "description": "In an entry: name of the day when the user last watched it."
   },
+  "addValue": "Hinzufügen",
+  "@addValue": {
+    "description": "In an entry: takes the place of a value that is not known. A click opens the field."
+  },
+  "addYear": "Jahr eintragen",
+  "@addYear": {
+    "description": "The same for the year, which has no name next to it."
+  },
+  "addDay": "Datum eintragen",
+  "@addDay": {
+    "description": "The same for the day when the user last watched it."
+  },
+  "addReleaseDate": "Termin eintragen",
+  "@addReleaseDate": {
+    "description": "The same for the day or month when something comes out."
+  },
   "viewings": "Durchgänge",
   "@viewings": {
     "description": "In an entry: name of the days when the user has finished it."
@@ -455,6 +471,74 @@
   "withoutDay": "ohne Datum",
   "@withoutDay": {
     "description": "One of the viewings whose day is not known."
+  },
+  "addViewing": "Durchgang",
+  "@addViewing": {
+    "description": "Button next to all viewings of an entry, after a plus. Adds another one."
+  },
+  "addViewingHint": "Durchgang nachtragen",
+  "@addViewingHint": {
+    "description": "Tooltip and name of that button for screen readers."
+  },
+  "changeViewing": "Durchgang, {day}",
+  "@changeViewing": {
+    "description": "Name of a viewing for screen readers. The day can also be the text withoutDay.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "removeViewing": "Durchgang entfernen",
+  "@removeViewing": {
+    "description": "Small button next to a viewing."
+  },
+  "setWithoutDay": "Ohne Datum",
+  "@setWithoutDay": {
+    "description": "Button next to the field for the day of a viewing. The user does not know it."
+  },
+  "somethingIsOut": "{what} ist da",
+  "@somethingIsOut": {
+    "description": "First line of the box in an entry that is newly released. What it is can be the text awaitedSeason or seasonAndEpisode.",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "movieIsOut": "Der Film ist da",
+  "@movieIsOut": {
+    "description": "The same for a movie."
+  },
+  "seriesIsOut": "Die Serie ist da",
+  "@seriesIsOut": {
+    "description": "The same for a series without an episode."
+  },
+  "outSince": "seit {date}",
+  "@outSince": {
+    "description": "Second line of that box if the day is known.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "outInMonth": "Termin war {month}",
+  "@outInMonth": {
+    "description": "Second line of that box if only the month is known.",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "hideRelease": "Ausblenden",
+  "@hideRelease": {
+    "description": "Button that removes that box."
+  },
+  "hideReleaseHint": "Hinweis ausblenden, der Eintrag bleibt",
+  "@hideReleaseHint": {
+    "description": "Tooltip of that button."
   },
   "statusSince": "{status} seit {date}",
   "@statusSince": {
@@ -1014,6 +1098,129 @@
         "type": "String"
       }
     }
+  },
+  "itemChanged": "„{title}“: {change}",
+  "@itemChanged": {
+    "description": "Hint at the bottom after something about an entry has changed. The change is one of the texts below or the new value.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "change": {
+        "type": "String"
+      }
+    }
+  },
+  "itemNotChanged": "„{title}“ nicht geändert. {reason}",
+  "@itemNotChanged": {
+    "description": "Hint at the bottom when the user has left a field with something that cannot be saved. The reason is a sentence.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "changeNotSaved": "Die Änderung wurde nicht gespeichert. {reason}",
+  "@changeNotSaved": {
+    "description": "Hint at the bottom when a change of an entry could not be saved. The reason is a sentence.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "valueNow": "{field} {value}",
+  "@valueNow": {
+    "description": "What has changed: a field with its new value, such as a year.",
+    "placeholders": {
+      "field": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "valueSaved": "{field} gespeichert",
+  "@valueSaved": {
+    "description": "What has changed: a field with a text that is too long to repeat it.",
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "valueRemoved": "{field} entfernt",
+  "@valueRemoved": {
+    "description": "What has changed: a field that is empty now.",
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "dayRemoved": "Datum entfernt",
+  "@dayRemoved": {
+    "description": "What has changed: the day when the user last watched it is empty now."
+  },
+  "typeNow": "jetzt als {type}",
+  "@typeNow": {
+    "description": "What has changed: a movie has become a series or the other way round.",
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "nowFavorite": "als Favorit markiert",
+  "@nowFavorite": {
+    "description": "What has changed."
+  },
+  "noFavorite": "kein Favorit mehr",
+  "@noFavorite": {
+    "description": "What has changed."
+  },
+  "releaseHidden": "Hinweis ausgeblendet",
+  "@releaseHidden": {
+    "description": "What has changed: the box that says that it is newly released is gone."
+  },
+  "tagAdded": "Tag „{name}“ hinzugefügt",
+  "@tagAdded": {
+    "description": "What has changed.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tagRemoved": "Tag „{name}“ entfernt",
+  "@tagRemoved": {
+    "description": "What has changed.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "viewingOn": "Durchgang vom {date}",
+  "@viewingOn": {
+    "description": "What has changed: a viewing has been added or has another day.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "viewingWithoutDay": "Durchgang ohne Datum",
+  "@viewingWithoutDay": {
+    "description": "What has changed: the day of a viewing is not known."
+  },
+  "viewingRemoved": "Durchgang entfernt",
+  "@viewingRemoved": {
+    "description": "What has changed."
   },
   "settingNotSaved": "Die Einstellung wurde nicht gespeichert. {reason}",
   "@settingNotSaved": {

@@ -102,6 +102,28 @@ void main() {
               'dim': tokens.selectedDim,
             }.entries)
               '$text on $place': (color, background),
+          // Errors are below a field, not in it.
+          for (final MapEntry(key: place, value: (background, field)) in {
+            'the sheet': (sheet, on(sheet, tokens.sheetField)),
+            'the box in the sheet': (box, on(box, tokens.sheetField)),
+            'the box above the list': (
+              on(tokens.glass.withValues(alpha: 1), tokens.raised),
+              on(
+                on(tokens.glass.withValues(alpha: 1), tokens.raised),
+                tokens.sheetField,
+              ),
+            ),
+          }.entries) ...{
+            'placeholder in $place': (tokens.placeholder, field),
+            'text in a field in $place': (tokens.text, field),
+            'error in $place': (tokens.error, background),
+          },
+          for (final MapEntry(key: text, value: color) in {
+            'text': tokens.text,
+            'dim': tokens.selectedDim,
+            'symbol': tokens.news,
+          }.entries)
+            '$text on news in the sheet': (color, on(sheet, tokens.selected)),
           'placeholder': (tokens.placeholder, on(top, tokens.raised)),
           'switch': (tokens.dim, on(top, tokens.raised)),
           'number in the tab': (tokens.tabOnCount, on(top, tokens.tabOn)),

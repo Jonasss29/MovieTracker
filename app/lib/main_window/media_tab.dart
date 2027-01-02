@@ -2,6 +2,7 @@ import 'package:movietracker/formats.dart';
 import 'package:movietracker/l10n/generated/app_localizations.dart';
 import 'package:movietracker/main_window/item_column.dart';
 import 'package:movietracker/main_window/table_size.dart';
+import 'package:movietracker/widgets/choice_menu.dart';
 import 'package:movietracker_core/movietracker_core.dart';
 
 /// The tabs in their order (SPEC.md §3.2).
@@ -89,3 +90,13 @@ enum MediaTab {
     dropped => texts.tabDroppedEmpty,
   };
 }
+
+/// All statuses for a media item of this [type], in the order of the tabs.
+List<Choice<MediaStatus>> statusChoices(
+  AppLocalizations texts,
+  MediaType type,
+) => [
+  for (final MediaTab(:status) in MediaTab.values)
+    if (status != null && status.isAllowedFor(type))
+      (value: status, label: statusText(texts, status), detail: null),
+];

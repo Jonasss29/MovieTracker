@@ -100,7 +100,7 @@ class _TabRowState extends State<TabRow> {
           (
             value: tab,
             label: tab.label(texts),
-            detail: formatCount(context, widget.countOf(tab)),
+            detail: formatCount(texts, widget.countOf(tab)),
           ),
       ],
     );
@@ -185,7 +185,7 @@ class _TabRowState extends State<TabRow> {
     final tokens = DesignTokens.of(context);
     final isMedium = widget.size == TableSize.medium;
     final isSelected = tab == widget.selected;
-    final count = formatCount(context, widget.countOf(tab));
+    final count = formatCount(texts, widget.countOf(tab));
     return Pressable(
       label: texts.tabWithCount(tab.label(texts), count),
       isSelected: isSelected,

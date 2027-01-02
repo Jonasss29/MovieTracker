@@ -5,9 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart' hide testWidgets;
 import 'package:flutter_test/flutter_test.dart' as flutter;
-import 'package:movietracker/new_title/date_words.dart';
+import 'package:movietracker/input/date_words.dart';
 import 'package:movietracker/new_title/new_title_window.dart';
-import 'package:movietracker/new_title/problem_text.dart';
+import 'package:movietracker/input/problem_text.dart';
 import 'package:movietracker/widgets/entry_field.dart';
 import 'package:movietracker_core/movietracker_core.dart';
 

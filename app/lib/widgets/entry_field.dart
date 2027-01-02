@@ -5,6 +5,12 @@ import 'package:movietracker/design/design_tokens.dart';
 import 'package:movietracker/design/scaling.dart';
 import 'package:movietracker/desktop/clipboard.dart';
 
+/// Whether a field for text has the focus. Then the keys belong to the text.
+bool get isTyping =>
+    FocusManager.instance.primaryFocus?.context
+        ?.findAncestorStateOfType<EditableTextState>() !=
+    null;
+
 /// Sent upwards by a field whose text did not get into the clipboard.
 class CopyFailed extends Notification {
   const CopyFailed();
@@ -23,8 +29,11 @@ class EntryField extends StatelessWidget {
     this.hasProblem = false,
     this.isPlain = false,
     this.isLarge = false,
+    this.style,
     this.height = 34,
+    this.minLines = 2,
     this.maxLines = 1,
+    this.wraps = false,
     this.textAlign = TextAlign.start,
     super.key,
   });
@@ -47,22 +56,34 @@ class EntryField extends StatelessWidget {
   final bool isPlain;
   final bool isLarge;
 
+  /// Of the text, if it is neither the normal nor the large one.
+  final TextStyle? style;
+
   /// Of a field with one line and text in normal size.
   final double height;
 
-  /// With more than one, the Enter key begins a new line.
-  final int maxLines;
+  /// What a field for several lines has at least.
+  final int minLines;
+
+  /// With more than one, the Enter key begins a new line. Null if the field
+  /// grows with its text.
+  final int? maxLines;
+
+  /// Whether a text that is too long goes on in the next line, although the
+  /// Enter key does not begin one.
+  final bool wraps;
   final TextAlign textAlign;
 
   @override
   Widget build(BuildContext context) {
     final tokens = DesignTokens.of(context);
-    final style = isLarge ? tokens.largeField : tokens.body;
+    final style = this.style ?? (isLarge ? tokens.largeField : tokens.body);
     final lineHeight = style.fontSize! * style.height!;
     OutlineInputBorder border(BorderSide side) => OutlineInputBorder(
       borderRadius: BorderRadius.circular(tokens.fieldRadius),
       borderSide: side,
     );
+    final hasOneLine = wraps || maxLines == 1;
     final idle = hasProblem ? BorderSide(color: tokens.error) : BorderSide.none;
     return Semantics(
       label: label,
@@ -83,8 +104,10 @@ class EntryField extends StatelessWidget {
           focusNode: focus,
           style: style,
           textAlign: textAlign,
-          minLines: maxLines == 1 ? null : 2,
-          maxLines: maxLines,
+          minLines: hasOneLine ? null : minLines,
+          maxLines: wraps ? null : maxLines,
+          keyboardType: hasOneLine ? TextInputType.text : null,
+          textInputAction: hasOneLine ? TextInputAction.done : null,
           cursorColor: tokens.accent,
           autocorrect: false,
           enableSuggestions: false,
@@ -116,7 +139,7 @@ class EntryField extends StatelessWidget {
                   ),
           ),
           onChanged: onChanged == null ? null : (_) => onChanged!(),
-          onEditingComplete: maxLines == 1 ? () {} : null,
+          onEditingComplete: hasOneLine ? () {} : null,
           onSubmitted: onSubmitted == null ? null : (_) => onSubmitted!(),
         ),
       ),
@@ -191,11 +214,12 @@ class FieldFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = DesignTokens.of(context);
+    final color = Theme.of(context).inputDecorationTheme.fillColor;
     return ListenableBuilder(
       listenable: focus,
       builder: (context, child) => DecoratedBox(
         decoration: BoxDecoration(
-          color: tokens.raised,
+          color: color,
           borderRadius: BorderRadius.circular(tokens.fieldRadius),
           border: hasProblem
               ? Border.all(color: tokens.error)
@@ -217,6 +241,27 @@ class FieldFrame extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Gives all fields in [child] another background.
+class FieldColor extends StatelessWidget {
+  const FieldColor(this.color, {required this.child, super.key});
+
+  final Color color;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Theme(
+      data: theme.copyWith(
+        inputDecorationTheme: theme.inputDecorationTheme.copyWith(
+          fillColor: color,
+        ),
+      ),
+      child: child,
     );
   }
 }

@@ -4,7 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:movietracker/app.dart';
 import 'package:movietracker/design/glyph.dart';
 import 'package:movietracker/item_sheet/browser_question.dart';
+import 'package:movietracker/item_sheet/item_editor.dart';
 import 'package:movietracker/item_sheet/item_sheet.dart';
+import 'package:movietracker/item_sheet/open_fields.dart';
+import 'package:movietracker/item_sheet/release_hint.dart';
+import 'package:movietracker/item_sheet/value_button.dart';
 import 'package:movietracker/main_window/item_row.dart';
 import 'package:movietracker/main_window/list_filters.dart';
 import 'package:movietracker/main_window/media_tab.dart';
@@ -246,6 +250,206 @@ void main() {
             expectOnlyPseudoLanguage(tester, content: everything);
             await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
           }
+        });
+
+        group('while the user changes it', () {
+          const link = 'https://a-very-long-name.of-a-computer.example/12';
+          final entry = {
+            ...content,
+            link,
+            'films.example',
+            'a-very-long-name.of-a-computer.example',
+            'first line\nsecond line',
+          };
+
+          /// Opens an entry that waits for its next episode.
+          Future<(ItemEditor, FakeLibrary)> open(WidgetTester tester) async {
+            final library = FakeLibrary()
+              ..settings[Setting.splitWide] = 'true'
+              ..settings[Setting.splitMedium] = 'true'
+              ..add(
+                title,
+                type: MediaType.series,
+                status: MediaStatus.awaitingEpisodes,
+                year: 2026,
+                season: 1234,
+                episode: 1234,
+                ratingTenths: 100,
+                note: note,
+                details: 'first line\nsecond line',
+                link: link,
+                lastWatchedOn: Day(2026, 12, 2),
+                releaseDate: ReleaseDate(2026, 12, 20),
+                tags: tags,
+                watchedOn: [null, Day(2024, 1, 2)],
+              );
+            await start(tester, window, () async => library);
+            await press(tester, LogicalKeyboardKey.arrowLeft);
+            await press(tester, LogicalKeyboardKey.enter);
+            final sheet = tester.widget<ItemSheet>(find.byType(ItemSheet));
+            return (sheet.editor, library);
+          }
+
+          TaggedItem shown(WidgetTester tester) =>
+              tester.widget<ItemSheet>(find.byType(ItemSheet)).entry!;
+
+          Future<void> openValue(
+            WidgetTester tester,
+            ItemEditor editor,
+            SheetValue value,
+          ) async {
+            final entry = shown(tester);
+            editor.open(entry, value, viewing: entry.viewings.last);
+            await tester.pumpAndSettle();
+            expect(editor.focusOf(editor.fields.first).hasFocus, isTrue);
+          }
+
+          /// Into all open fields, and the caret is at the end.
+          void type(ItemEditor editor, String text) {
+            for (final field in editor.fields) {
+              editor.controllerOf(field).value = TextEditingValue(
+                text: text,
+                selection: TextSelection.collapsed(offset: text.length),
+              );
+              editor.textChanged(field);
+            }
+          }
+
+          testWidgets('has room for every field', (tester) async {
+            final (editor, library) = await open(tester);
+            final hint = find.byType(ReleaseHint);
+            expect(hint, findsOneWidget);
+            expectOnlyPseudoLanguage(tester, content: entry);
+
+            for (final status in [
+              MediaStatus.awaitingEpisodes,
+              // Here, the episode has a position.
+              MediaStatus.watching,
+            ]) {
+              library.change(title, (item) => item.copyWith(status: status));
+              await tester.pumpAndSettle();
+              for (final value in SheetValue.values) {
+                if (value == SheetValue.releaseDate &&
+                    !hasReleaseDate(status)) {
+                  continue;
+                }
+                await openValue(tester, editor, value);
+                final texts = {
+                  for (final field in editor.fields) editor.textOf(field),
+                };
+                expect(
+                  find.descendant(
+                    of: find.byType(OpenFields),
+                    matching: find.byType(EntryField),
+                  ),
+                  findsNWidgets(editor.fields.length),
+                );
+                expectOnlyPseudoLanguage(tester, content: {...entry, ...texts});
+                // Without its text, there is an example.
+                for (final field in editor.fields) {
+                  editor.controllerOf(field).clear();
+                  editor.textChanged(field);
+                }
+                await tester.pumpAndSettle();
+                expectOnlyPseudoLanguage(tester, content: entry);
+                editor.cancel();
+                await tester.pumpAndSettle();
+              }
+            }
+          });
+
+          testWidgets('has room for what can be wrong', (tester) async {
+            final (editor, _) = await open(tester);
+            for (final (value, text) in [
+              (SheetValue.title, ''),
+              (SheetValue.title, 'x' * 301),
+              (SheetValue.year, '1700'),
+              (SheetValue.progress, ''),
+              (SheetValue.progress, 'x'),
+              (SheetValue.link, 'films.example'),
+              (SheetValue.link, 'https://films.example/${'x' * 4096}'),
+              (SheetValue.note, 'x' * 501),
+              (SheetValue.releaseDate, '31.2.'),
+              (SheetValue.rating, '11'),
+              (SheetValue.tags, 'x' * 51),
+              (SheetValue.lastWatched, 'x'),
+              (SheetValue.lastWatched, '1.1.2030'),
+              (SheetValue.viewing, '1.1.2030'),
+              (SheetValue.details, 'x' * 20001),
+            ]) {
+              final wrong = '$value, ${text.characters.take(20)}';
+              await openValue(tester, editor, value);
+              final count = editor.fields.length;
+              type(editor, text);
+              await editor.submit();
+              await tester.pumpAndSettle();
+              final problems = find.byType(ProblemText);
+              expect(problems, findsNWidgets(count), reason: wrong);
+              expectOnlyPseudoLanguage(tester, content: {...entry, text});
+              // Moves into view without any help.
+              expect(
+                problems.first.hitTestable(),
+                findsOneWidget,
+                reason: wrong,
+              );
+
+              // The hint at the bottom says the same.
+              await editor.leave();
+              await tester.pumpAndSettle();
+              expect(problems, findsNothing);
+              expect(find.byType(NoticeBar), findsOneWidget);
+              expectOnlyPseudoLanguage(tester, content: {...entry, text});
+            }
+          });
+
+          testWidgets('has room for what has changed', (tester) async {
+            final (editor, _) = await open(tester);
+            final changed = {...entry, 'x' * 300, 'x' * 50};
+            for (final (value, text) in [
+              (SheetValue.title, 'x' * 300),
+              (SheetValue.year, '2027'),
+              (SheetValue.progress, '9999'),
+              (SheetValue.link, ''),
+              (SheetValue.note, 'another note'),
+              (SheetValue.releaseDate, '24.12.2026'),
+              (SheetValue.rating, ''),
+              (SheetValue.tags, 'x' * 50),
+              (SheetValue.lastWatched, '24.12.2026'),
+              (SheetValue.viewing, '24.12.2026'),
+              (SheetValue.details, 'another line'),
+            ]) {
+              await openValue(tester, editor, value);
+              type(editor, text);
+              await editor.submit();
+              await tester.pumpAndSettle();
+              expect(find.byType(OpenFields), findsNothing, reason: '$value');
+              expectOnlyPseudoLanguage(tester, content: {...changed, text});
+              final undo = find.descendant(
+                of: find.byType(NoticeBar),
+                matching: find.byType(TextAction),
+              );
+              expect(undo.hitTestable(), findsOneWidget, reason: '$value');
+              await tester.tap(undo);
+              await tester.pumpAndSettle();
+            }
+          });
+
+          testWidgets('has room for the menus', (tester) async {
+            await open(tester);
+            for (final name in ['Ståtüs', 'Typ']) {
+              final button = find.byWidgetPredicate(
+                (widget) =>
+                    widget is ValueButton && widget.label.startsWith('[$name'),
+              );
+              await tester.ensureVisible(button);
+              await tester.pumpAndSettle();
+              await tester.tap(button);
+              await tester.pumpAndSettle();
+              expect(Navigator.of(tester.element(button)).canPop(), isTrue);
+              expectOnlyPseudoLanguage(tester, content: entry);
+              await press(tester, LogicalKeyboardKey.escape);
+            }
+          });
         });
 
         testWidgets('has room for the question about the browser', (

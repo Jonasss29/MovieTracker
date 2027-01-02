@@ -251,13 +251,18 @@ Die Filter wirken zusammen und bleiben beim Tabwechsel bestehen. Beim Start und 
 
 ### 4.1 Lesen und ändern
 
-Der Eintrag liest sich wie eine Seite. Ein Klick auf einen Wert öffnet an derselben Stelle das passende Feld. Es ist immer nur ein Feld offen.
+Der Eintrag liest sich wie eine Seite. Ein Klick auf einen Wert öffnet an derselben Stelle das passende Feld. Es ist immer nur ein Wert offen. Staffel, Folge und Position öffnen sich zusammen: Die Tab-Taste geht von Feld zu Feld, und gespeichert wird beim Verlassen der Gruppe, als eine Änderung.
 
 | Taste oder Klick | Wirkung |
 |---|---|
 | Enter | übernimmt und schließt das Feld. In „Sonstiges“ macht Enter einen Umbruch, dort übernimmt Strg+Enter |
 | Klick daneben, Tab-Taste | übernimmt und schließt |
 | Esc | verwirft die Änderung |
+
+- **Falsche Eingabe:** Nach Enter bleibt das Feld offen und nennt den Grund. Verlässt man es anders, gilt wieder der alte Wert, und der Hinweis unten nennt den Grund.
+- **Status und Typ** haben kein Feld, der Klick zeigt gleich die Auswahl.
+- **Leere Werte** stehen als „Hinzufügen“, „Termin eintragen“ oder ähnlich da. Ein geleertes Feld entfernt den Wert. Ausgenommen sind der Titel sowie Staffel und Folge: Sind sie einmal bekannt, lassen sie sich nur ersetzen.
+- **Ein neuer Durchgang** und das Datum, das man gleich danach einträgt, sind eine Änderung.
 
 Von oben nach unten:
 
@@ -269,11 +274,11 @@ Von oben nach unten:
 6. Notiz, Status, Termin, Note, Tags, Zuletzt, Durchgänge, Typ, Sonstiges
 7. seit wann der Status gilt
 
-„Termin“ und „Zuletzt“ erscheinen nur bei den Status, für die sie gelten (§2.2). Vom Link steht nur die Domain da, die ganze Adresse erst beim Ändern oder unter dem Zeiger.
+„Termin“ und „Zuletzt“ erscheinen nur bei den Status, für die sie gelten (§2.2), „Zuletzt“ in der Merkliste nur, wenn schon ein Datum da ist. Vom Link steht nur die Domain da, die ganze Adresse erst beim Ändern oder unter dem Zeiger.
 
 **Schließen:** das X, Esc, ein anderer Tab, ein Filter oder eine andere Sortierung. Ist das Fenster geteilt, bleibt der Eintrag dabei stehen: Nur das X schaltet „Fenster teilen“ aus, und Esc führt zurück in die Liste.
 
-**Tags:** tippen und auswählen. Enter nimmt den ersten Vorschlag oder legt den Tag neu an, wenn keiner passt.
+**Tags:** tippen und auswählen. Enter nimmt den ersten Vorschlag oder legt den Tag neu an, wenn keiner passt. Das Feld bleibt dabei für den nächsten offen. Steht beim Verlassen noch ein Name darin, wird er auch ein Tag.
 
 ### 4.2 Stand ändern
 
@@ -561,7 +566,7 @@ Bei jeder Umstellung gilt: Bricht sie an irgendeiner Stelle ab (Absturz, Stromau
 - **Temporäre Dateien:** Jeder Start hat einen eigenen Ordner `data/runtime/<Prozessnummer>/`, weil Flutter ihn schon benutzt, bevor der Datenordner gesperrt ist.
 - **Fenstertitel:** immer nur „MovieTracker“.
 - **Größe und Position** werden beim Beenden gespeichert, ebenso „maximiert“. Beim ersten Start steht das Fenster in der Mitte und ist 1280 × 800 groß, höchstens so groß wie der Bildschirm. Kleiner als 400 × 560 geht nicht. Gemeint ist immer der Inhalt ohne Titelleiste und Rahmen. Liegt die gespeicherte Position außerhalb aller Bildschirme, erscheint das Fenster in der Mitte des Hauptbildschirms. Unter Linux mit Wayland bestimmt das System die Position.
-- **Beenden** fragt nie nach, weil alles gespeichert ist. Offene Felder und „Neuer Titel“ werden wie beim Sperren behandelt (§10.2).
+- **Beenden** fragt nie nach, weil alles gespeichert ist. Offene Felder und „Neuer Titel“ werden wie beim Sperren behandelt (§10.2). Nur wenn Windows beim Herunterfahren die App beendet, ohne sie zu fragen, geht verloren, was gerade in einem offenen Feld des Eintrags steht.
 
 ### 12.2 Update
 

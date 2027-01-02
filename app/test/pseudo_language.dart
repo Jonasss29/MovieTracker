@@ -3,8 +3,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:movietracker/l10n/generated/app_localizations.dart';
 import 'package:movietracker/formats.dart';
+import 'package:movietracker/l10n/generated/app_localizations.dart';
 
 /// Strange and longer versions of all texts, for example `[Fîlm~~]`. They
 /// reveal texts that do not come from the ARB files and layouts that are too
@@ -32,6 +32,9 @@ class _PseudoTexts implements AppLocalizations {
     for (final name in _source.keys)
       if (!name.startsWith('@')) Symbol(name): name,
   };
+
+  @override
+  String get localeName => 'de';
 
   @override
   Object? noSuchMethod(Invocation invocation) {

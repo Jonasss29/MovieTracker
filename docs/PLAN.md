@@ -285,7 +285,7 @@ Acht Schritte, jeder ein eigener Pull Request. Die Schritte 2 und 5 haben zwei, 
 | 3 | Neuer Titel | Fenster mit allen Feldern, Hinweis unten mit „Rückgängig“ | erledigt |
 | 4 | Kopieren und Links öffnen | geschützte Zwischenablage, Strg+C und Strg+V, nativer Code für beide Systeme, auch für den Browser | erledigt |
 | 5a | Eintrag lesen | Seitenleiste mit allen Werten, Fenster teilen, Knöpfe für den Link, „Öffnen“ mit dem Hinweis beim ersten Mal | erledigt |
-| 5b | Eintrag ändern | jeder Wert an Ort und Stelle, Favorit, Tags, Durchgänge, Kasten „Neu erschienen“ | offen |
+| 5b | Eintrag ändern | jeder Wert an Ort und Stelle, Favorit, Tags, Durchgänge, Kasten „Neu erschienen“ | erledigt |
 | 6 | Schnellaktionen | „+1“, nächster Schritt, Ändern in der Zeile, Löschen, Tasten | offen |
 | 7 | Schnellsuche | Strg+K | offen |
 | 8 | „Demnächst“ und Abnahme | Tab, Abschnitt „Noch nicht erschienen“ in der Merkliste, Selbsttest über alle Kommandos, Widget-Tests der vier Abläufe | offen |
@@ -316,7 +316,7 @@ Acht Schritte, jeder ein eigener Pull Request. Die Schritte 2 und 5 haben zwei, 
 - **Kein eigener Bildschirm (Route),** sondern eine Schicht im Hauptfenster. Nur so liegt der Hinweis unten auch nach Strg+Enter darüber. Die Liste darunter bekommt solange weder Tasten noch Vorleseprogramme.
 - **Ein Formular hält alle Eingaben,** auch die, die der gewählte Status gerade nicht zeigt. Geprüft wird mit denselben Regeln wie beim Speichern, sie liegen im Kern.
 - **Entwurf:** steht in `settings`, mit jedem Datum auch der Tag, an dem es getippt wurde. Sonst wäre „gestern“ beim nächsten Start ein anderer Tag. Gesichert wird er beim Beenden und immer, wenn das Fenster den Fokus verliert. Windows beendet die App beim Herunterfahren, ohne sie zu fragen.
-- **Felder:** `EntryField` ist der Baustein für alle Textfelder. Schritt 5b nutzt ihn im Eintrag weiter, ebenso das Feld für vergangene Tage.
+- **Felder:** `EntryField` ist der Baustein für alle Textfelder. Die Felder für Datum, Zahl und Tags (`app/lib/input/`) nutzt der Eintrag genauso.
 - **Kommt später:** Ändern in der Zeile und die Knöpfe (Schritt 6), die Marke „neu“ und „in 3 Wochen“ (Schritt 8).
 
 **Kopieren und Links öffnen** (`app/lib/desktop/`, `desktop_channel` in beiden Runnern):
@@ -333,7 +333,12 @@ Acht Schritte, jeder ein eigener Pull Request. Die Schritte 2 und 5 haben zwei, 
 - **Wie die Liste aussieht,** hängt nur von dem Platz ab, der ihr neben dem Eintrag bleibt, nicht vom Fenster.
 - **Ausgewählt und offen sind zweierlei.** Nur ein offener Eintrag darf außerhalb des Tabs liegen, etwa nach „Öffnen“ bei „Gibt es schon“. Beim Schließen geht die Auswahl dorthin zurück, wo sie war.
 - **Frage vor dem ersten Link:** Ob sie schon bestätigt ist, steht in `settings` (`browser_explained`). Lässt sich das nicht speichern, öffnet die App den Link trotzdem und fragt nach dem nächsten Start noch einmal.
-- **Bis Schritt 5b** zeigt der Eintrag nur, was bekannt ist. Leere Werte erscheinen erst, wenn man sie anklicken und ausfüllen kann.
+- **Ändern:** `ItemEditor` hält den offenen Wert und speichert ihn, `ItemActions` enthält alles, was man mit einem Eintrag tun kann, samt Hinweis unten. Schritt 6 nutzt `ItemActions` für die Zeile weiter.
+- **Wann ein Feld als verlassen gilt,** entscheidet der Fokus. Ein Wechsel zu einer anderen App zählt nicht, ein Klick auf den Hinweis unten auch nicht. Zieht der Eintrag an einen anderen Platz um, weil das Fenster schmaler wird, zieht das offene Feld mit.
+- **Verschwindet ein offener Wert,** etwa weil „Rückgängig“ den neuen Durchgang entfernt, schließt sich das Feld, ohne zu speichern.
+- **Beim Beenden** speichert die App ein offenes Feld, bevor sie die Datenbank schließt (SPEC.md §12.1). Einen Entwurf wie bei „Neuer Titel“ gibt es dafür nicht.
+- **Tasten:** Solange ein Feld offen ist, gehören Pfeile, Strg+C und Strg+V dem Feld. Strg+N und Strg+1 bis 3 wirken weiter.
+- **Kommt später:** „+1“, nächster Schritt, Löschen und die Leiste nach „Fertig gesehen“ (Schritt 6).
 
 **Abnahme:** Widget-Tests der vier Abläufe; Selbsttest deckt alle Kommandos ab.
 
@@ -399,7 +404,7 @@ Ideen nach 1.0, noch nicht entschieden:
 ## 8. Noch offen (wird in späteren Phasen geklärt)
 
 - Eigenes Symbol statt des Flutter-Symbols → vor der ersten 0.x-Version
-- Kontrast: Ganz unten rechts im Fenster, wo der Lichtschein liegt, fehlen zwei Stellen noch die 4,5 : 1. Auf einer Fläche im Kasten des Eintrags erreichen Platzhalter in Feldern 3,6 bis 3,8 und Fehler 4,0 bis 4,1 → mit Schritt 5b der Phase 4, wenn dort Felder stehen. Fehler und Aktionen in der gewählten Zeile erreichen in beiden Designs rund 4,0 → mit Schritt 6, wenn man in der Zeile ändern kann
+- Kontrast: Ganz unten rechts im Fenster, wo der Lichtschein liegt, erreichen Fehler und Aktionen in der gewählten Zeile in beiden Designs nur rund 4,0 statt 4,5 : 1 → mit Schritt 6 der Phase 4, wenn man in der Zeile ändern kann
 - Start: Auf dem PC vergehen unter Windows 1,9 s, bis das Fenster erscheint. 1,7 s davon liegen vor dem ersten Code der App, auch schon vor Phase 4 (gemessen am 2027-01-01, Release-Build). Die Ursache ist nicht untersucht → vor 1.0, vorher auf dem Laptop vergleichen
 - Kopieren und Links öffnen auf echten Linux-Desktops, bisher nur in WSL geprüft: in virtuellen Maschinen mit Mint (X11) und mit Fedora KDE (Wayland und der Zwischenablage-Manager Klipper, der den Link nicht behalten darf). Die gemeinsame Zwischenablage mit Windows muss dabei aus sein, sonst landet der Link dort → vor 1.0
 - Cloud-Zwischenablage von Windows: Ein Link aus der App darf auf einem zweiten Gerät mit demselben Microsoft-Konto nicht auftauchen, ein Text aus einem anderen Programm muss es als Gegenprobe → vor 1.0

@@ -1,13 +1,21 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:movietracker/design/design_tokens.dart';
 import 'package:movietracker/design/glyph.dart';
 import 'package:movietracker/design/scaling.dart';
 import 'package:movietracker/formats.dart';
+import 'package:movietracker/item_sheet/item_editor.dart';
 import 'package:movietracker/item_sheet/item_values.dart';
+import 'package:movietracker/item_sheet/open_fields.dart';
 import 'package:movietracker/item_sheet/progress_box.dart';
+import 'package:movietracker/item_sheet/release_hint.dart';
+import 'package:movietracker/item_sheet/value_button.dart';
 import 'package:movietracker/l10n/generated/app_localizations.dart';
+import 'package:movietracker/main_window/item_actions.dart';
 import 'package:movietracker/widgets/buttons.dart';
+import 'package:movietracker/widgets/entry_field.dart';
 import 'package:movietracker/widgets/focus_ring.dart';
 import 'package:movietracker_core/movietracker_core.dart';
 
@@ -32,6 +40,9 @@ class ItemSheet extends StatefulWidget {
     required this.today,
     required this.focus,
     required this.onClose,
+    required this.editor,
+    required this.actions,
+    required this.knownTags,
     required this.link,
     required this.isAsking,
     super.key,
@@ -51,6 +62,11 @@ class ItemSheet extends StatefulWidget {
   /// The one of the sheet as a whole, where the keyboard arrives first.
   final FocusNode focus;
   final VoidCallback onClose;
+  final ItemEditor editor;
+  final ItemActions actions;
+
+  /// All tags to choose from, from A to Z.
+  final List<Tag> Function() knownTags;
   final LinkActions link;
 
   /// See [ProgressBox.isAsking].
@@ -82,7 +98,7 @@ class _ItemSheetState extends State<ItemSheet> {
 
   /// Everywhere else, these keys go through the list.
   KeyEventResult _onKey(FocusNode _, KeyEvent event) {
-    if (event is KeyUpEvent || !_scroll.hasClients) {
+    if (event is KeyUpEvent || !_scroll.hasClients || isTyping) {
       return KeyEventResult.ignored;
     }
     final direction = switch (event.logicalKey) {
@@ -156,7 +172,13 @@ class _ItemSheetState extends State<ItemSheet> {
                       style: tokens.body.copyWith(color: tokens.selectedDim),
                     ),
                   ),
-                  final entry => _page(context, entry),
+                  final entry => FieldColor(
+                    tokens.sheetField,
+                    child: ListenableBuilder(
+                      listenable: widget.editor,
+                      builder: (context, _) => _page(context, entry),
+                    ),
+                  ),
                 },
               ),
             ),
@@ -191,22 +213,24 @@ class _ItemSheetState extends State<ItemSheet> {
                 padding: _isFull
                     ? const EdgeInsets.only(left: 9, right: _margin)
                     : const EdgeInsets.only(left: _margin, right: 13),
-                child: _topLine(texts, tokens, item),
+                child: _topLine(texts, tokens, entry),
               ),
-              inset(
-                Semantics(
-                  header: true,
-                  child: Text(
-                    item.title,
-                    style: tokens.titleOf(item.title.characters.length),
-                  ),
-                ),
-              ),
+              _title(tokens, texts, entry),
             ],
           ),
+          if (item.releaseState(widget.today) == ReleaseState.newlyReleased)
+            inset(
+              ReleaseHint(
+                item,
+                isNarrow: _isFull,
+                onHidden: () => unawaited(widget.actions.hideRelease(entry)),
+              ),
+            ),
           inset(
             ProgressBox(
-              item,
+              entry,
+              editor: widget.editor,
+              knownTags: widget.knownTags,
               isNarrow: _isFull,
               color: widget.place == SheetPlace.above
                   ? tokens.raised
@@ -215,7 +239,16 @@ class _ItemSheetState extends State<ItemSheet> {
               isAsking: widget.isAsking,
             ),
           ),
-          inset(ItemValues(entry, today: widget.today, isNarrow: _isFull)),
+          inset(
+            ItemValues(
+              entry,
+              editor: widget.editor,
+              actions: widget.actions,
+              knownTags: widget.knownTags,
+              today: widget.today,
+              isNarrow: _isFull,
+            ),
+          ),
           inset(
             Text(
               texts.statusSince(
@@ -230,7 +263,64 @@ class _ItemSheetState extends State<ItemSheet> {
     );
   }
 
-  Widget _topLine(AppLocalizations texts, DesignTokens tokens, MediaItem item) {
+  OpenFields _openFields(TaggedItem entry) => OpenFields(
+    widget.editor,
+    entry,
+    knownTags: widget.knownTags,
+    isNarrow: _isFull,
+  );
+
+  Widget _title(DesignTokens tokens, AppLocalizations texts, TaggedItem entry) {
+    final title = entry.item.title;
+    if (widget.editor.value == SheetValue.title) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: _margin),
+        child: _openFields(entry),
+      );
+    }
+    return Padding(
+      // Its text is in line with everything else.
+      padding: const EdgeInsets.symmetric(
+        horizontal: _margin - ValueButton.inset,
+      ),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: ValueButton(
+          label: title,
+          isHeader: true,
+          focus: widget.editor.focusOfValue(SheetValue.title),
+          height: 40,
+          onPressed: () => widget.editor.open(entry, SheetValue.title),
+          child: Text(title, style: tokens.titleOf(title.characters.length)),
+        ),
+      ),
+    );
+  }
+
+  Widget _year(AppLocalizations texts, TextStyle style, TaggedItem entry) {
+    if (widget.editor.value == SheetValue.year) {
+      return ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: 76 * textScaleOf(context)),
+        child: _openFields(entry),
+      );
+    }
+    final year = entry.item.year;
+    final text = year?.toString() ?? texts.addYear;
+    return ValueButton(
+      label: year == null ? text : [texts.columnYear, text].join(', '),
+      focus: widget.editor.focusOfValue(SheetValue.year),
+      height: _isFull ? 40 : 26,
+      onPressed: () => widget.editor.open(entry, SheetValue.year),
+      child: Text(text, style: style),
+    );
+  }
+
+  Widget _topLine(
+    AppLocalizations texts,
+    DesignTokens tokens,
+    TaggedItem entry,
+  ) {
+    final item = entry.item;
     final style = tokens.small.copyWith(color: tokens.selectedDim);
     final close = GlyphButton(
       _isFull ? Glyph.back : Glyph.close,
@@ -248,23 +338,22 @@ class _ItemSheetState extends State<ItemSheet> {
         if (_isFull) close,
         Expanded(
           child: Wrap(
-            spacing: 9,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 9 - ValueButton.inset,
             children: [
               Text(typeText(texts, item.type), style: style),
-              if (item.year case final year?)
-                Text(year.toString(), style: style),
+              _year(texts, style, entry),
             ],
           ),
         ),
-        if (item.favorite)
-          Semantics(
-            label: texts.favorite,
-            child: GlyphView(
-              Glyph.star,
-              color: tokens.favorite,
-              isFilled: true,
-            ),
-          ),
+        GlyphButton(
+          Glyph.star,
+          label: texts.favorite,
+          size: _isFull ? 40 : 32,
+          isOn: item.favorite,
+          colorOn: tokens.favorite,
+          onPressed: () => unawaited(widget.actions.toggleFavorite(entry)),
+        ),
         if (!_isFull) close,
       ],
     );

@@ -16,6 +16,8 @@ export 'src/item_rules.dart'
         TitleYear,
         allowedYears,
         findYear,
+        hasPosition,
+        hasReleaseDate,
         isLink,
         isYear,
         toTagName,
